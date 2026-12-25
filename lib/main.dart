@@ -8,6 +8,7 @@ import "package:go_mystock/fonctionnalites/synchronisation/presentation/declench
 import "package:go_mystock/fonctionnalites/tableau_de_bord/presentation/ecran_d_accueil.dart";
 import "package:go_mystock/fonctionnalites/tableau_de_bord/presentation/ecran_d_alertes.dart";
 import "package:go_mystock/fonctionnalites/ventes/presentation/ecran_de_caisse.dart";
+import "package:go_mystock/noyau/composants/ecran_de_chargement.dart";
 import "package:go_mystock/noyau/composants/etat_vide.dart";
 import "package:go_mystock/noyau/composants/surveillant_d_inactivite.dart";
 import "package:go_mystock/noyau/configuration/configuration_firebase.dart";
@@ -20,16 +21,62 @@ import "package:go_mystock/noyau/navigation/destination_courante.dart";
 import "package:go_mystock/noyau/navigation/destination_principale.dart";
 import "package:go_mystock/noyau/theme/theme_go_mystock.dart";
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  // firebase est facultatif : sans configuration valide, l'appli reste entierement hors ligne
-  final etat = await initialiserFirebase(ConfigurationFirebase.depuisLEnvironnement());
-  runApp(
-    ProviderScope(
+  runApp(const _DemarrageGoMyStock());
+}
+
+// affiche immediatement la page de chargement pendant l'initialisation (hors ligne ou firebase)
+class _DemarrageGoMyStock extends StatefulWidget {
+  const _DemarrageGoMyStock();
+
+  @override
+  State<_DemarrageGoMyStock> createState() => _EtatDemarrageGoMyStock();
+}
+
+class _EtatDemarrageGoMyStock extends State<_DemarrageGoMyStock> {
+  static const Duration _dureeMinimale = Duration(milliseconds: 900);
+
+  EtatDeFirebase? _etatFirebase;
+
+  @override
+  void initState() {
+    super.initState();
+    _initialiser();
+  }
+
+  Future<void> _initialiser() async {
+    final resultats = await Future.wait<Object?>([
+      // firebase est facultatif : sans configuration valide, l'appli reste entierement hors ligne
+      initialiserFirebase(ConfigurationFirebase.depuisLEnvironnement()),
+      Future<void>.delayed(_dureeMinimale),
+    ]);
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _etatFirebase = resultats.first as EtatDeFirebase;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final etat = _etatFirebase;
+    if (etat == null) {
+      return MaterialApp(
+        title: "Go MyStock",
+        debugShowCheckedModeBanner: false,
+        theme: ThemeGoMyStock.clair,
+        darkTheme: ThemeGoMyStock.sombre,
+        themeMode: ThemeMode.system,
+        home: const EcranDeChargement(),
+      );
+    }
+    return ProviderScope(
       overrides: surchargesFirebase(etat),
       child: const ApplicationGoMyStock(),
-    ),
-  );
+    );
+  }
 }
 
 class ApplicationGoMyStock extends StatelessWidget {

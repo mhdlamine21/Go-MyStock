@@ -36,6 +36,7 @@ flutter:
   uses-material-design: true
   assets:
     - ressources/icones/
+    - ressources/images/
   fonts:
     - family: Inter
       fonts:
