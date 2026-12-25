@@ -1,4 +1,5 @@
 import "package:flutter/material.dart";
+import "package:flutter_svg/flutter_svg.dart";
 
 import "package:go_mystock/noyau/composants/icone_go_mystock.dart";
 import "package:go_mystock/noyau/composants/nom_icone.dart";
@@ -7,8 +8,7 @@ import "package:go_mystock/noyau/theme/jetons_couleurs.dart";
 import "package:go_mystock/noyau/theme/jetons_espacements.dart";
 import "package:go_mystock/noyau/theme/jetons_typographie.dart";
 
-// chemin unique du logo : des que logo.png est ajoute dans ressources/images/, il remplace le visuel d'attente
-const String CHEMIN_LOGO_APPLICATION = "ressources/images/logo.png";
+const String CHEMIN_LOGO_MARQUE = "ressources/images/go-mystock-logo-marque.svg";
 
 // page de chargement responsive, compatible theme clair et sombre, accessible
 class EcranDeChargement extends StatefulWidget {
@@ -215,13 +215,19 @@ class _BlocLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rayon = taille * 0.26;
+    final largeur = taille * 1.28;
+    final hauteur = taille * 0.94;
+    final rayon = hauteur * 0.28;
     return Semantics(
       label: "Logo Go MyStock",
       image: true,
       child: Container(
-        width: taille,
-        height: taille,
+        width: largeur,
+        height: hauteur,
+        padding: EdgeInsets.symmetric(
+          horizontal: taille * 0.18,
+          vertical: taille * 0.15,
+        ),
         decoration: BoxDecoration(
           color: jetons.surface,
           borderRadius: BorderRadius.circular(rayon),
@@ -239,23 +245,10 @@ class _BlocLogo extends StatelessWidget {
                   ),
                 ],
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(rayon - 1.5),
-          child: Image.asset(
-            CHEMIN_LOGO_APPLICATION,
-            fit: BoxFit.cover,
-            // visuel de secours propre tant que ressources/images/logo.png n'est pas fourni
-            errorBuilder: (context, erreur, trace) {
-              return Container(
-                color: jetons.primaireDoux,
-                alignment: Alignment.center,
-                child: IconeGoMyStock(
-                  NomIcone.boutique,
-                  taille: taille * 0.48,
-                  couleur: jetons.primaireTexte,
-                ),
-              );
-            },
+        child: Center(
+          child: SvgPicture.asset(
+            CHEMIN_LOGO_MARQUE,
+            fit: BoxFit.contain,
           ),
         ),
       ),
