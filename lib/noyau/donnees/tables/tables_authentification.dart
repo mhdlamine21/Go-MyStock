@@ -18,6 +18,12 @@ class Utilisateurs extends Table {
 
   @override
   Set<Column> get primaryKey => {id};
+
+  // contrainte explicite : drift_dev 2.31 ignore .references() avec Dart 3.13 / analyzer 10
+  @override
+  List<String> get customConstraints => const [
+    "FOREIGN KEY (boutique_id) REFERENCES boutiques (id)",
+  ];
 }
 
 // propre a l'appareil : cette table n'est jamais envoyee au serveur
@@ -33,4 +39,10 @@ class CredentielsLocaux extends Table {
 
   @override
   Set<Column> get primaryKey => {utilisateurId};
+
+  // contrainte explicite : drift_dev 2.31 ignore .references() avec Dart 3.13 / analyzer 10
+  @override
+  List<String> get customConstraints => const [
+    "FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs (id)",
+  ];
 }
