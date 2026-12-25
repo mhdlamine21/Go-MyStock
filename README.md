@@ -36,6 +36,8 @@ Une boutique de quartier vend à des prix négociés, achète sa marchandise par
 - [x] Alertes de stock bas et de péremption, accueil du jour
 - [x] Rapports de ventes et de pertes, clôture de caisse
 - [x] Import CSV des produits, scan de code-barres
+- [x] Base locale SQLite (Drift) avec clés étrangères SQL actives et transactions atomiques vérifiées
+- [x] Page de chargement responsive avec logo SVG, icônes Android (classique + adaptative) et splash natif
 - [ ] Connexion Firebase Auth (à faire)
 - [ ] Sauvegarde et restauration Firestore (à faire)
 - [ ] Prix de vente saisi librement, prix souhaité et minimum (à faire)
@@ -104,4 +106,4 @@ Riverpod (état), Drift (SQLite), Firebase Auth et Firestore, mobile_scanner (ca
 
 `flutter test` lance les tests unitaires (calculs de stock, de coût, de vente) et quelques tests d'écran. L'intégration continue (GitHub Actions) lance `flutter analyze` et `flutter test` à chaque push.
 
-État connu : environ 593 tests passent, 4 tests d'atomicité liés aux clés étrangères échouent encore (`configuration`, `stock`, `utilisateurs`, `ventes`) ; ils seront traités dans la branche `cles-etrangeres`.
+État actuel : les clés étrangères SQL sont corrigées (`cles-etrangeres` fusionnée) et les 2 fichiers d'aide `*_test.dart` inutilisés ont été retirés — la suite `flutter test` passe avec **0 échec**.
