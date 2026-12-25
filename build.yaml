@@ -1,0 +1,9 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # dates en texte iso : precision a la milliseconde et lecture facile en cas de depannage
+          store_date_time_values_as_text: true
+          sql:
+            dialect: sqlite

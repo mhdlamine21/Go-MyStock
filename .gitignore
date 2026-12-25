@@ -1,0 +1,28 @@
+.dart_tool/
+.packages
+build/
+coverage/
+*.iml
+.idea/
+.vscode/
+local.properties
+key.properties
+*.jks
+*.keystore
+google-services.json
+GoogleService-Info.plist
+.env
+.env.*
+*.g.dart
+node_modules/
+fonctions/dist/
+
+# configuration firebase reelle : copier dev.exemple.json en dev.json puis la remplir
+config/firebase/*.json
+!config/firebase/*.exemple.json
+
+# fichiers locaux / prives / diagnostic
+.firebase/
+.flutter-plugins-dependencies
+prive/
+test/diagnostic_cles_etrangeres_test.dart

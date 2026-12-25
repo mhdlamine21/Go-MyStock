@@ -1,0 +1,16 @@
+include: package:flutter_lints/flutter.yaml
+
+formatter:
+  page_width: 100
+
+linter:
+  rules:
+    prefer_double_quotes: true
+    always_use_package_imports: true
+    avoid_print: true
+    # signature : constantes en MAJUSCULES_AVEC_TIRETS_BAS
+    constant_identifier_names: false
+analyzer:
+  exclude:
+    - build/**
+    - android/**
