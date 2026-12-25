@@ -1,0 +1,305 @@
+import "package:flutter/material.dart";
+import "package:flutter_riverpod/flutter_riverpod.dart";
+
+import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/demande_de_modification.dart";
+import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/demande_de_produit.dart";
+import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/fiche_de_produit.dart";
+import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/unite_de_base.dart";
+import "package:go_mystock/fonctionnalites/catalogue/presentation/controleur_de_stock.dart";
+import "package:go_mystock/fonctionnalites/catalogue/presentation/saisies_de_catalogue.dart";
+import "package:go_mystock/fonctionnalites/scan/presentation/bouton_de_scan.dart";
+import "package:go_mystock/noyau/composants/bandeau_erreur.dart";
+import "package:go_mystock/noyau/composants/bouton_principal.dart";
+import "package:go_mystock/noyau/injection/fournisseurs.dart";
+import "package:go_mystock/noyau/theme/jetons_espacements.dart";
+
+// page de creation ou, avec une fiche, de modification : un produit simple
+// les variantes viendront dans un module suivant
+class FormulaireDeProduit extends ConsumerStatefulWidget {
+  const FormulaireDeProduit({super.key, this.fiche});
+
+  final FicheDeProduit? fiche;
+
+  @override
+  ConsumerState<FormulaireDeProduit> createState() => _EtatFormulaireDeProduit();
+}
+
+class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
+  final TextEditingController _nom = TextEditingController();
+  final TextEditingController _categorie = TextEditingController();
+  final TextEditingController _prix = TextEditingController();
+  final TextEditingController _codeBarres = TextEditingController();
+  final TextEditingController _seuil = TextEditingController();
+  UniteDeBase _unite = UniteDeBase.piece;
+  String? _erreurDeNom;
+  String? _erreurDePrix;
+  String? _erreurDeSeuil;
+  String? _erreurGenerale;
+  bool _estEnEnvoi = false;
+
+  bool get _estEnModification => widget.fiche != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final fiche = widget.fiche;
+    if (fiche == null) {
+      return;
+    }
+    _nom.text = fiche.nom;
+    _categorie.text = fiche.categorie ?? "";
+    _prix.text = "${fiche.prixDeVente.francs}";
+    _codeBarres.text = fiche.codeBarres ?? "";
+    _unite = fiche.unite;
+    final seuil = fiche.seuilDAlerte;
+    if (seuil != null) {
+      _seuil.text = SaisiesDeCatalogue.texteDeQuantite(seuil, fiche.unite);
+    }
+  }
+
+  @override
+  void dispose() {
+    _nom.dispose();
+    _categorie.dispose();
+    _prix.dispose();
+    _codeBarres.dispose();
+    _seuil.dispose();
+    super.dispose();
+  }
+
+  String get _libelleDuPrix {
+    if (_unite == UniteDeBase.piece) {
+      return "Prix de vente par pièce (FCFA)";
+    }
+    return "Prix de vente par kilo (FCFA)";
+  }
+
+  Future<void> _enregistrer() async {
+    final session = ref.read(fournisseurSession);
+    if (session == null || _estEnEnvoi) {
+      return;
+    }
+    final prix = SaisiesDeCatalogue.montant(_prix.text);
+    final texteSeuil = _seuil.text.trim();
+    final seuil = SaisiesDeCatalogue.quantite(texteSeuil, _unite);
+    setState(() {
+      _erreurDeNom = null;
+      _erreurDePrix = null;
+      _erreurDeSeuil = null;
+      _erreurGenerale = null;
+      if (_nom.text.trim().isEmpty) {
+        _erreurDeNom = "Donnez un nom au produit";
+      }
+      if (prix == null || !prix.estPositif) {
+        _erreurDePrix = "Saisissez un prix supérieur à 0";
+      }
+      if (texteSeuil.isNotEmpty && seuil == null) {
+        _erreurDeSeuil = "Saisissez un nombre valide";
+      }
+    });
+    if (_erreurDeNom != null || _erreurDePrix != null || _erreurDeSeuil != null) {
+      return;
+    }
+    setState(() => _estEnEnvoi = true);
+    final controleur = ref.read(fournisseurControleurDeStock.notifier);
+    final fiche = widget.fiche;
+    String? message;
+    if (fiche == null) {
+      message = await controleur.creerProduit(
+        DemandeDeProduit(
+          boutiqueId: session.boutiqueId,
+          role: session.role,
+          nom: _nom.text,
+          unite: _unite,
+          prixDeVente: prix!,
+          categorie: _categorie.text,
+          codeBarres: _codeBarres.text,
+          seuilDAlerte: seuil?.unites,
+        ),
+      );
+    } else {
+      message = await controleur.modifierProduit(
+        DemandeDeModification(
+          declinaisonId: fiche.declinaisonId,
+          boutiqueId: session.boutiqueId,
+          role: session.role,
+          nom: _nom.text,
+          prixDeVente: prix!,
+          categorie: _categorie.text,
+          codeBarres: _codeBarres.text,
+          seuilDAlerte: seuil?.unites,
+        ),
+      );
+    }
+    if (!mounted) {
+      return;
+    }
+    if (message == null) {
+      Navigator.of(context).pop();
+      return;
+    }
+    setState(() {
+      _estEnEnvoi = false;
+      _erreurGenerale = message;
+    });
+  }
+
+  Future<void> _archiver() async {
+    final fiche = widget.fiche;
+    if (fiche == null || _estEnEnvoi) {
+      return;
+    }
+    final confirme = await showDialog<bool>(
+      context: context,
+      builder: (contexteDuDialogue) => AlertDialog(
+        title: const Text("Archiver ce produit ?"),
+        content: Text(
+          "« ${fiche.nom} » n'apparaîtra plus à la caisse ni dans le stock. "
+          "Son historique de ventes est conservé.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(contexteDuDialogue).pop(false),
+            child: const Text("Annuler"),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(contexteDuDialogue).pop(true),
+            child: const Text("Archiver"),
+          ),
+        ],
+      ),
+    );
+    if (confirme != true || !mounted) {
+      return;
+    }
+    setState(() {
+      _estEnEnvoi = true;
+      _erreurGenerale = null;
+    });
+    final message = await ref.read(fournisseurControleurDeStock.notifier).archiverProduit(fiche);
+    if (!mounted) {
+      return;
+    }
+    if (message == null) {
+      Navigator.of(context).pop();
+      return;
+    }
+    setState(() {
+      _estEnEnvoi = false;
+      _erreurGenerale = message;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final message = _erreurGenerale;
+    var titre = "Nouveau produit";
+    var libelleDuBouton = "Enregistrer le produit";
+    if (_estEnModification) {
+      titre = "Modifier le produit";
+      libelleDuBouton = "Enregistrer les modifications";
+    }
+    return Scaffold(
+      appBar: AppBar(title: Text(titre)),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: ListView(
+              padding: const EdgeInsets.all(ESPACE_16),
+              children: [
+                TextField(
+                  controller: _nom,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    labelText: "Nom du produit",
+                    errorText: _erreurDeNom,
+                  ),
+                ),
+                const SizedBox(height: ESPACE_12),
+                TextField(
+                  controller: _categorie,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(labelText: "Catégorie (facultatif)"),
+                ),
+                const SizedBox(height: ESPACE_12),
+                SegmentedButton<UniteDeBase>(
+                  segments: const [
+                    ButtonSegment(value: UniteDeBase.piece, label: Text("À la pièce")),
+                    ButtonSegment(value: UniteDeBase.gramme, label: Text("Au poids")),
+                  ],
+                  selected: {_unite},
+                  onSelectionChanged: _surChangementDUnite,
+                ),
+                if (_estEnModification) ...[
+                  const SizedBox(height: ESPACE_4),
+                  const Text("L'unité ne peut plus changer : le stock est déjà compté avec."),
+                ],
+                const SizedBox(height: ESPACE_12),
+                TextField(
+                  controller: _prix,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: _libelleDuPrix,
+                    errorText: _erreurDePrix,
+                  ),
+                ),
+                const SizedBox(height: ESPACE_12),
+                TextField(
+                  controller: _codeBarres,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: "Code-barres (facultatif)",
+                    suffixIcon: BoutonDeScan(surCode: (code) => _codeBarres.text = code),
+                  ),
+                ),
+                const SizedBox(height: ESPACE_12),
+                TextField(
+                  controller: _seuil,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    labelText: "Alerte quand le stock descend à (facultatif)",
+                    helperText: _aideDuSeuil(),
+                    errorText: _erreurDeSeuil,
+                  ),
+                ),
+                const SizedBox(height: ESPACE_16),
+                if (message != null) ...[
+                  BandeauErreur(message: message),
+                  const SizedBox(height: ESPACE_12),
+                ],
+                BoutonPrincipal(
+                  libelle: libelleDuBouton,
+                  estEnChargement: _estEnEnvoi,
+                  auClic: _enregistrer,
+                ),
+                if (_estEnModification) ...[
+                  const SizedBox(height: ESPACE_12),
+                  TextButton(
+                    onPressed: _archiver,
+                    child: const Text("Archiver ce produit"),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // l'unite est fixee a la creation : changer de piece a gramme fausserait tout le stock
+  void Function(Set<UniteDeBase>)? get _surChangementDUnite {
+    if (_estEnModification) {
+      return null;
+    }
+    return (choix) => setState(() => _unite = choix.first);
+  }
+
+  String _aideDuSeuil() {
+    if (_unite == UniteDeBase.piece) {
+      return "En pièces";
+    }
+    return "En kilos";
+  }
+}
