@@ -1,0 +1,97 @@
+rules_version = '2';
+
+// toutes les ecritures passent par la cloud function envoyerOperation : le client ne peut rien ecrire
+// le role et la boutique viennent de comptes/{uid}, ecrit seulement par le serveur
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function compte() {
+      return get(/databases/$(database)/documents/comptes/$(request.auth.uid)).data;
+    }
+
+    function estMembre(boutiqueId) {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/comptes/$(request.auth.uid))
+        && compte().boutiqueId == boutiqueId
+        && compte().estActif == true
+        && compte().estAppareilRevoque != true;
+    }
+
+    function aLeRole(boutiqueId, roles) {
+      return estMembre(boutiqueId) && compte().role in roles;
+    }
+
+    // codes d'enrolement : lus et ecrits par le serveur seulement
+    match /enrolements/{id} {
+      allow read, write: if false;
+    }
+
+    match /comptes/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /boutiques/{boutiqueId} {
+      allow read: if estMembre(boutiqueId);
+      allow write: if false;
+
+      match /produits/{id} {
+        allow read: if estMembre(boutiqueId);
+        allow write: if false;
+      }
+
+      match /declinaisons/{id} {
+        allow read: if estMembre(boutiqueId);
+        allow write: if false;
+      }
+
+      match /lots/{id} {
+        allow read: if estMembre(boutiqueId);
+        allow write: if false;
+      }
+
+      // prix d'achat : jamais lisible par le vendeur
+      match /couts_lots/{id} {
+        allow read: if aLeRole(boutiqueId, ['gerant', 'magasinier']);
+        allow write: if false;
+      }
+
+      match /ventes/{id} {
+        allow read: if estMembre(boutiqueId);
+        allow write: if false;
+      }
+
+      // nom, role et statut des comptes : jamais de code secret
+      match /utilisateurs/{id} {
+        allow read: if estMembre(boutiqueId);
+        allow write: if false;
+      }
+
+      // nom de la boutique, partage entre les telephones
+      match /reglages/{id} {
+        allow read: if estMembre(boutiqueId);
+        allow write: if false;
+      }
+
+      match /mouvements/{id} {
+        allow read: if estMembre(boutiqueId);
+        allow write: if false;
+      }
+
+      match /receptions/{id} {
+        allow read: if aLeRole(boutiqueId, ['gerant', 'magasinier']);
+        allow write: if false;
+      }
+
+      // journal d'audit : lisible par le gerant, ecrit par le serveur seulement
+      match /operations/{id} {
+        allow read: if aLeRole(boutiqueId, ['gerant']);
+        allow write: if false;
+      }
+    }
+
+    match /{autre=**} {
+      allow read, write: if false;
+    }
+  }
+}
