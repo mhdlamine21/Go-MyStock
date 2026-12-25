@@ -25,4 +25,10 @@ class Clotures extends Table {
 
   @override
   Set<Column> get primaryKey => {id};
+
+  // contrainte explicite : drift_dev 2.31 ignore .references() avec Dart 3.13 / analyzer 10
+  @override
+  List<String> get customConstraints => const [
+    "FOREIGN KEY (boutique_id) REFERENCES boutiques (id)",
+  ];
 }
