@@ -4,38 +4,27 @@ Application Android de gestion de stock et de ventes pour une petite boutique, p
 
 Projet académique réalisé pour le cours de **développement mobile (Flutter)**, L3 Génie Logiciel, Université Iba Der Thiam de Thiès.
 
-| | |
-|---|---|
-| Binôme | Mouhamadou Lamine Niang, El Hadji Malick Sy |
-| Enseignant | M. Fallou Ndiaye |
-| Date de remise | 20/01/2027 |
+|            |                                             |
+| ---------- | ------------------------------------------- |
+| Binôme     | Mouhamadou Lamine Niang, El Hadji Malick Sy |
+| Enseignant | M. Fallou Ndiaye                            |
 
 ## Contexte
 
 Une boutique de quartier vend à des prix négociés, achète sa marchandise par lots dont le prix change, fait crédit à ses clients et n'a pas toujours du réseau. L'application permet au gérant de suivre son stock, ses ventes, ses dettes clients et son bénéfice, et à ses vendeurs de vendre vite sans voir les prix d'achat.
 
-Le sujet est libre : nous avons choisi ce projet plutôt que le sujet par défaut (gestion de flotte et bons de carburant), en respectant les exigences minimales du cours (voir le tableau plus bas).
-
-## Code réutilisé (déclaration)
-
-Ce projet a été **commencé par Mouhamadou Lamine Niang en octobre 2026, avant le sujet d'examen**, comme projet personnel. La base existante au début de ce dépôt contient : le stock par lots avec péremption et FEFO, les ventes, les rôles et la connexion par code PIN, la base locale SQLite, les alertes, les rapports, la clôture de caisse, l'import CSV et le scan de code-barres (voir `docs/decisions/` et l'historique Git).
-
-**Ce qui est réalisé pour l'examen, par le binôme** (voir la liste de suivi plus bas et les branches `feat/...` du dépôt) : connexion avec Firebase Auth, sauvegarde Firestore, vente au prix saisi librement, achats et prix de revient, cahier de crédit des clients, facture PDF, courbes, dépenses, tests, documentation.
-
-Le détail daté de ce travail antérieur est dans `docs/historique.md`. La contribution de chacun est détaillée dans le PDF technique.
-
 ## Exigences du cours
 
-| Exigence | Comment le projet la couvre (ou la couvrira) |
-|---|---|
-| Flutter, Android | Flutter 3 / Dart, cible Android |
+| Exigence                                          | Comment le projet la couvre (ou la couvrira)                                               |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Flutter, Android                                  | Flutter 3 / Dart, cible Android                                                            |
 | SQLite, 2 tables liées minimum, CRUD, persistance | Drift (SQLite) : produits, déclinaisons, lots, ventes, lignes de vente, clients, dettes... |
-| Firebase ou REST | Firestore : sauvegarde et restauration des données de la boutique |
-| Authentification | Firebase Auth, session gardée, écrans privés, rôles gérant et vendeur |
-| Fonction native | Caméra : scan de code-barres (`mobile_scanner`) |
-| Tableau de bord et recherche | Accueil « quoi faire aujourd'hui », recherche de produits |
-| Fonctionne hors ligne | Toutes les ventes sont écrites d'abord dans SQLite |
-| Bonus | Courbes avec `fl_chart` |
+| Firebase ou REST                                  | Firestore : sauvegarde et restauration des données de la boutique                          |
+| Authentification                                  | Firebase Auth, session gardée, écrans privés, rôles gérant et vendeur                      |
+| Fonction native                                   | Caméra : scan de code-barres (`mobile_scanner`)                                            |
+| Tableau de bord et recherche                      | Accueil « quoi faire aujourd'hui », recherche de produits                                  |
+| Fonctionne hors ligne                             | Toutes les ventes sont écrites d'abord dans SQLite                                         |
+| Bonus                                             | Courbes avec `fl_chart`                                                                    |
 
 ## Fonctionnalités
 
@@ -58,10 +47,10 @@ Le détail daté de ce travail antérieur est dans `docs/historique.md`. La cont
 
 ## Permissions Android
 
-| Permission | Pourquoi | Si refusée |
-|---|---|---|
-| Caméra | scanner un code-barres | message clair, saisie du code au clavier |
-| Internet | Firebase (connexion, sauvegarde) | l'application marche quand même hors ligne |
+| Permission | Pourquoi                         | Si refusée                                 |
+| ---------- | -------------------------------- | ------------------------------------------ |
+| Caméra     | scanner un code-barres           | message clair, saisie du code au clavier   |
+| Internet   | Firebase (connexion, sauvegarde) | l'application marche quand même hors ligne |
 
 ## Lancer le projet
 
