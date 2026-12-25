@@ -1,0 +1,336 @@
+{
+  "version": 1,
+  "description": "cas partages entre les tests dart et les tests typescript des cloud functions",
+  "cas": [
+    {
+      "nom": "un seul lot suffisant",
+      "lots": [
+        {
+          "id": "A",
+          "dateDeReception": "2026-09-01T08:00:00Z",
+          "datePeremption": "2026-12-01",
+          "stock": 10
+        }
+      ],
+      "demandee": 4,
+      "attendu": {
+        "lignes": [
+          {
+            "lotId": "A",
+            "quantite": 4
+          }
+        ],
+        "depassement": 0,
+        "lotDuDepassementId": null,
+        "lotsExpiresIgnores": [],
+        "estBloqueParPeremption": false
+      },
+      "autoriserLotsExpires": false,
+      "aujourdhui": "2026-10-17"
+    },
+    {
+      "nom": "le lot qui expire le plus tot passe en premier",
+      "lots": [
+        {
+          "id": "A",
+          "dateDeReception": "2026-09-01T08:00:00Z",
+          "datePeremption": "2027-03-01",
+          "stock": 10
+        },
+        {
+          "id": "B",
+          "dateDeReception": "2026-09-01T08:00:00Z",
+          "datePeremption": "2026-12-01",
+          "stock": 3
+        }
+      ],
+      "demandee": 5,
+      "attendu": {
+        "lignes": [
+          {
+            "lotId": "B",
+            "quantite": 3
+          },
+          {
+            "lotId": "A",
+            "quantite": 2
+          }
+        ],
+        "depassement": 0,
+        "lotDuDepassementId": null,
+        "lotsExpiresIgnores": [],
+        "estBloqueParPeremption": false
+      },
+      "autoriserLotsExpires": false,
+      "aujourdhui": "2026-10-17"
+    },
+    {
+      "nom": "un lot sans date passe en dernier",
+      "lots": [
+        {
+          "id": "A",
+          "dateDeReception": "2026-01-01T08:00:00Z",
+          "datePeremption": null,
+          "stock": 10
+        },
+        {
+          "id": "B",
+          "dateDeReception": "2026-09-01T08:00:00Z",
+          "datePeremption": "2027-01-01",
+          "stock": 2
+        }
+      ],
+      "demandee": 4,
+      "attendu": {
+        "lignes": [
+          {
+            "lotId": "B",
+            "quantite": 2
+          },
+          {
+            "lotId": "A",
+            "quantite": 2
+          }
+        ],
+        "depassement": 0,
+        "lotDuDepassementId": null,
+        "lotsExpiresIgnores": [],
+        "estBloqueParPeremption": false
+      },
+      "autoriserLotsExpires": false,
+      "aujourdhui": "2026-10-17"
+    },
+    {
+      "nom": "meme peremption : la reception la plus ancienne d'abord",
+      "lots": [
+        {
+          "id": "A",
+          "dateDeReception": "2026-09-10T08:00:00Z",
+          "datePeremption": "2026-12-01",
+          "stock": 5
+        },
+        {
+          "id": "B",
+          "dateDeReception": "2026-09-01T08:00:00Z",
+          "datePeremption": "2026-12-01",
+          "stock": 5
+        }
+      ],
+      "demandee": 7,
+      "attendu": {
+        "lignes": [
+          {
+            "lotId": "B",
+            "quantite": 5
+          },
+          {
+            "lotId": "A",
+            "quantite": 2
+          }
+        ],
+        "depassement": 0,
+        "lotDuDepassementId": null,
+        "lotsExpiresIgnores": [],
+        "estBloqueParPeremption": false
+      },
+      "autoriserLotsExpires": false,
+      "aujourdhui": "2026-10-17"
+    },
+    {
+      "nom": "un lot expire est ignore pour le vendeur",
+      "lots": [
+        {
+          "id": "A",
+          "dateDeReception": "2026-09-01T08:00:00Z",
+          "datePeremption": "2026-10-10",
+          "stock": 5
+        },
+        {
+          "id": "B",
+          "dateDeReception": "2026-09-01T08:00:00Z",
+          "datePeremption": "2026-12-01",
+          "stock": 5
+        }
+      ],
+      "demandee": 3,
+      "attendu": {
+        "lignes": [
+          {
+            "lotId": "B",
+            "quantite": 3
+          }
+        ],
+        "depassement": 0,
+        "lotDuDepassementId": null,
+        "lotsExpiresIgnores": [
+          "A"
+        ],
+        "estBloqueParPeremption": false
+      },
+      "autoriserLotsExpires": false,
+      "aujourdhui": "2026-10-17"
+    },
+    {
+      "nom": "un lot expire est vendu avec la derogation du gerant",
+      "lots": [
+        {
+          "id": "A",
+          "dateDeReception": "2026-09-01T08:00:00Z",
+          "datePeremption": "2026-10-10",
+          "stock": 5
+        },
+        {
+          "id": "B",
+          "dateDeReception": "2026-09-01T08:00:00Z",
+          "datePeremption": "2026-12-01",
+          "stock": 5
+        }
+      ],
+      "demandee": 3,
+      "autoriserLotsExpires": true,
+      "attendu": {
+        "lignes": [
+          {
+            "lotId": "A",
+            "quantite": 3
+          }
+        ],
+        "depassement": 0,
+        "lotDuDepassementId": null,
+        "lotsExpiresIgnores": [],
+        "estBloqueParPeremption": false
+      },
+      "aujourdhui": "2026-10-17"
+    },
+    {
+      "nom": "stock insuffisant : la vente reste possible avec un depassement",
+      "lots": [
+        {
+          "id": "A",
+          "dateDeReception": "2026-09-01T08:00:00Z",
+          "datePeremption": "2026-12-01",
+          "stock": 2
+        }
+      ],
+      "demandee": 5,
+      "attendu": {
+        "lignes": [
+          {
+            "lotId": "A",
+            "quantite": 2
+          }
+        ],
+        "depassement": 3,
+        "lotDuDepassementId": "A",
+        "lotsExpiresIgnores": [],
+        "estBloqueParPeremption": false
+      },
+      "autoriserLotsExpires": false,
+      "aujourdhui": "2026-10-17"
+    },
+    {
+      "nom": "seul du stock expire : vente bloquee par la peremption",
+      "lots": [
+        {
+          "id": "A",
+          "dateDeReception": "2026-09-01T08:00:00Z",
+          "datePeremption": "2026-10-10",
+          "stock": 5
+        }
+      ],
+      "demandee": 2,
+      "attendu": {
+        "lignes": [],
+        "depassement": 2,
+        "lotDuDepassementId": null,
+        "lotsExpiresIgnores": [
+          "A"
+        ],
+        "estBloqueParPeremption": true
+      },
+      "autoriserLotsExpires": false,
+      "aujourdhui": "2026-10-17"
+    },
+    {
+      "nom": "quantite demandee nulle",
+      "lots": [
+        {
+          "id": "A",
+          "dateDeReception": "2026-09-01T08:00:00Z",
+          "datePeremption": "2026-12-01",
+          "stock": 5
+        }
+      ],
+      "demandee": 0,
+      "attendu": {
+        "erreur": "quantite_invalide"
+      },
+      "autoriserLotsExpires": false,
+      "aujourdhui": "2026-10-17"
+    },
+    {
+      "nom": "un lot qui expire aujourd'hui est encore vendable",
+      "lots": [
+        {
+          "id": "A",
+          "dateDeReception": "2026-09-01T08:00:00Z",
+          "datePeremption": "2026-10-17",
+          "stock": 3
+        }
+      ],
+      "demandee": 2,
+      "attendu": {
+        "lignes": [
+          {
+            "lotId": "A",
+            "quantite": 2
+          }
+        ],
+        "depassement": 0,
+        "lotDuDepassementId": null,
+        "lotsExpiresIgnores": [],
+        "estBloqueParPeremption": false
+      },
+      "autoriserLotsExpires": false,
+      "aujourdhui": "2026-10-17"
+    },
+    {
+      "nom": "les lots a stock nul ou negatif sont ignores",
+      "lots": [
+        {
+          "id": "A",
+          "dateDeReception": "2026-09-01T08:00:00Z",
+          "datePeremption": "2026-11-01",
+          "stock": 0
+        },
+        {
+          "id": "B",
+          "dateDeReception": "2026-09-01T08:00:00Z",
+          "datePeremption": "2026-11-15",
+          "stock": -2
+        },
+        {
+          "id": "C",
+          "dateDeReception": "2026-09-01T08:00:00Z",
+          "datePeremption": "2026-12-01",
+          "stock": 4
+        }
+      ],
+      "demandee": 4,
+      "attendu": {
+        "lignes": [
+          {
+            "lotId": "C",
+            "quantite": 4
+          }
+        ],
+        "depassement": 0,
+        "lotDuDepassementId": null,
+        "lotsExpiresIgnores": [],
+        "estBloqueParPeremption": false
+      },
+      "autoriserLotsExpires": false,
+      "aujourdhui": "2026-10-17"
+    }
+  ]
+}

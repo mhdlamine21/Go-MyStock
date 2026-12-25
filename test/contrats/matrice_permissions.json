@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "description": "droits par role, partages entre les tests dart et les regles firestore",
+  "roles": {
+    "gerant": [
+      "vendre",
+      "voirProduits",
+      "voirPrixAchat",
+      "voirMarges",
+      "creerOuModifierProduit",
+      "receptionner",
+      "declarerPerte",
+      "lancerInventaire",
+      "vendreLotExpire",
+      "annulerVente",
+      "accorderRemiseLibre",
+      "gererUtilisateurs",
+      "gererSynchronisation",
+      "consulterClotures",
+      "gererParametres"
+    ],
+    "magasinier": [
+      "voirProduits",
+      "voirPrixAchat",
+      "creerOuModifierProduit",
+      "receptionner",
+      "declarerPerte",
+      "lancerInventaire"
+    ],
+    "vendeur": [
+      "vendre",
+      "voirProduits"
+    ]
+  }
+}
