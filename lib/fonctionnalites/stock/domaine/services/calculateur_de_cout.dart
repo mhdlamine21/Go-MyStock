@@ -1,13 +1,13 @@
 abstract final class CalculateurDeCout {
-  // cout en francs d'une partie du lot, arrondi au franc le plus proche
-  static int coutDe({
-    required int quantite,
+  // cout d'une unite de vente (piece ou kilo), arrondi au franc le plus proche
+  static int coutParUniteDeVente({
     required int coutTotal,
     required int quantiteRecue,
+    required int diviseur,
   }) {
     if (quantiteRecue <= 0) {
       return 0;
     }
-    return (quantite * coutTotal + quantiteRecue ~/ 2) ~/ quantiteRecue;
+    return (coutTotal * diviseur + quantiteRecue ~/ 2) ~/ quantiteRecue;
   }
 }
