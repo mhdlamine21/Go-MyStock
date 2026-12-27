@@ -33,6 +33,13 @@ class ModifierProduit {
       return Echec<void>(erreurDeValidation);
     }
 
+    final minimum = demande.prixMinimum;
+    if (minimum != null && (!minimum.estPositif || minimum.francs > demande.prixDeVente.francs)) {
+      return const Echec<void>(
+        ProduitInvalide("le prix minimum doit etre entre 1 et le prix souhaite"),
+      );
+    }
+
     final fiche = await _depotDeProduits.trouverFiche(demande.declinaisonId);
     if (fiche == null || fiche.boutiqueId != demande.boutiqueId) {
       return const Echec<void>(ProduitInconnu());
@@ -56,6 +63,7 @@ class ModifierProduit {
       declinaisonId: demande.declinaisonId,
       nom: nom,
       prixDeVente: demande.prixDeVente,
+      prixMinimum: demande.prixMinimum,
       modifieLe: _horloge.maintenant(),
       categorie: categorie,
       codeBarres: codeBarres,
