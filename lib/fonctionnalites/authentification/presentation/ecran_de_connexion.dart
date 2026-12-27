@@ -26,9 +26,6 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
   final TextEditingController _nomDeBoutique = TextEditingController();
   final TextEditingController _nomDuGerant = TextEditingController();
   final TextEditingController _pinDeConfiguration = TextEditingController();
-  final TextEditingController _code = TextEditingController();
-  final TextEditingController _nomDeLInvite = TextEditingController();
-  final TextEditingController _pinDeLInvite = TextEditingController();
 
   @override
   void initState() {
@@ -41,9 +38,6 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
     _nomDeBoutique.dispose();
     _nomDuGerant.dispose();
     _pinDeConfiguration.dispose();
-    _code.dispose();
-    _nomDeLInvite.dispose();
-    _pinDeLInvite.dispose();
     super.dispose();
   }
 
@@ -73,8 +67,6 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
         return const Center(child: CircularProgressIndicator());
       case PhaseDeConnexion.configuration:
         return _configuration(etat);
-      case PhaseDeConnexion.rejointe:
-        return _rejointe(etat);
       case PhaseDeConnexion.choixUtilisateur:
         return _choixUtilisateur(etat);
       case PhaseDeConnexion.saisieDuPin:
@@ -153,64 +145,6 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
             nomDuGerant: _nomDuGerant.text,
             pin: _pinDeConfiguration.text,
           ),
-        ),
-        const SizedBox(height: ESPACE_8),
-        TextButton(
-          onPressed: controleur.ouvrirLaRejointe,
-          child: const Text("J'ai un code d'invitation"),
-        ),
-      ],
-    );
-  }
-
-  Widget _rejointe(EtatDeConnexion etat) {
-    final controleur = ref.read(fournisseurControleurDeConnexion.notifier);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _titre(
-          "Rejoindre une boutique",
-          "Demandez au gérant un code d'invitation (Menu, Appareils). "
-              "Il fixe votre rôle. Vous choisissez votre propre code secret.",
-        ),
-        TextField(
-          controller: _code,
-          keyboardType: TextInputType.number,
-          maxLength: 8,
-          decoration: const InputDecoration(labelText: "Code d'invitation (8 chiffres)"),
-        ),
-        const SizedBox(height: ESPACE_12),
-        TextField(
-          controller: _nomDeLInvite,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: "Votre nom"),
-        ),
-        const SizedBox(height: ESPACE_12),
-        TextField(
-          controller: _pinDeLInvite,
-          keyboardType: TextInputType.number,
-          obscureText: true,
-          maxLength: 6,
-          decoration: const InputDecoration(
-            labelText: "Votre code secret (4 à 6 chiffres)",
-            helperText: "Vous le saisirez à chaque ouverture de la caisse.",
-          ),
-        ),
-        const SizedBox(height: ESPACE_12),
-        _erreur(etat),
-        BoutonPrincipal(
-          libelle: "Rejoindre la boutique",
-          estEnChargement: etat.estEnVerification,
-          auClic: () => controleur.rejoindre(
-            code: _code.text,
-            nomDeLUtilisateur: _nomDeLInvite.text,
-            pin: _pinDeLInvite.text,
-          ),
-        ),
-        const SizedBox(height: ESPACE_8),
-        TextButton(
-          onPressed: controleur.revenirALaCreation,
-          child: const Text("Créer ma propre boutique"),
         ),
       ],
     );
