@@ -5,6 +5,7 @@ import "package:go_mystock/fonctionnalites/ventes/domaine/entites/ligne_de_panie
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/mode_de_paiement.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/remise.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/services/calculateur_de_vente.dart";
+import "package:go_mystock/noyau/types/montant.dart";
 import "package:go_mystock/noyau/types/quantite.dart";
 import "package:go_mystock/noyau/types/resultat.dart";
 
@@ -27,15 +28,17 @@ final class Panier {
     return CalculateurDeVente.calculer(lignes: lignes, remise: remise);
   }
 
-  Panier avecArticle(ArticleDeCaisse article) {
+  Panier avecArticle(ArticleDeCaisse article, {Montant? prix}) {
     final indice = lignes.indexWhere((ligne) => ligne.declinaisonId == article.declinaisonId);
     if (indice < 0) {
       final nouvelleLigne = LigneDePanier(
         declinaisonId: article.declinaisonId,
         libelle: article.libelle,
         quantite: article.quantiteInitiale,
-        prixUnitaire: article.prixDeVente,
+        prixUnitaire: prix ?? article.prixDeVente,
         diviseurDePrix: article.unite.diviseurDePrix,
+        prixSouhaite: article.prixDeVente,
+        prixMinimum: article.prixMinimum,
       );
       return _avecLignes([...lignes, nouvelleLigne]);
     }
@@ -52,15 +55,19 @@ final class Panier {
     final nouvelles = <LigneDePanier>[];
     for (final ligne in lignes) {
       if (ligne.declinaisonId == declinaisonId) {
-        nouvelles.add(
-          LigneDePanier(
-            declinaisonId: ligne.declinaisonId,
-            libelle: ligne.libelle,
-            quantite: quantite,
-            prixUnitaire: ligne.prixUnitaire,
-            diviseurDePrix: ligne.diviseurDePrix,
-          ),
-        );
+        nouvelles.add(ligne.copier(quantite: quantite));
+      } else {
+        nouvelles.add(ligne);
+      }
+    }
+    return _avecLignes(nouvelles);
+  }
+
+  Panier avecPrix(String declinaisonId, Montant prix) {
+    final nouvelles = <LigneDePanier>[];
+    for (final ligne in lignes) {
+      if (ligne.declinaisonId == declinaisonId) {
+        nouvelles.add(ligne.copier(prixUnitaire: prix));
       } else {
         nouvelles.add(ligne);
       }

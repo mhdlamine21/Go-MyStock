@@ -1,5 +1,6 @@
 import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:flutter_svg/flutter_svg.dart";
 
 import "package:go_mystock/fonctionnalites/authentification/domaine/entites/utilisateur.dart";
 import "package:go_mystock/fonctionnalites/authentification/presentation/controleur_de_connexion.dart";
@@ -9,6 +10,7 @@ import "package:go_mystock/fonctionnalites/authentification/presentation/pave_pi
 import "package:go_mystock/noyau/composants/avatar_utilisateur.dart";
 import "package:go_mystock/noyau/composants/bandeau_erreur.dart";
 import "package:go_mystock/noyau/composants/bouton_principal.dart";
+import "package:go_mystock/noyau/composants/ecran_de_chargement.dart";
 import "package:go_mystock/noyau/theme/classe_de_largeur.dart";
 import "package:go_mystock/noyau/theme/jetons_couleurs.dart";
 import "package:go_mystock/noyau/theme/jetons_espacements.dart";
@@ -74,6 +76,26 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
     }
   }
 
+  Widget _logo() {
+    final largeur = MediaQuery.sizeOf(context).width;
+    final estTresCompact = largeur < ClasseDeLargeur.SEUIL_COMPACT;
+    final hauteur = estTresCompact ? 48.0 : 58.0;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: ESPACE_16),
+      child: Center(
+        child: Semantics(
+          label: "Logo Go MyStock",
+          image: true,
+          child: SizedBox(
+            width: hauteur * (324 / 206),
+            height: hauteur,
+            child: SvgPicture.asset(CHEMIN_LOGO_MARQUE, fit: BoxFit.contain),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _titre(String titre, String? sousTitre) {
     final jetons = context.jetons;
     return Column(
@@ -112,6 +134,7 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _logo(),
         _titre("Bienvenue sur Go MyStock", "Créons votre boutique. Cela prend une minute."),
         TextField(
           controller: _nomDeBoutique,
@@ -154,6 +177,7 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
     final controleur = ref.read(fournisseurControleurDeConnexion.notifier);
     return Column(
       children: [
+        _logo(),
         _titre("Qui êtes-vous ?", "Choisissez votre nom pour entrer."),
         _erreur(etat),
         for (final utilisateur in etat.utilisateurs)

@@ -37,6 +37,7 @@ class Declinaisons extends Table {
 
   // prix de vente en francs cfa entiers, par unite de vente
   IntColumn get prixDeVente => integer()();
+  IntColumn get prixMinimum => integer().nullable()();
   IntColumn get seuilDAlerte => integer().nullable()();
   BoolColumn get estParDefaut => boolean().withDefault(const Constant(false))();
   BoolColumn get estArchive => boolean().withDefault(const Constant(false))();
