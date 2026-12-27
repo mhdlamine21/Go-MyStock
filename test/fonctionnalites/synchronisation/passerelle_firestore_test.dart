@@ -1,9 +1,27 @@
 import "package:cloud_firestore/cloud_firestore.dart";
 import "package:flutter_test/flutter_test.dart";
 
+import "package:go_mystock/fonctionnalites/stock/domaine/entites/type_de_mouvement.dart";
+import "package:go_mystock/fonctionnalites/stock/donnees/depot_de_stock_local.dart";
+import "package:go_mystock/fonctionnalites/synchronisation/domaine/entites/bilan_de_synchro.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/domaine/entites/operation_en_attente.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/domaine/entites/reponse_du_serveur.dart";
+import "package:go_mystock/fonctionnalites/synchronisation/domaine/services/moteur_de_synchro.dart";
+import "package:go_mystock/fonctionnalites/synchronisation/donnees/file_d_attente_locale.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/donnees/passerelle_firestore.dart";
+import "package:go_mystock/fonctionnalites/ventes/domaine/cas_d_usage/enregistrer_vente.dart";
+import "package:go_mystock/fonctionnalites/ventes/domaine/entites/demande_de_vente.dart";
+import "package:go_mystock/fonctionnalites/ventes/domaine/entites/ligne_de_panier.dart";
+import "package:go_mystock/fonctionnalites/ventes/domaine/entites/mode_de_paiement.dart";
+import "package:go_mystock/fonctionnalites/ventes/donnees/depot_de_ventes_local.dart";
+import "package:go_mystock/noyau/securite/role.dart";
+import "package:go_mystock/noyau/temps/horloge.dart";
+import "package:go_mystock/noyau/types/montant.dart";
+import "package:go_mystock/noyau/types/quantite.dart";
+
+import "../../aide_base_en_memoire.dart";
+import "../../aides/depots_en_memoire.dart";
+import "../../aides/passerelle_factice.dart";
 
 class _FauxStockageOperations implements StockageOperationsFirestore {
   _FauxStockageOperations({
@@ -186,5 +204,78 @@ void main() {
     final reponse = await passerelle.envoyer(_operation());
 
     expect(reponse, isA<SessionExpiree>());
+  });
+
+  test("une vente hors ligne reste en attente puis part vers Firestore au retour du reseau", () async {
+    final base = creerBaseEnMemoire();
+    addTearDown(base.close);
+    await preparerCatalogue(base);
+    await ajouterLot(base, id: "A");
+
+    final horloge = HorlogeFixe(DateTime.utc(2026, 12, 27, 9));
+    final depotDeStock = DepotDeStockLocal(base, horloge);
+    final depotDeVentes = DepotDeVentesLocal(base, horloge);
+    final file = FileDAttenteLocale(base);
+    final stockage = _FauxStockageOperations();
+    final passerelle = PasserelleFirestore(stockage);
+    final reseau = ReseauDeTest()..estConnecte = false;
+
+    await depotDeStock.enregistrerOperation(
+      operationId: "reception-initiale",
+      mouvements: [
+        creerMouvement(
+          id: "mouv-rec-1",
+          operationId: "reception-initiale",
+          type: TypeDeMouvement.reception,
+          variation: 10,
+          lotId: "A",
+        ),
+      ],
+    );
+    await file.marquerEnvoyee("reception-initiale");
+
+    final enregistrerVente = EnregistrerVente(
+      depotDeStock: depotDeStock,
+      depotDeVentes: depotDeVentes,
+      horloge: horloge,
+      generateur: GenerateurSequentiel(),
+    );
+    final resultatVente = await enregistrerVente.executer(
+      const DemandeDeVente(
+        venteId: "vente-hors-ligne-1",
+        boutiqueId: BOUTIQUE_TEST,
+        emplacementId: EMPLACEMENT_TEST,
+        utilisateurId: "utilisateur-1",
+        role: Role.vendeur,
+        lignes: [
+          LigneDePanier(
+            declinaisonId: DECLINAISON_TEST,
+            libelle: "Lait en poudre 400 g",
+            quantite: Quantite(2),
+            prixUnitaire: Montant(3500),
+          ),
+        ],
+        modeDePaiement: ModeDePaiement.especes,
+      ),
+    );
+    expect(resultatVente.estSucces, isTrue);
+
+    final moteur = MoteurDeSynchro(
+      file: file,
+      passerelle: passerelle,
+      reseau: reseau,
+      horloge: horloge,
+    );
+
+    final bilanHorsLigne = await moteur.synchroniser();
+    expect(bilanHorsLigne.raisonDArret, RaisonDArret.horsLigne);
+    expect(await file.nombreEnAttente(), 1);
+    expect(stockage.operationsEnregistrees, isEmpty);
+
+    reseau.estConnecte = true;
+    final bilanEnLigne = await moteur.synchroniser();
+    expect(bilanEnLigne.envoyees, 1);
+    expect(await file.nombreEnAttente(), 0);
+    expect(stockage.operationsEnregistrees, contains("$BOUTIQUE_TEST/vente-hors-ligne-1"));
   });
 }
