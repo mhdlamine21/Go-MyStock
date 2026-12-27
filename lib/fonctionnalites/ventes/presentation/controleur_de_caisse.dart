@@ -15,6 +15,7 @@ import "package:go_mystock/noyau/injection/fournisseurs.dart";
 import "package:go_mystock/noyau/securite/politique_de_permissions.dart";
 import "package:go_mystock/noyau/securite/role.dart";
 import "package:go_mystock/noyau/types/erreur_metier.dart";
+import "package:go_mystock/noyau/types/montant.dart";
 import "package:go_mystock/noyau/types/quantite.dart";
 
 // orchestre l'ecran : aucune regle metier ici, le panier et le cas d'usage decident
@@ -61,7 +62,7 @@ class ControleurDeCaisse extends Notifier<EtatDeCaisse> {
 
   void ajouterArticle(ArticleDeCaisse article) {
     state = state.copier(
-      panier: state.panier.avecArticle(article),
+      panier: state.panier.avecArticle(article, prix: Montant.zero),
       effacerErreur: true,
       effacerDerniereVente: true,
     );
@@ -73,6 +74,13 @@ class ControleurDeCaisse extends Notifier<EtatDeCaisse> {
 
   void retirer(String declinaisonId) {
     state = state.copier(panier: state.panier.sans(declinaisonId));
+  }
+
+  void changerPrix(String declinaisonId, Montant prix) {
+    state = state.copier(
+      panier: state.panier.avecPrix(declinaisonId, prix),
+      effacerErreur: true,
+    );
   }
 
   void appliquerRemise(Remise? remise) {

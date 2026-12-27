@@ -194,8 +194,8 @@ class EnregistrerVente {
       if (!ligne.quantite.estPositive) {
         return PanierInvalide("${ligne.libelle} : la quantite doit etre positive");
       }
-      if (ligne.prixUnitaire.estNegatif) {
-        return PanierInvalide("${ligne.libelle} : le prix ne peut pas etre negatif");
+      if (ligne.prixASaisir) {
+        return PanierInvalide("${ligne.libelle} : saisissez le prix");
       }
       if (ligne.diviseurDePrix < 1) {
         return PanierInvalide("${ligne.libelle} : diviseur de prix invalide");

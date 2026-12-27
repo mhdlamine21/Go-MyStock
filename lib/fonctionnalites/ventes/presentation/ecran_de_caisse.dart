@@ -193,6 +193,7 @@ class _EtatEcranDeCaisse extends ConsumerState<EcranDeCaisse> {
       pas: pas,
       surChangement: (quantite) => controleur.changerQuantite(ligne.declinaisonId, quantite),
       surSuppression: () => controleur.retirer(ligne.declinaisonId),
+      surPrix: (prix) => controleur.changerPrix(ligne.declinaisonId, prix),
     );
   }
 
