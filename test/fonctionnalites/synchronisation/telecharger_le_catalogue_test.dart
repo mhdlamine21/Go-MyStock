@@ -6,7 +6,7 @@ import "package:go_mystock/fonctionnalites/synchronisation/domaine/depots/source
 import "package:go_mystock/fonctionnalites/synchronisation/domaine/entites/erreurs_de_telechargement.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/domaine/entites/lot_de_catalogue.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/donnees/depot_du_catalogue_recu_local.dart";
-import "package:go_mystock/fonctionnalites/synchronisation/donnees/source_de_catalogue_firebase.dart";
+import "package:go_mystock/fonctionnalites/synchronisation/donnees/source_de_catalogue_firestore.dart";
 import "package:go_mystock/noyau/donnees/base_locale.dart";
 import "package:go_mystock/noyau/securite/role.dart";
 import "package:go_mystock/noyau/types/resultat.dart";
@@ -239,7 +239,7 @@ void main() {
     });
   });
 
-  group("SourceDeCatalogueFirebase.lireLaReponse", () {
+  group("SourceDeCatalogueFirestore.lireLaReponse", () {
     final json = {
       "produits": [
         {
@@ -272,7 +272,7 @@ void main() {
     };
 
     test("lit une reponse complete", () {
-      final lot = SourceDeCatalogueFirebase.lireLaReponse(json);
+      final lot = SourceDeCatalogueFirestore.lireLaReponse(json);
       expect(lot.produits.single.nom, "Savon");
       expect(lot.declinaisons.single.prixDeVente, 500);
       expect(lot.declinaisons.single.seuilDAlerte, isNull);
@@ -281,7 +281,7 @@ void main() {
 
     test("refuse une reponse dont un champ manque", () {
       final abimee = {...json}..remove("estComplet");
-      expect(() => SourceDeCatalogueFirebase.lireLaReponse(abimee), throwsA(anything));
+      expect(() => SourceDeCatalogueFirestore.lireLaReponse(abimee), throwsA(anything));
     });
   });
 
