@@ -12,9 +12,13 @@ class BoutonDePrix extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    var libelle = "Saisir le prix";
+    var parKilo = "";
+    if (ligne.diviseurDePrix != 1) {
+      parKilo = " / kg";
+    }
+    var libelle = "Saisir le prix$parKilo";
     if (!ligne.prixASaisir) {
-      libelle = "Prix : ${ligne.prixUnitaire.formater()}";
+      libelle = "Prix : ${ligne.prixUnitaire.formater()}$parKilo";
     }
     final souhaite = ligne.prixSouhaite;
     return Wrap(
@@ -22,7 +26,7 @@ class BoutonDePrix extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         OutlinedButton(onPressed: () => _saisir(context), child: Text(libelle)),
-        if (souhaite != null) Text("Souhaité : ${souhaite.formater()}"),
+        if (souhaite != null) Text("Souhaité : ${souhaite.formater()}$parKilo"),
       ],
     );
   }
