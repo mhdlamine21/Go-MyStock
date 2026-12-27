@@ -140,6 +140,17 @@ class DepotDeProduitsLocal implements DepotDeProduits {
           modifieLe: Value(modifieLe.toUtc()),
         ),
       );
+      if (declinaison.prixDeVente != prixDeVente.francs) {
+        await _base.into(_base.historiquePrix).insert(
+              HistoriquePrixCompanion.insert(
+                id: _generateur.suivant(),
+                declinaisonId: declinaisonId,
+                ancienPrix: declinaison.prixDeVente,
+                nouveauPrix: prixDeVente.francs,
+                modifieLe: modifieLe.toUtc(),
+              ),
+            );
+      }
       await (_base.update(_base.declinaisons)..where((table) => table.id.equals(declinaisonId)))
           .write(
         DeclinaisonsCompanion(
