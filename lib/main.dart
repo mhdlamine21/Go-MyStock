@@ -35,7 +35,7 @@ class _DemarrageGoMyStock extends StatefulWidget {
 }
 
 class _EtatDemarrageGoMyStock extends State<_DemarrageGoMyStock> {
-  static const Duration _dureeMinimale = Duration(milliseconds: 900);
+  static const Duration _dureeMinimale = Duration(milliseconds: 1200);
 
   EtatDeFirebase? _etatFirebase;
 

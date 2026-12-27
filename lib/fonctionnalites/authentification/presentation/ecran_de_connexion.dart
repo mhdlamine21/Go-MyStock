@@ -1,5 +1,6 @@
 import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:flutter_svg/flutter_svg.dart";
 
 import "package:go_mystock/fonctionnalites/authentification/domaine/entites/utilisateur.dart";
 import "package:go_mystock/fonctionnalites/authentification/presentation/controleur_de_connexion.dart";
@@ -9,6 +10,7 @@ import "package:go_mystock/fonctionnalites/authentification/presentation/pave_pi
 import "package:go_mystock/noyau/composants/avatar_utilisateur.dart";
 import "package:go_mystock/noyau/composants/bandeau_erreur.dart";
 import "package:go_mystock/noyau/composants/bouton_principal.dart";
+import "package:go_mystock/noyau/composants/ecran_de_chargement.dart";
 import "package:go_mystock/noyau/theme/classe_de_largeur.dart";
 import "package:go_mystock/noyau/theme/jetons_couleurs.dart";
 import "package:go_mystock/noyau/theme/jetons_espacements.dart";
@@ -82,6 +84,39 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
     }
   }
 
+  Widget _logo() {
+    final jetons = context.jetons;
+    final largeur = MediaQuery.sizeOf(context).width;
+    final estTresCompact = largeur < ClasseDeLargeur.SEUIL_COMPACT;
+    final hauteur = estTresCompact ? 52.0 : 62.0;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: ESPACE_16),
+      child: Center(
+        child: Semantics(
+          label: "Logo Go MyStock",
+          image: true,
+          child: Container(
+            width: hauteur * 1.4,
+            height: hauteur,
+            padding: const EdgeInsets.symmetric(
+              horizontal: ESPACE_12,
+              vertical: ESPACE_8,
+            ),
+            decoration: BoxDecoration(
+              color: jetons.surface,
+              borderRadius: BorderRadius.circular(RAYON_CARTE),
+              border: Border.all(
+                color: jetons.primaire.withValues(alpha: 0.22),
+                width: 1.2,
+              ),
+            ),
+            child: SvgPicture.asset(CHEMIN_LOGO_MARQUE, fit: BoxFit.contain),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _titre(String titre, String? sousTitre) {
     final jetons = context.jetons;
     return Column(
@@ -120,6 +155,7 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _logo(),
         _titre("Bienvenue sur Go MyStock", "Créons votre boutique. Cela prend une minute."),
         TextField(
           controller: _nomDeBoutique,
@@ -168,6 +204,7 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _logo(),
         _titre(
           "Rejoindre une boutique",
           "Demandez au gérant un code d'invitation (Menu, Appareils). "
@@ -220,6 +257,7 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
     final controleur = ref.read(fournisseurControleurDeConnexion.notifier);
     return Column(
       children: [
+        _logo(),
         _titre("Qui êtes-vous ?", "Choisissez votre nom pour entrer."),
         _erreur(etat),
         for (final utilisateur in etat.utilisateurs)
