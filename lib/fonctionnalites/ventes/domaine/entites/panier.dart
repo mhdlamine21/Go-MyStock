@@ -38,6 +38,7 @@ final class Panier {
         prixUnitaire: prix ?? article.prixDeVente,
         diviseurDePrix: article.unite.diviseurDePrix,
         prixSouhaite: article.prixDeVente,
+        prixMinimum: article.prixMinimum,
       );
       return _avecLignes([...lignes, nouvelleLigne]);
     }

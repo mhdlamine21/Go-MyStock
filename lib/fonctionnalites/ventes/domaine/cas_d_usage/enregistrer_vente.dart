@@ -8,6 +8,7 @@ import "package:go_mystock/fonctionnalites/ventes/domaine/entites/demande_de_ven
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/erreurs_de_vente.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/vente.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/services/calculateur_de_vente.dart";
+import "package:go_mystock/fonctionnalites/ventes/domaine/services/politique_de_prix.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/services/politique_de_remise.dart";
 import "package:go_mystock/noyau/identifiants/generateur_d_identifiants.dart";
 import "package:go_mystock/noyau/securite/politique_de_permissions.dart";
@@ -55,9 +56,20 @@ class EnregistrerVente {
       return const Echec<ResumeDeVente>(RemiseAuDessusDuPlafond());
     }
 
+    final exigeCodePourPrix = demande.lignes.any((ligne) {
+      return PolitiqueDePrix.evaluer(
+        prixSaisi: ligne.prixUnitaire,
+        prixSouhaite: ligne.prixSouhaite ?? ligne.prixUnitaire,
+        prixMinimum: ligne.prixMinimum,
+      ).exigeCodeGerant;
+    });
+    if (exigeCodePourPrix && !peutAccorderLibrement && !demande.remiseApprouvee) {
+      return const Echec<ResumeDeVente>(PrixSousLeMinimum());
+    }
+
     // la trace ne garde que l'approbation qui a reellement servi
     String? approuveePar;
-    if (exigeApprobation && !peutAccorderLibrement) {
+    if ((exigeApprobation || exigeCodePourPrix) && !peutAccorderLibrement) {
       approuveePar = demande.approbateurId;
     }
 

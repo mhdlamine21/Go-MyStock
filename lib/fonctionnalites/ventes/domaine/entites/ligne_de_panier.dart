@@ -12,6 +12,7 @@ final class LigneDePanier {
     required this.prixUnitaire,
     this.diviseurDePrix = 1,
     this.prixSouhaite,
+    this.prixMinimum,
   });
 
   final String declinaisonId;
@@ -28,6 +29,7 @@ final class LigneDePanier {
 
   // repere affiche au vendeur
   final Montant? prixSouhaite;
+  final Montant? prixMinimum;
 
   bool get prixASaisir => prixUnitaire.francs <= 0;
 
@@ -41,6 +43,7 @@ final class LigneDePanier {
       prixUnitaire: prixUnitaire ?? this.prixUnitaire,
       diviseurDePrix: diviseurDePrix,
       prixSouhaite: prixSouhaite,
+      prixMinimum: prixMinimum,
     );
   }
 }
