@@ -56,7 +56,10 @@ class EnregistrerVente {
       return const Echec<ResumeDeVente>(RemiseAuDessusDuPlafond());
     }
 
-    final exigeCodePourPrix = demande.lignes.any((ligne) {
+    // une remise ne doit pas servir a passer sous un prix minimum
+    final remiseSurArticleProtege =
+        demande.remise != null && demande.lignes.any((ligne) => ligne.prixMinimum != null);
+    final exigeCodePourPrix = remiseSurArticleProtege || demande.lignes.any((ligne) {
       return PolitiqueDePrix.evaluer(
         prixSaisi: ligne.prixUnitaire,
         prixSouhaite: ligne.prixSouhaite ?? ligne.prixUnitaire,

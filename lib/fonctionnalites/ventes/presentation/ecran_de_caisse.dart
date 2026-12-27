@@ -8,7 +8,6 @@ import "package:go_mystock/fonctionnalites/ventes/presentation/composants_de_cai
 import "package:go_mystock/fonctionnalites/ventes/presentation/controleur_de_caisse.dart";
 import "package:go_mystock/fonctionnalites/ventes/presentation/etat_de_caisse.dart";
 import "package:go_mystock/fonctionnalites/ventes/presentation/feuille_d_approbation_de_remise.dart";
-import "package:go_mystock/fonctionnalites/ventes/presentation/feuille_de_remise.dart";
 import "package:go_mystock/noyau/composants/bandeau_erreur.dart";
 import "package:go_mystock/noyau/composants/bouton_principal.dart";
 import "package:go_mystock/noyau/composants/etat_vide.dart";
@@ -252,8 +251,6 @@ class _EtatEcranDeCaisse extends ConsumerState<EcranDeCaisse> {
             surChoix: controleur.choisirModeDePaiement,
           ),
           const SizedBox(height: ESPACE_8),
-          _ligneDeRemise(etat, controleur),
-          const SizedBox(height: ESPACE_8),
           Row(
             children: [
               Text("Total", style: JetonsTypographie.titre3.copyWith(color: jetons.texteDoux)),
@@ -277,43 +274,6 @@ class _EtatEcranDeCaisse extends ConsumerState<EcranDeCaisse> {
         ],
       ],
     );
-  }
-
-  Widget _ligneDeRemise(EtatDeCaisse etat, ControleurDeCaisse controleur) {
-    final jetons = context.jetons;
-    final totaux = etat.panier.totaux.valeurOuNull;
-    final remise = etat.panier.remise;
-    var libelle = "Ajouter une remise";
-    if (remise != null && totaux != null) {
-      libelle = "Remise : -${totaux.remiseMontant.formater()}";
-    }
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: TextButton.icon(
-        onPressed: () => _ouvrirLaRemise(etat, controleur),
-        icon: IconeGoMyStock(NomIcone.remise, taille: 20, couleur: jetons.primaire),
-        label: Text(libelle),
-      ),
-    );
-  }
-
-  Future<void> _ouvrirLaRemise(EtatDeCaisse etat, ControleurDeCaisse controleur) async {
-    final totaux = etat.panier.totaux.valeurOuNull;
-    if (totaux == null) {
-      return;
-    }
-    final choix = await showModalBottomSheet<ChoixDeRemise>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) {
-        return FeuilleDeRemise(sousTotal: totaux.sousTotal, remiseActuelle: etat.panier.remise);
-      },
-    );
-    if (choix == null) {
-      return;
-    }
-    controleur.appliquerRemise(choix.remise);
   }
 
   Future<void> _encaisser(ControleurDeCaisse controleur) async {
