@@ -85,31 +85,18 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
   }
 
   Widget _logo() {
-    final jetons = context.jetons;
     final largeur = MediaQuery.sizeOf(context).width;
     final estTresCompact = largeur < ClasseDeLargeur.SEUIL_COMPACT;
-    final hauteur = estTresCompact ? 52.0 : 62.0;
+    final hauteur = estTresCompact ? 48.0 : 58.0;
     return Padding(
       padding: const EdgeInsets.only(bottom: ESPACE_16),
       child: Center(
         child: Semantics(
           label: "Logo Go MyStock",
           image: true,
-          child: Container(
-            width: hauteur * 1.4,
+          child: SizedBox(
+            width: hauteur * (324 / 206),
             height: hauteur,
-            padding: const EdgeInsets.symmetric(
-              horizontal: ESPACE_12,
-              vertical: ESPACE_8,
-            ),
-            decoration: BoxDecoration(
-              color: jetons.surface,
-              borderRadius: BorderRadius.circular(RAYON_CARTE),
-              border: Border.all(
-                color: jetons.primaire.withValues(alpha: 0.22),
-                width: 1.2,
-              ),
-            ),
             child: SvgPicture.asset(CHEMIN_LOGO_MARQUE, fit: BoxFit.contain),
           ),
         ),
