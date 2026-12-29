@@ -111,6 +111,7 @@ class DepotDeProduitsLocal implements DepotDeProduits {
       nom: produit.nom,
       unite: produit.uniteDeBase,
       prixDeVente: Montant(declinaison.prixDeVente),
+      prixMinimum: _montantOuNul(declinaison.prixMinimum),
       estArchive: produit.estArchive || declinaison.estArchive,
       categorie: produit.categorie,
       codeBarres: declinaison.codeBarres,
@@ -125,6 +126,7 @@ class DepotDeProduitsLocal implements DepotDeProduits {
     required Montant prixDeVente,
     required DateTime modifieLe,
     String? categorie,
+    Montant? prixMinimum,
     String? codeBarres,
     int? seuilDAlerte,
   }) async {
@@ -140,10 +142,22 @@ class DepotDeProduitsLocal implements DepotDeProduits {
           modifieLe: Value(modifieLe.toUtc()),
         ),
       );
+      if (declinaison.prixDeVente != prixDeVente.francs) {
+        await _base.into(_base.historiquePrix).insert(
+              HistoriquePrixCompanion.insert(
+                id: _generateur.suivant(),
+                declinaisonId: declinaisonId,
+                ancienPrix: declinaison.prixDeVente,
+                nouveauPrix: prixDeVente.francs,
+                modifieLe: modifieLe.toUtc(),
+              ),
+            );
+      }
       await (_base.update(_base.declinaisons)..where((table) => table.id.equals(declinaisonId)))
           .write(
         DeclinaisonsCompanion(
           prixDeVente: Value(prixDeVente.francs),
+          prixMinimum: Value(prixMinimum?.francs),
           codeBarres: Value(codeBarres),
           seuilDAlerte: Value(seuilDAlerte),
           modifieLe: Value(modifieLe.toUtc()),
@@ -196,6 +210,7 @@ class DepotDeProduitsLocal implements DepotDeProduits {
         nom: produit.nom,
         unite: produit.uniteDeBase,
         prixDeVente: Montant(declinaison.prixDeVente),
+        prixMinimum: _montantOuNul(declinaison.prixMinimum),
         estArchive: true,
         categorie: produit.categorie,
         codeBarres: declinaison.codeBarres,
@@ -306,4 +321,11 @@ class DepotDeProduitsLocal implements DepotDeProduits {
       seuilDAlerte: ligne.read<int?>("seuil_d_alerte"),
     );
   }
+}
+
+Montant? _montantOuNul(int? francs) {
+  if (francs == null) {
+    return null;
+  }
+  return Montant(francs);
 }

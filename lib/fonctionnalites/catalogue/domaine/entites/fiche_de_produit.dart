@@ -13,6 +13,7 @@ final class FicheDeProduit {
     required this.nom,
     required this.unite,
     required this.prixDeVente,
+    this.prixMinimum,
     required this.estArchive,
     this.categorie,
     this.codeBarres,
@@ -25,6 +26,7 @@ final class FicheDeProduit {
   final String nom;
   final UniteDeBase unite;
   final Montant prixDeVente;
+  final Montant? prixMinimum;
   final bool estArchive;
   final String? categorie;
   final String? codeBarres;

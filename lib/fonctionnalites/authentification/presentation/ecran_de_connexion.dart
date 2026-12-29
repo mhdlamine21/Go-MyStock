@@ -1,5 +1,6 @@
 import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:flutter_svg/flutter_svg.dart";
 
 import "package:go_mystock/fonctionnalites/authentification/domaine/entites/utilisateur.dart";
 import "package:go_mystock/fonctionnalites/authentification/presentation/controleur_de_connexion.dart";
@@ -9,6 +10,8 @@ import "package:go_mystock/fonctionnalites/authentification/presentation/pave_pi
 import "package:go_mystock/noyau/composants/avatar_utilisateur.dart";
 import "package:go_mystock/noyau/composants/bandeau_erreur.dart";
 import "package:go_mystock/noyau/composants/bouton_principal.dart";
+import "package:go_mystock/noyau/composants/ecran_de_chargement.dart";
+import "package:go_mystock/noyau/injection/fournisseurs.dart";
 import "package:go_mystock/noyau/theme/classe_de_largeur.dart";
 import "package:go_mystock/noyau/theme/jetons_couleurs.dart";
 import "package:go_mystock/noyau/theme/jetons_espacements.dart";
@@ -26,9 +29,8 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
   final TextEditingController _nomDeBoutique = TextEditingController();
   final TextEditingController _nomDuGerant = TextEditingController();
   final TextEditingController _pinDeConfiguration = TextEditingController();
-  final TextEditingController _code = TextEditingController();
-  final TextEditingController _nomDeLInvite = TextEditingController();
-  final TextEditingController _pinDeLInvite = TextEditingController();
+  final TextEditingController _emailCloud = TextEditingController();
+  final TextEditingController _motDePasseCloud = TextEditingController();
 
   @override
   void initState() {
@@ -41,9 +43,8 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
     _nomDeBoutique.dispose();
     _nomDuGerant.dispose();
     _pinDeConfiguration.dispose();
-    _code.dispose();
-    _nomDeLInvite.dispose();
-    _pinDeLInvite.dispose();
+    _emailCloud.dispose();
+    _motDePasseCloud.dispose();
     super.dispose();
   }
 
@@ -73,13 +74,31 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
         return const Center(child: CircularProgressIndicator());
       case PhaseDeConnexion.configuration:
         return _configuration(etat);
-      case PhaseDeConnexion.rejointe:
-        return _rejointe(etat);
       case PhaseDeConnexion.choixUtilisateur:
         return _choixUtilisateur(etat);
       case PhaseDeConnexion.saisieDuPin:
         return _saisieDuPin(etat);
     }
+  }
+
+  Widget _logo() {
+    final largeur = MediaQuery.sizeOf(context).width;
+    final estTresCompact = largeur < ClasseDeLargeur.SEUIL_COMPACT;
+    final hauteur = estTresCompact ? 48.0 : 58.0;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: ESPACE_16),
+      child: Center(
+        child: Semantics(
+          label: "Logo Go MyStock",
+          image: true,
+          child: SizedBox(
+            width: hauteur * (324 / 206),
+            height: hauteur,
+            child: SvgPicture.asset(CHEMIN_LOGO_MARQUE, fit: BoxFit.contain),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _titre(String titre, String? sousTitre) {
@@ -117,9 +136,26 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
 
   Widget _configuration(EtatDeConnexion etat) {
     final controleur = ref.read(fournisseurControleurDeConnexion.notifier);
+    VoidCallback? actionInscriptionCloud;
+    VoidCallback? actionGoogle;
+    if (!etat.estEnVerification) {
+      actionInscriptionCloud = () => controleur.inscrireGerantCloud(
+        email: _emailCloud.text,
+        motDePasse: _motDePasseCloud.text,
+        nomDeBoutique: _nomDeBoutique.text,
+        nomDuGerant: _nomDuGerant.text,
+        pin: _pinDeConfiguration.text,
+      );
+      actionGoogle = () => controleur.connecterParGoogle(
+        nomDeBoutique: _nomDeBoutique.text,
+        nomDuGerant: _nomDuGerant.text,
+        pin: _pinDeConfiguration.text,
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _logo(),
         _titre("Bienvenue sur Go MyStock", "Créons votre boutique. Cela prend une minute."),
         TextField(
           controller: _nomDeBoutique,
@@ -154,64 +190,36 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
             pin: _pinDeConfiguration.text,
           ),
         ),
-        const SizedBox(height: ESPACE_8),
-        TextButton(
-          onPressed: controleur.ouvrirLaRejointe,
-          child: const Text("J'ai un code d'invitation"),
-        ),
-      ],
-    );
-  }
-
-  Widget _rejointe(EtatDeConnexion etat) {
-    final controleur = ref.read(fournisseurControleurDeConnexion.notifier);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _titre(
-          "Rejoindre une boutique",
-          "Demandez au gérant un code d'invitation (Menu, Appareils). "
-              "Il fixe votre rôle. Vous choisissez votre propre code secret.",
-        ),
-        TextField(
-          controller: _code,
-          keyboardType: TextInputType.number,
-          maxLength: 8,
-          decoration: const InputDecoration(labelText: "Code d'invitation (8 chiffres)"),
-        ),
-        const SizedBox(height: ESPACE_12),
-        TextField(
-          controller: _nomDeLInvite,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: "Votre nom"),
-        ),
-        const SizedBox(height: ESPACE_12),
-        TextField(
-          controller: _pinDeLInvite,
-          keyboardType: TextInputType.number,
-          obscureText: true,
-          maxLength: 6,
-          decoration: const InputDecoration(
-            labelText: "Votre code secret (4 à 6 chiffres)",
-            helperText: "Vous le saisirez à chaque ouverture de la caisse.",
+        if (ref.watch(fournisseurFirebaseActif)) ...[
+          const SizedBox(height: ESPACE_24),
+          const Divider(),
+          const SizedBox(height: ESPACE_12),
+          TextField(
+            controller: _emailCloud,
+            keyboardType: TextInputType.emailAddress,
+            decoration: const InputDecoration(
+              labelText: "Adresse e-mail (sauvegarde en ligne)",
+            ),
           ),
-        ),
-        const SizedBox(height: ESPACE_12),
-        _erreur(etat),
-        BoutonPrincipal(
-          libelle: "Rejoindre la boutique",
-          estEnChargement: etat.estEnVerification,
-          auClic: () => controleur.rejoindre(
-            code: _code.text,
-            nomDeLUtilisateur: _nomDeLInvite.text,
-            pin: _pinDeLInvite.text,
+          const SizedBox(height: ESPACE_12),
+          TextField(
+            controller: _motDePasseCloud,
+            obscureText: true,
+            decoration: const InputDecoration(
+              labelText: "Mot de passe (6 caractères min.)",
+            ),
           ),
-        ),
-        const SizedBox(height: ESPACE_8),
-        TextButton(
-          onPressed: controleur.revenirALaCreation,
-          child: const Text("Créer ma propre boutique"),
-        ),
+          const SizedBox(height: ESPACE_12),
+          OutlinedButton(
+            onPressed: actionInscriptionCloud,
+            child: const Text("Créer avec e-mail et sauvegarde cloud"),
+          ),
+          const SizedBox(height: ESPACE_8),
+          OutlinedButton(
+            onPressed: actionGoogle,
+            child: const Text("Continuer avec Google"),
+          ),
+        ],
       ],
     );
   }
@@ -220,6 +228,7 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
     final controleur = ref.read(fournisseurControleurDeConnexion.notifier);
     return Column(
       children: [
+        _logo(),
         _titre("Qui êtes-vous ?", "Choisissez votre nom pour entrer."),
         _erreur(etat),
         for (final utilisateur in etat.utilisateurs)
