@@ -1,131 +1,92 @@
 rules_version = '2';
 
-// Acces direct client -> Firestore sans Cloud Functions (version examen).
-// Chaque utilisateur authentifie est rattache a une boutique et un role dans comptes/{uid}.
+// toutes les ecritures passent par la cloud function envoyerOperation : le client ne peut rien ecrire
+// le role et la boutique viennent de comptes/{uid}, ecrit seulement par le serveur
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function estConnecte() {
-      return request.auth != null;
-    }
-
-    function cheminCompte(uid) {
-      return /databases/$(database)/documents/comptes/$(uid);
-    }
-
     function compte() {
-      return get(cheminCompte(request.auth.uid)).data;
+      return get(/databases/$(database)/documents/comptes/$(request.auth.uid)).data;
     }
 
     function estMembre(boutiqueId) {
-      return estConnecte()
-        && exists(cheminCompte(request.auth.uid))
+      return request.auth != null
+        && exists(/databases/$(database)/documents/comptes/$(request.auth.uid))
         && compte().boutiqueId == boutiqueId
-        && compte().estActif == true;
+        && compte().estActif == true
+        && compte().estAppareilRevoque != true;
     }
 
     function aLeRole(boutiqueId, roles) {
       return estMembre(boutiqueId) && compte().role in roles;
     }
 
-    // Lien entre l'utilisateur Firebase Auth, sa boutique et son role.
-    // Lecture de son propre compte autorisee ; creation par le gerant uniquement (ou inscription gerant).
+    // codes d'enrolement : lus et ecrits par le serveur seulement
+    match /enrolements/{id} {
+      allow read, write: if false;
+    }
+
     match /comptes/{uid} {
-      allow read: if estConnecte() && request.auth.uid == uid;
-      allow create: if estConnecte() && (
-        (request.auth.uid == uid
-          && request.resource.data.role == 'gerant'
-          && request.resource.data.estActif == true
-          && !exists(/databases/$(database)/documents/boutiques/$(request.resource.data.boutiqueId))
-          && existsAfter(/databases/$(database)/documents/boutiques/$(request.resource.data.boutiqueId)))
-        || (exists(cheminCompte(request.auth.uid))
-          && compte().role == 'gerant'
-          && compte().estActif == true
-          && request.resource.data.boutiqueId == compte().boutiqueId)
-      );
-      allow update: if estConnecte()
-        && exists(cheminCompte(request.auth.uid))
-        && compte().role == 'gerant'
-        && compte().estActif == true
-        && resource.data.boutiqueId == compte().boutiqueId
-        && request.resource.data.boutiqueId == resource.data.boutiqueId;
-      allow delete: if false;
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
     }
 
     match /boutiques/{boutiqueId} {
       allow read: if estMembre(boutiqueId);
-      allow create: if estConnecte()
-        && existsAfter(cheminCompte(request.auth.uid))
-        && getAfter(cheminCompte(request.auth.uid)).data.boutiqueId == boutiqueId
-        && getAfter(cheminCompte(request.auth.uid)).data.role == 'gerant';
-      allow update: if aLeRole(boutiqueId, ['gerant']);
-      allow delete: if false;
+      allow write: if false;
 
       match /produits/{id} {
         allow read: if estMembre(boutiqueId);
-        allow create, update: if aLeRole(boutiqueId, ['gerant', 'magasinier']);
-        allow delete: if false;
+        allow write: if false;
       }
 
       match /declinaisons/{id} {
         allow read: if estMembre(boutiqueId);
-        allow create, update: if aLeRole(boutiqueId, ['gerant', 'magasinier']);
-        allow delete: if false;
+        allow write: if false;
       }
 
       match /lots/{id} {
         allow read: if estMembre(boutiqueId);
-        allow create, update: if aLeRole(boutiqueId, ['gerant', 'magasinier']);
-        allow delete: if false;
+        allow write: if false;
       }
 
-      // Prix d'achat : strictement interdit au vendeur.
+      // prix d'achat : jamais lisible par le vendeur
       match /couts_lots/{id} {
-        allow read, create, update: if aLeRole(boutiqueId, ['gerant', 'magasinier']);
-        allow delete: if false;
+        allow read: if aLeRole(boutiqueId, ['gerant', 'magasinier']);
+        allow write: if false;
       }
 
       match /ventes/{id} {
-        allow read, create: if estMembre(boutiqueId);
-        allow update: if aLeRole(boutiqueId, ['gerant']);
-        allow delete: if false;
+        allow read: if estMembre(boutiqueId);
+        allow write: if false;
       }
 
-      // Nom, role et statut des comptes : jamais de code PIN.
+      // nom, role et statut des comptes : jamais de code secret
       match /utilisateurs/{id} {
         allow read: if estMembre(boutiqueId);
-        allow create, update: if aLeRole(boutiqueId, ['gerant']);
-        allow delete: if false;
+        allow write: if false;
       }
 
+      // nom de la boutique, partage entre les telephones
       match /reglages/{id} {
         allow read: if estMembre(boutiqueId);
-        allow create, update: if aLeRole(boutiqueId, ['gerant']);
-        allow delete: if false;
+        allow write: if false;
       }
 
-      // Journal immuable des mouvements de stock.
       match /mouvements/{id} {
-        allow read, create: if estMembre(boutiqueId);
-        allow update, delete: if false;
+        allow read: if estMembre(boutiqueId);
+        allow write: if false;
       }
 
-      // Receptions de marchandise (contiennent les couts) : interdites au vendeur.
       match /receptions/{id} {
-        allow read, create, update: if aLeRole(boutiqueId, ['gerant', 'magasinier']);
-        allow delete: if false;
+        allow read: if aLeRole(boutiqueId, ['gerant', 'magasinier']);
+        allow write: if false;
       }
 
-      // File d'operations synchronisees : idempotente (creation unique par operationId, jamais modifiee).
-      // get autorise aux membres pour verifier si une operation est deja recue ; list reserve au gerant.
-      match /operations/{operationId} {
-        allow get: if estMembre(boutiqueId);
-        allow list: if aLeRole(boutiqueId, ['gerant']);
-        allow create: if estMembre(boutiqueId)
-          && resource == null
-          && request.resource.data.operationId == operationId
-          && request.resource.data.auteurUid == request.auth.uid;
-        allow update, delete: if false;
+      // journal d'audit : lisible par le gerant, ecrit par le serveur seulement
+      match /operations/{id} {
+        allow read: if aLeRole(boutiqueId, ['gerant']);
+        allow write: if false;
       }
     }
 

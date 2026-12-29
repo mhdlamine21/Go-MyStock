@@ -72,7 +72,6 @@ class DepotDeCatalogueLocal implements DepotDeCatalogue {
       declinaisonId: declinaison.id,
       libelle: libelle,
       prixDeVente: Montant(declinaison.prixDeVente),
-      prixMinimum: _montantOuNul(declinaison.prixMinimum),
       unite: produit.uniteDeBase,
       codeBarres: declinaison.codeBarres,
     );
@@ -82,11 +81,4 @@ class DepotDeCatalogueLocal implements DepotDeCatalogue {
   String _nettoyer(String texte) {
     return texte.replaceAll("%", "").replaceAll("_", "").trim();
   }
-}
-
-Montant? _montantOuNul(int? francs) {
-  if (francs == null) {
-    return null;
-  }
-  return Montant(francs);
 }

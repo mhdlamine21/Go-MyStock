@@ -15,7 +15,6 @@ import "package:go_mystock/noyau/injection/fournisseurs.dart";
 import "package:go_mystock/noyau/securite/politique_de_permissions.dart";
 import "package:go_mystock/noyau/securite/role.dart";
 import "package:go_mystock/noyau/types/erreur_metier.dart";
-import "package:go_mystock/noyau/types/montant.dart";
 import "package:go_mystock/noyau/types/quantite.dart";
 
 // orchestre l'ecran : aucune regle metier ici, le panier et le cas d'usage decident
@@ -62,7 +61,7 @@ class ControleurDeCaisse extends Notifier<EtatDeCaisse> {
 
   void ajouterArticle(ArticleDeCaisse article) {
     state = state.copier(
-      panier: state.panier.avecArticle(article, prix: Montant.zero),
+      panier: state.panier.avecArticle(article),
       effacerErreur: true,
       effacerDerniereVente: true,
     );
@@ -74,13 +73,6 @@ class ControleurDeCaisse extends Notifier<EtatDeCaisse> {
 
   void retirer(String declinaisonId) {
     state = state.copier(panier: state.panier.sans(declinaisonId));
-  }
-
-  void changerPrix(String declinaisonId, Montant prix) {
-    state = state.copier(
-      panier: state.panier.avecPrix(declinaisonId, prix),
-      effacerErreur: true,
-    );
   }
 
   void appliquerRemise(Remise? remise) {
@@ -102,7 +94,7 @@ class ControleurDeCaisse extends Notifier<EtatDeCaisse> {
   // rend vrai quand la remise depasse le plafond : l'ecran demande alors le code d'un gerant
   Future<bool> encaisser() async {
     final erreur = await _enregistrer();
-    return erreur is RemiseAuDessusDuPlafond || erreur is PrixSousLeMinimum;
+    return erreur is RemiseAuDessusDuPlafond;
   }
 
   // les utilisateurs actifs qui ont le droit d'approuver une remise au-dessus du plafond
@@ -135,7 +127,7 @@ class ControleurDeCaisse extends Notifier<EtatDeCaisse> {
     final erreurDApprobation = approbation.erreurOuNull;
     if (erreurDApprobation != null) {
       if (erreurDApprobation.code == "approbation_refusee") {
-        return "Seul un gérant peut approuver cette vente.";
+        return "Seul un gérant peut approuver cette remise.";
       }
       final maintenant = ref.read(fournisseurHorloge).maintenant();
       return MessagesDeConnexion.pourErreur(erreurDApprobation, maintenant: maintenant);
@@ -169,7 +161,7 @@ class ControleurDeCaisse extends Notifier<EtatDeCaisse> {
     final resume = resultat.valeurOuNull;
     if (resume == null) {
       final erreur = resultat.erreurOuNull;
-      if (erreur is RemiseAuDessusDuPlafond || erreur is PrixSousLeMinimum) {
+      if (erreur is RemiseAuDessusDuPlafond) {
         // pas de bandeau : l'ecran ouvre la feuille d'approbation
         state = state.copier(estEnEnregistrement: false);
         return erreur;

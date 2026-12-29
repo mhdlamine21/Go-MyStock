@@ -12,7 +12,6 @@ final class DemandeDeModification {
     required this.role,
     required this.nom,
     required this.prixDeVente,
-    this.prixMinimum,
     this.categorie,
     this.codeBarres,
     this.seuilDAlerte,
@@ -23,7 +22,6 @@ final class DemandeDeModification {
   final Role role;
   final String nom;
   final Montant prixDeVente;
-  final Montant? prixMinimum;
   final String? categorie;
   final String? codeBarres;
 

@@ -1,3 +1,4 @@
+import "package:firebase_app_check/firebase_app_check.dart";
 import "package:firebase_core/firebase_core.dart";
 
 import "package:go_mystock/noyau/configuration/configuration_firebase.dart";
@@ -27,6 +28,12 @@ Future<EtatDeFirebase> initialiserFirebase(ConfigurationFirebase configuration) 
         storageBucket: configuration.stockage,
       ),
     );
+    // la fonction exige App Check : sans lui, le serveur refuserait chaque appel
+    var fournisseur = AndroidProvider.playIntegrity;
+    if (configuration.environnement != Environnement.prod) {
+      fournisseur = AndroidProvider.debug;
+    }
+    await FirebaseAppCheck.instance.activate(androidProvider: fournisseur);
     return const EtatDeFirebase(estPret: true);
   } on Exception catch (erreur) {
     return EtatDeFirebase(estPret: false, raison: "initialisation impossible : $erreur");

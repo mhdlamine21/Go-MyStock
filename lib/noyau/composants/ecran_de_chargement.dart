@@ -215,17 +215,41 @@ class _BlocLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final largeur = taille * 1.15;
-    final hauteur = largeur * (206 / 324);
+    final largeur = taille * 1.28;
+    final hauteur = taille * 0.94;
+    final rayon = hauteur * 0.28;
     return Semantics(
       label: "Logo Go MyStock",
       image: true,
-      child: SizedBox(
+      child: Container(
         width: largeur,
         height: hauteur,
-        child: SvgPicture.asset(
-          CHEMIN_LOGO_MARQUE,
-          fit: BoxFit.contain,
+        padding: EdgeInsets.symmetric(
+          horizontal: taille * 0.18,
+          vertical: taille * 0.15,
+        ),
+        decoration: BoxDecoration(
+          color: jetons.surface,
+          borderRadius: BorderRadius.circular(rayon),
+          border: Border.all(
+            color: jetons.primaire.withValues(alpha: estSombre ? 0.35 : 0.2),
+            width: 1.5,
+          ),
+          boxShadow: estSombre
+              ? null
+              : [
+                  BoxShadow(
+                    color: jetons.primaire.withValues(alpha: 0.14),
+                    blurRadius: 28,
+                    offset: const Offset(0, 12),
+                  ),
+                ],
+        ),
+        child: Center(
+          child: SvgPicture.asset(
+            CHEMIN_LOGO_MARQUE,
+            fit: BoxFit.contain,
+          ),
         ),
       ),
     );

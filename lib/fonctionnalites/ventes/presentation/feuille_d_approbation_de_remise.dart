@@ -110,12 +110,13 @@ class _EtatFeuilleDApprobation extends ConsumerState<FeuilleDApprobationDeRemise
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              "Accord du gérant",
+              "Remise à approuver",
               style: JetonsTypographie.titre2.copyWith(color: jetons.texte),
             ),
             const SizedBox(height: ESPACE_4),
             Text(
-              "Le prix ou la remise demande l'accord d'un gérant.",
+              "Cette remise dépasse $PLAFOND_REMISE_SANS_APPROBATION %. "
+              "Un gérant doit saisir son code pour l'accorder.",
               style: JetonsTypographie.corpsPetit.copyWith(color: jetons.texteDoux),
             ),
             const SizedBox(height: ESPACE_16),

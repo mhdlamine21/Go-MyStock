@@ -23,7 +23,6 @@ config/firebase/*.json
 
 # fichiers locaux / prives / diagnostic
 .firebase/
-.vercel/
 .flutter-plugins-dependencies
 prive/
 test/diagnostic_cles_etrangeres_test.dart

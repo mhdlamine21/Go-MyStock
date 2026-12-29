@@ -3,6 +3,9 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:go_mystock/fonctionnalites/authentification/domaine/entites/utilisateur.dart";
 import "package:go_mystock/fonctionnalites/authentification/presentation/etat_de_connexion.dart";
 import "package:go_mystock/fonctionnalites/authentification/presentation/messages_de_connexion.dart";
+import "package:go_mystock/fonctionnalites/synchronisation/domaine/depots/identite_serveur.dart";
+import "package:go_mystock/fonctionnalites/synchronisation/domaine/depots/passerelle_d_identite.dart";
+import "package:go_mystock/fonctionnalites/synchronisation/presentation/messages_d_identite.dart";
 import "package:go_mystock/noyau/constantes.dart";
 import "package:go_mystock/noyau/injection/fournisseurs.dart";
 import "package:go_mystock/noyau/injection/delai_d_inactivite.dart";
@@ -138,6 +141,77 @@ class ControleurDeConnexion extends Notifier<EtatDeConnexion> {
       return;
     }
     // le gerant vient de definir son code : on l'ouvre sans le lui redemander
+    await _ouvrirSession(resultat.valeurOuNull!);
+  }
+
+  void ouvrirLaRejointe() {
+    state = state.copier(phase: PhaseDeConnexion.rejointe, effacerErreur: true);
+  }
+
+  void revenirALaCreation() {
+    state = state.copier(phase: PhaseDeConnexion.configuration, effacerErreur: true);
+  }
+
+  // telephone invite : le code d'invitation relie ce telephone a la boutique du gerant
+  Future<void> rejoindre({
+    required String code,
+    required String nomDeLUtilisateur,
+    required String pin,
+  }) async {
+    if (state.estEnVerification) {
+      return;
+    }
+    state = state.copier(estEnVerification: true, effacerErreur: true);
+    final maintenant = ref.read(fournisseurHorloge).maintenant();
+    final rejointe = ref.read(fournisseurRejoindreUneBoutique);
+    // le code ne sert qu'une fois : on verifie le nom et le code secret avant de l'envoyer
+    final erreurLocale = await rejointe.verifier(nomDeLUtilisateur: nomDeLUtilisateur, pin: pin);
+    if (erreurLocale != null) {
+      state = state.copier(
+        estEnVerification: false,
+        messageDErreur: MessagesDeConnexion.pourErreur(erreurLocale, maintenant: maintenant),
+      );
+      return;
+    }
+    final utilisateurId = rejointe.nouvelIdentifiant();
+    AppareilRejoint? appareil;
+    try {
+      appareil = await ref.read(fournisseurEnrolerLAppareil).rejoindre(
+        code: code,
+        nomAppareil: "Appareil de ${nomDeLUtilisateur.trim()}",
+        utilisateurId: utilisateurId,
+        nomUtilisateur: nomDeLUtilisateur.trim(),
+      );
+    } on IdentiteIndisponible catch (erreur) {
+      state = state.copier(
+        estEnVerification: false,
+        messageDErreur: MessagesDIdentite.pourConnexion(erreur),
+      );
+      return;
+    } on RefusDIdentite catch (refus) {
+      state = state.copier(
+        estEnVerification: false,
+        messageDErreur: MessagesDIdentite.pourRefus(refus),
+      );
+      return;
+    }
+    final resultat = await rejointe.executer(
+      utilisateurId: utilisateurId,
+      boutiqueId: appareil.boutiqueId,
+      emplacementId: appareil.emplacementId,
+      nomDeBoutique: appareil.nomDeBoutique,
+      role: appareil.role,
+      nomDeLUtilisateur: nomDeLUtilisateur,
+      pin: pin,
+    );
+    final erreur = resultat.erreurOuNull;
+    if (erreur != null) {
+      state = state.copier(
+        estEnVerification: false,
+        messageDErreur: MessagesDeConnexion.pourErreur(erreur, maintenant: maintenant),
+      );
+      return;
+    }
     await _ouvrirSession(resultat.valeurOuNull!);
   }
 

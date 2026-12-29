@@ -3,21 +3,100 @@ import "package:flutter_test/flutter_test.dart";
 
 import "package:go_mystock/fonctionnalites/authentification/presentation/controleur_de_connexion.dart";
 import "package:go_mystock/fonctionnalites/authentification/presentation/etat_de_connexion.dart";
+import "package:go_mystock/fonctionnalites/synchronisation/domaine/depots/identite_serveur.dart";
+import "package:go_mystock/fonctionnalites/synchronisation/domaine/depots/passerelle_d_identite.dart";
 import "package:go_mystock/noyau/donnees/base_locale.dart";
 import "package:go_mystock/noyau/injection/fournisseurs.dart";
 import "package:go_mystock/noyau/securite/role.dart";
 
 import "../../../aide_base_en_memoire.dart";
 
+class _IdentiteFausse implements IdentiteServeur {
+  @override
+  bool get estConnecte => false;
+
+  @override
+  Stream<bool> get changements => const Stream<bool>.empty();
+
+  @override
+  Future<void> connecterLeGerant({
+    required String courriel,
+    required String motDePasse,
+    required bool estNouveauCompte,
+  }) async {}
+
+  @override
+  Future<void> connecterEnAnonyme() async {}
+
+  @override
+  Future<void> deconnecter() async {}
+}
+
+class _PasserelleFausse implements PasserelleDIdentite {
+  int codesEnvoyes = 0;
+  String? dernierUtilisateurId;
+  RefusDIdentite? refus;
+
+  @override
+  Future<AppareilRejoint> rejoindre({
+    required String code,
+    required String nomAppareil,
+    required String utilisateurId,
+    required String nomUtilisateur,
+  }) async {
+    codesEnvoyes++;
+    dernierUtilisateurId = utilisateurId;
+    final erreur = refus;
+    if (erreur != null) {
+      throw erreur;
+    }
+    return const AppareilRejoint(
+      role: Role.vendeur,
+      boutiqueId: "boutique-du-gerant",
+      emplacementId: "emplacement-du-gerant",
+      nomDeBoutique: "Chez Awa",
+    );
+  }
+
+  @override
+  Future<void> ouvrirLaBoutique({
+    required String boutiqueId,
+    required String emplacementId,
+    required String nomDeBoutique,
+    required String nomAppareil,
+    required String utilisateurId,
+    required String nomUtilisateur,
+  }) async {}
+
+  @override
+  Future<CodeDEnrolement> creerUnCode(Role role) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<List<AppareilDeLaBoutique>> lister() {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<void> revoquer(String appareilId) {
+    throw UnimplementedError();
+  }
+}
+
 void main() {
   late BaseLocale base;
   late ProviderContainer conteneur;
+  late _PasserelleFausse passerelle;
 
   setUp(() {
     base = creerBaseEnMemoire();
+    passerelle = _PasserelleFausse();
     conteneur = ProviderContainer(
       overrides: [
         fournisseurBaseLocale.overrideWithValue(base),
+        fournisseurIdentiteServeur.overrideWithValue(_IdentiteFausse()),
+        fournisseurPasserelleDIdentite.overrideWithValue(passerelle),
       ],
     );
     addTearDown(() async {
@@ -129,5 +208,35 @@ void main() {
     expect(etat().chiffresSaisis.length, 6);
     controleur().effacerUnChiffre();
     expect(etat().chiffresSaisis.length, 5);
+  });
+
+  test("un telephone invite ouvre une session avec l'identite de la boutique", () async {
+    await controleur().demarrer();
+    controleur().ouvrirLaRejointe();
+    expect(etat().phase, PhaseDeConnexion.rejointe);
+    await controleur().rejoindre(code: "12345678", nomDeLUtilisateur: "Moussa", pin: "4827");
+    final session = conteneur.read(fournisseurSession);
+    expect(session?.nomAffiche, "Moussa");
+    expect(session?.role, Role.vendeur);
+    expect(session?.boutiqueId, "boutique-du-gerant");
+    expect(session?.emplacementId, "emplacement-du-gerant");
+    expect(session?.utilisateurId, passerelle.dernierUtilisateurId);
+  });
+
+  test("un code secret trop simple n'envoie pas le code d'invitation", () async {
+    await controleur().demarrer();
+    await controleur().rejoindre(code: "12345678", nomDeLUtilisateur: "Moussa", pin: "1234");
+    expect(passerelle.codesEnvoyes, 0);
+    expect(conteneur.read(fournisseurSession), isNull);
+    expect(etat().messageDErreur, isNotNull);
+  });
+
+  test("un code d'invitation refuse laisse l'ecran ouvert avec un message", () async {
+    passerelle.refus = const RefusDIdentite(code: "permission-denied", message: "code expire");
+    await controleur().demarrer();
+    await controleur().rejoindre(code: "12345678", nomDeLUtilisateur: "Moussa", pin: "4827");
+    expect(conteneur.read(fournisseurSession), isNull);
+    expect(etat().messageDErreur, contains("expiré"));
+    expect(etat().estEnVerification, isFalse);
   });
 }

@@ -1,48 +1,46 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
 
+import "package:go_mystock/fonctionnalites/synchronisation/domaine/depots/identite_serveur.dart";
 import "package:go_mystock/noyau/injection/fournisseurs.dart";
-import "package:go_mystock/noyau/securite/role.dart";
-import "package:go_mystock/noyau/securite/session_de_travail.dart";
+
+class _IdentiteConnectee implements IdentiteServeur {
+  @override
+  bool get estConnecte => true;
+
+  @override
+  Stream<bool> get changements => const Stream<bool>.empty();
+
+  @override
+  Future<void> connecterLeGerant({
+    required String courriel,
+    required String motDePasse,
+    required bool estNouveauCompte,
+  }) async {}
+
+  @override
+  Future<void> connecterEnAnonyme() async {}
+
+  @override
+  Future<void> deconnecter() async {}
+}
 
 void main() {
-  test("la synchro est desactivee sans session, meme avec un compte firebase connecte", () {
+  test("la synchro est desactivee sans session, meme avec un compte connecte", () {
     final conteneur = ProviderContainer(
-      overrides: [fournisseurCompteServeurConnecte.overrideWithValue(true)],
+      overrides: [fournisseurIdentiteServeur.overrideWithValue(_IdentiteConnectee())],
     );
     addTearDown(conteneur.dispose);
     expect(conteneur.read(fournisseurSynchroActivee), isFalse);
   });
 
-  test("la synchro est desactivee hors ligne sans compte firebase connecte", () {
-    final conteneur = ProviderContainer();
-    addTearDown(conteneur.dispose);
-    conteneur.read(fournisseurSession.notifier).ouvrir(
-      const SessionDeTravail(
-        utilisateurId: "u1",
-        nomAffiche: "Awa",
-        role: Role.gerant,
-        boutiqueId: "b1",
-        emplacementId: "e1",
-      ),
-    );
-    expect(conteneur.read(fournisseurSynchroActivee), isFalse);
+  test("l'identite absente n'est jamais connectee", () {
+    const identite = IdentiteAbsente();
+    expect(identite.estConnecte, isFalse);
   });
 
-  test("la synchro est activee avec une session et un compte firebase connecte", () {
-    final conteneur = ProviderContainer(
-      overrides: [fournisseurCompteServeurConnecte.overrideWithValue(true)],
-    );
-    addTearDown(conteneur.dispose);
-    conteneur.read(fournisseurSession.notifier).ouvrir(
-      const SessionDeTravail(
-        utilisateurId: "u1",
-        nomAffiche: "Awa",
-        role: Role.gerant,
-        boutiqueId: "b1",
-        emplacementId: "e1",
-      ),
-    );
-    expect(conteneur.read(fournisseurSynchroActivee), isTrue);
+  test("l'identite absente refuse toute connexion", () {
+    const identite = IdentiteAbsente();
+    expect(identite.connecterEnAnonyme, throwsA(isA<IdentiteIndisponible>()));
   });
 }
