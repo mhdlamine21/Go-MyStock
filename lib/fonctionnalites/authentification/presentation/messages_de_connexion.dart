@@ -41,6 +41,36 @@ abstract final class MessagesDeConnexion {
     if (erreur is BoutiqueDejaConfiguree) {
       return "Cet appareil a déjà une boutique.";
     }
+    if (erreur is EmailInvalide) {
+      return "L'adresse e-mail n'est pas valide.";
+    }
+    if (erreur is MotDePasseTropFaible) {
+      return "Le mot de passe doit contenir au moins 6 caractères.";
+    }
+    if (erreur is EmailDejaUtilise) {
+      return "Un compte existe déjà avec cette adresse e-mail.";
+    }
+    if (erreur is IdentifiantsCloudIncorrects) {
+      return "Adresse e-mail ou mot de passe incorrect.";
+    }
+    if (erreur is CompteCloudDesactive) {
+      return "Ce compte a été désactivé par le gérant.";
+    }
+    if (erreur is CompteCloudIntrouvable) {
+      return "Aucune boutique n'est associée à ce compte.";
+    }
+    if (erreur is ReseauAuthIndisponible) {
+      return "Vérifiez votre connexion internet et réessayez.";
+    }
+    if (erreur is TropDeTentativesCloud) {
+      return "Trop de tentatives. Patientez quelques minutes.";
+    }
+    if (erreur is AuthentificationCloudDesactivee) {
+      return "La connexion en ligne n'est pas activée sur cette version.";
+    }
+    if (erreur is ErreurAuthentificationCloud) {
+      return erreur.message;
+    }
     return "Connexion impossible. Réessayez.";
   }
 

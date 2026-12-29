@@ -2,6 +2,7 @@ import "package:cloud_firestore/cloud_firestore.dart";
 import "package:firebase_auth/firebase_auth.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
+import "package:go_mystock/fonctionnalites/authentification/donnees/service_d_authentification_firebase.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/donnees/passerelle_firestore.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/donnees/source_de_catalogue_firestore.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/donnees/source_de_journal_firestore.dart";
@@ -17,6 +18,10 @@ List<Override> surchargesFirebase(EtatDeFirebase etat) {
   final firestore = FirebaseFirestore.instance;
   final auth = FirebaseAuth.instance;
   return [
+    fournisseurFirebaseActif.overrideWithValue(true),
+    fournisseurServiceAuthentificationCloud.overrideWithValue(
+      ServiceDAuthentificationFirebase.firebase(auth: auth, firestore: firestore),
+    ),
     fournisseurPasserelleServeur.overrideWithValue(
       PasserelleFirestore.firebase(firestore: firestore, auth: auth),
     ),

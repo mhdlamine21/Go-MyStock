@@ -5,9 +5,11 @@ import "package:go_mystock/fonctionnalites/authentification/domaine/cas_d_usage/
 import "package:go_mystock/fonctionnalites/authentification/domaine/cas_d_usage/reauthentifier_action_sensible.dart";
 import "package:go_mystock/fonctionnalites/authentification/domaine/cas_d_usage/verifier_pin.dart";
 import "package:go_mystock/fonctionnalites/authentification/domaine/depots/depot_d_authentification.dart";
+import "package:go_mystock/fonctionnalites/authentification/domaine/depots/service_d_authentification_cloud.dart";
 import "package:go_mystock/fonctionnalites/authentification/domaine/services/hacheur_de_pin.dart";
 import "package:go_mystock/fonctionnalites/authentification/donnees/depot_d_utilisateurs_local.dart";
 import "package:go_mystock/fonctionnalites/authentification/donnees/depot_de_credentiels_local.dart";
+import "package:go_mystock/fonctionnalites/authentification/donnees/service_d_authentification_desactive.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/depots/depot_de_catalogue.dart";
 import "package:go_mystock/fonctionnalites/cloture/domaine/cas_d_usage/consulter_les_clotures.dart";
 import "package:go_mystock/fonctionnalites/cloture/domaine/cas_d_usage/cloturer_la_caisse.dart";
@@ -252,6 +254,16 @@ final fournisseurEtatDuReseau = Provider<EtatDuReseau>((ref) {
 
 // vrai quand un compte firebase est actuellement connecte sur l'appareil
 final fournisseurCompteServeurConnecte = Provider<bool>((ref) {
+  return false;
+});
+
+// remplace par ServiceDAuthentificationFirebase au lancement quand firebase est pret
+final fournisseurServiceAuthentificationCloud = Provider<ServiceDAuthentificationCloud>((ref) {
+  return const ServiceDAuthentificationDesactive();
+});
+
+// vrai quand firebase est initialise et pret (permet d'afficher les options cloud)
+final fournisseurFirebaseActif = Provider<bool>((ref) {
   return false;
 });
 

@@ -175,6 +175,13 @@ class EcranMenu extends ConsumerWidget {
           onPressed: () => _verrouiller(ref),
           child: const Text("Verrouiller la caisse"),
         ),
+        if (ref.watch(fournisseurSynchroActivee)) ...[
+          const SizedBox(height: ESPACE_8),
+          TextButton(
+            onPressed: () => _deconnecterCloud(ref),
+            child: const Text("Se déconnecter du compte en ligne"),
+          ),
+        ],
       ],
     );
   }
@@ -250,6 +257,11 @@ class EcranMenu extends ConsumerWidget {
 
   // la session est fermee et la prochaine ouverture reprend sur l'accueil
   void _verrouiller(WidgetRef ref) {
+    VerrouilleurDeSession.verrouiller(ref);
+  }
+
+  Future<void> _deconnecterCloud(WidgetRef ref) async {
+    await ref.read(fournisseurServiceAuthentificationCloud).deconnecter();
     VerrouilleurDeSession.verrouiller(ref);
   }
 }

@@ -11,6 +11,7 @@ import "package:go_mystock/noyau/composants/avatar_utilisateur.dart";
 import "package:go_mystock/noyau/composants/bandeau_erreur.dart";
 import "package:go_mystock/noyau/composants/bouton_principal.dart";
 import "package:go_mystock/noyau/composants/ecran_de_chargement.dart";
+import "package:go_mystock/noyau/injection/fournisseurs.dart";
 import "package:go_mystock/noyau/theme/classe_de_largeur.dart";
 import "package:go_mystock/noyau/theme/jetons_couleurs.dart";
 import "package:go_mystock/noyau/theme/jetons_espacements.dart";
@@ -28,6 +29,8 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
   final TextEditingController _nomDeBoutique = TextEditingController();
   final TextEditingController _nomDuGerant = TextEditingController();
   final TextEditingController _pinDeConfiguration = TextEditingController();
+  final TextEditingController _emailCloud = TextEditingController();
+  final TextEditingController _motDePasseCloud = TextEditingController();
 
   @override
   void initState() {
@@ -40,6 +43,8 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
     _nomDeBoutique.dispose();
     _nomDuGerant.dispose();
     _pinDeConfiguration.dispose();
+    _emailCloud.dispose();
+    _motDePasseCloud.dispose();
     super.dispose();
   }
 
@@ -131,6 +136,22 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
 
   Widget _configuration(EtatDeConnexion etat) {
     final controleur = ref.read(fournisseurControleurDeConnexion.notifier);
+    VoidCallback? actionInscriptionCloud;
+    VoidCallback? actionGoogle;
+    if (!etat.estEnVerification) {
+      actionInscriptionCloud = () => controleur.inscrireGerantCloud(
+        email: _emailCloud.text,
+        motDePasse: _motDePasseCloud.text,
+        nomDeBoutique: _nomDeBoutique.text,
+        nomDuGerant: _nomDuGerant.text,
+        pin: _pinDeConfiguration.text,
+      );
+      actionGoogle = () => controleur.connecterParGoogle(
+        nomDeBoutique: _nomDeBoutique.text,
+        nomDuGerant: _nomDuGerant.text,
+        pin: _pinDeConfiguration.text,
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -169,6 +190,36 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
             pin: _pinDeConfiguration.text,
           ),
         ),
+        if (ref.watch(fournisseurFirebaseActif)) ...[
+          const SizedBox(height: ESPACE_24),
+          const Divider(),
+          const SizedBox(height: ESPACE_12),
+          TextField(
+            controller: _emailCloud,
+            keyboardType: TextInputType.emailAddress,
+            decoration: const InputDecoration(
+              labelText: "Adresse e-mail (sauvegarde en ligne)",
+            ),
+          ),
+          const SizedBox(height: ESPACE_12),
+          TextField(
+            controller: _motDePasseCloud,
+            obscureText: true,
+            decoration: const InputDecoration(
+              labelText: "Mot de passe (6 caractères min.)",
+            ),
+          ),
+          const SizedBox(height: ESPACE_12),
+          OutlinedButton(
+            onPressed: actionInscriptionCloud,
+            child: const Text("Créer avec e-mail et sauvegarde cloud"),
+          ),
+          const SizedBox(height: ESPACE_8),
+          OutlinedButton(
+            onPressed: actionGoogle,
+            child: const Text("Continuer avec Google"),
+          ),
+        ],
       ],
     );
   }
