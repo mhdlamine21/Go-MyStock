@@ -2,7 +2,7 @@ import "package:meta/meta.dart";
 
 import "package:go_mystock/fonctionnalites/authentification/domaine/entites/utilisateur.dart";
 
-enum PhaseDeConnexion { chargement, configuration, rejointe, choixUtilisateur, saisieDuPin }
+enum PhaseDeConnexion { chargement, configuration, choixUtilisateur, saisieDuPin }
 
 @immutable
 final class EtatDeConnexion {

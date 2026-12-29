@@ -5,9 +5,11 @@ import "package:go_mystock/fonctionnalites/authentification/domaine/cas_d_usage/
 import "package:go_mystock/fonctionnalites/authentification/domaine/cas_d_usage/reauthentifier_action_sensible.dart";
 import "package:go_mystock/fonctionnalites/authentification/domaine/cas_d_usage/verifier_pin.dart";
 import "package:go_mystock/fonctionnalites/authentification/domaine/depots/depot_d_authentification.dart";
+import "package:go_mystock/fonctionnalites/authentification/domaine/depots/service_d_authentification_cloud.dart";
 import "package:go_mystock/fonctionnalites/authentification/domaine/services/hacheur_de_pin.dart";
 import "package:go_mystock/fonctionnalites/authentification/donnees/depot_d_utilisateurs_local.dart";
 import "package:go_mystock/fonctionnalites/authentification/donnees/depot_de_credentiels_local.dart";
+import "package:go_mystock/fonctionnalites/authentification/donnees/service_d_authentification_desactive.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/depots/depot_de_catalogue.dart";
 import "package:go_mystock/fonctionnalites/cloture/domaine/cas_d_usage/consulter_les_clotures.dart";
 import "package:go_mystock/fonctionnalites/cloture/domaine/cas_d_usage/cloturer_la_caisse.dart";
@@ -43,10 +45,6 @@ import "package:go_mystock/fonctionnalites/synchronisation/domaine/cas_d_usage/t
 import "package:go_mystock/fonctionnalites/synchronisation/domaine/depots/depot_du_catalogue_recu.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/domaine/depots/depot_du_journal_recu.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/domaine/depots/file_d_attente.dart";
-import "package:go_mystock/fonctionnalites/synchronisation/domaine/cas_d_usage/enroler_l_appareil.dart";
-import "package:go_mystock/fonctionnalites/synchronisation/domaine/cas_d_usage/gerer_les_appareils.dart";
-import "package:go_mystock/fonctionnalites/synchronisation/domaine/depots/identite_serveur.dart";
-import "package:go_mystock/fonctionnalites/synchronisation/domaine/depots/passerelle_d_identite.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/domaine/depots/passerelle_serveur.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/domaine/depots/source_de_catalogue.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/domaine/depots/source_de_journal.dart";
@@ -205,9 +203,9 @@ final fournisseurCreerProduit = Provider<CreerProduit>((ref) {
   );
 });
 
-// remplace par SourceDeCatalogueFirebase au lancement quand firebase est pret
+// remplace par SourceDeCatalogueFirestore au lancement quand firebase est pret
 final fournisseurSourceDeCatalogue = Provider<SourceDeCatalogue>((ref) {
-  throw UnimplementedError("brancher SourceDeCatalogueFirebase apres l'initialisation de firebase");
+  throw UnimplementedError("brancher SourceDeCatalogueFirestore apres l'initialisation de firebase");
 });
 
 final fournisseurDepotDuCatalogueRecu = Provider<DepotDuCatalogueRecu>((ref) {
@@ -221,9 +219,9 @@ final fournisseurTelechargerLeCatalogue = Provider<TelechargerLeCatalogue>((ref)
   );
 });
 
-// remplace par SourceDeJournalFirebase au lancement quand firebase est pret
+// remplace par SourceDeJournalFirestore au lancement quand firebase est pret
 final fournisseurSourceDeJournal = Provider<SourceDeJournal>((ref) {
-  throw UnimplementedError("brancher SourceDeJournalFirebase apres l'initialisation de firebase");
+  throw UnimplementedError("brancher SourceDeJournalFirestore apres l'initialisation de firebase");
 });
 
 final fournisseurDepotDuJournalRecu = Provider<DepotDuJournalRecu>((ref) {
@@ -254,30 +252,24 @@ final fournisseurEtatDuReseau = Provider<EtatDuReseau>((ref) {
   return EtatDuReseauConnectivite(Connectivity());
 });
 
-// le compte firebase connecte sur l'appareil, remplace par IdentiteServeurFirebase au lancement
-final fournisseurIdentiteServeur = Provider<IdentiteServeur>((ref) {
-  return const IdentiteAbsente();
+// vrai quand un compte firebase est actuellement connecte sur l'appareil
+final fournisseurCompteServeurConnecte = Provider<bool>((ref) {
+  return false;
 });
 
-// suit les connexions et deconnexions du compte de l'appareil
+// remplace par ServiceDAuthentificationFirebase au lancement quand firebase est pret
+final fournisseurServiceAuthentificationCloud = Provider<ServiceDAuthentificationCloud>((ref) {
+  return const ServiceDAuthentificationDesactive();
+});
+
+// vrai quand firebase est initialise et pret (permet d'afficher les options cloud)
+final fournisseurFirebaseActif = Provider<bool>((ref) {
+  return false;
+});
+
+// suit les connexions et deconnexions du compte firebase de l'appareil
 final fournisseurConnexionServeur = StreamProvider<bool>((ref) {
-  return ref.watch(fournisseurIdentiteServeur).changements;
-});
-
-// remplace par PasserelleDIdentiteFirebase au lancement quand firebase est pret
-final fournisseurPasserelleDIdentite = Provider<PasserelleDIdentite>((ref) {
-  throw UnimplementedError("firebase n'est pas initialise");
-});
-
-final fournisseurEnrolerLAppareil = Provider<EnrolerLAppareil>((ref) {
-  return EnrolerLAppareil(
-    identite: ref.watch(fournisseurIdentiteServeur),
-    passerelle: ref.watch(fournisseurPasserelleDIdentite),
-  );
-});
-
-final fournisseurGererLesAppareils = Provider<GererLesAppareils>((ref) {
-  return GererLesAppareils(ref.watch(fournisseurPasserelleDIdentite));
+  return const Stream<bool>.empty();
 });
 
 // vrai quand ce telephone a un compte firebase et qu'un utilisateur est connecte dessus
@@ -286,8 +278,8 @@ final fournisseurSynchroActivee = Provider<bool>((ref) {
   if (ref.watch(fournisseurSession) == null) {
     return false;
   }
-  final identite = ref.watch(fournisseurIdentiteServeur);
-  return ref.watch(fournisseurConnexionServeur).valueOrNull ?? identite.estConnecte;
+  final etatInitial = ref.watch(fournisseurCompteServeurConnecte);
+  return ref.watch(fournisseurConnexionServeur).valueOrNull ?? etatInitial;
 });
 
 // emet vrai quand une interface reseau est active : le declencheur y voit le retour du reseau
@@ -297,9 +289,9 @@ final fournisseurFluxDuReseau = Provider<Stream<bool>>((ref) {
   );
 });
 
-// remplace par PasserelleFirebase au lancement quand firebase est pret
+// remplace par PasserelleFirestore au lancement quand firebase est pret
 final fournisseurPasserelleServeur = Provider<PasserelleServeur>((ref) {
-  throw UnimplementedError("brancher PasserelleFirebase apres l'initialisation de firebase");
+  throw UnimplementedError("brancher PasserelleFirestore apres l'initialisation de firebase");
 });
 
 final fournisseurMoteurDeSynchro = Provider<MoteurDeSynchro>((ref) {

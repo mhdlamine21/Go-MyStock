@@ -42,3 +42,8 @@ final class VenteDejaAnnulee extends ErreurMetier {
 final class AnnulationInvalide extends ErreurMetier {
   const AnnulationInvalide(String message) : super("annulation_invalide", message);
 }
+
+final class PrixSousLeMinimum extends ErreurMetier {
+  const PrixSousLeMinimum()
+    : super("prix_sous_le_minimum", "ce prix est sous le minimum, un gerant doit l'approuver");
+}
