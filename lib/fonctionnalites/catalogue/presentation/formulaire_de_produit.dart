@@ -28,7 +28,6 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
   final TextEditingController _nom = TextEditingController();
   final TextEditingController _categorie = TextEditingController();
   final TextEditingController _prix = TextEditingController();
-  final TextEditingController _prixMinimum = TextEditingController();
   final TextEditingController _codeBarres = TextEditingController();
   final TextEditingController _seuil = TextEditingController();
   UniteDeBase _unite = UniteDeBase.piece;
@@ -50,10 +49,6 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
     _nom.text = fiche.nom;
     _categorie.text = fiche.categorie ?? "";
     _prix.text = "${fiche.prixDeVente.francs}";
-    final minimum = fiche.prixMinimum;
-    if (minimum != null) {
-      _prixMinimum.text = "${minimum.francs}";
-    }
     _codeBarres.text = fiche.codeBarres ?? "";
     _unite = fiche.unite;
     final seuil = fiche.seuilDAlerte;
@@ -67,7 +62,6 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
     _nom.dispose();
     _categorie.dispose();
     _prix.dispose();
-    _prixMinimum.dispose();
     _codeBarres.dispose();
     _seuil.dispose();
     super.dispose();
@@ -86,8 +80,6 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
       return;
     }
     final prix = SaisiesDeCatalogue.montant(_prix.text);
-    final texteMinimum = _prixMinimum.text.trim();
-    final minimum = SaisiesDeCatalogue.montant(texteMinimum);
     final texteSeuil = _seuil.text.trim();
     final seuil = SaisiesDeCatalogue.quantite(texteSeuil, _unite);
     setState(() {
@@ -100,9 +92,6 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
       }
       if (prix == null || !prix.estPositif) {
         _erreurDePrix = "Saisissez un prix supérieur à 0";
-      }
-      if (texteMinimum.isNotEmpty && minimum == null) {
-        _erreurDePrix = "Prix minimum invalide";
       }
       if (texteSeuil.isNotEmpty && seuil == null) {
         _erreurDeSeuil = "Saisissez un nombre valide";
@@ -136,7 +125,6 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
           role: session.role,
           nom: _nom.text,
           prixDeVente: prix!,
-          prixMinimum: minimum,
           categorie: _categorie.text,
           codeBarres: _codeBarres.text,
           seuilDAlerte: seuil?.unites,
@@ -256,14 +244,6 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
                     errorText: _erreurDePrix,
                   ),
                 ),
-                if (_estEnModification) ...[
-                  const SizedBox(height: ESPACE_12),
-                  TextField(
-                    controller: _prixMinimum,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: "Prix minimum (facultatif)"),
-                  ),
-                ],
                 const SizedBox(height: ESPACE_12),
                 TextField(
                   controller: _codeBarres,

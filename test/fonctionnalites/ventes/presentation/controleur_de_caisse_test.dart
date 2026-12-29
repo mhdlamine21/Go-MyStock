@@ -107,7 +107,6 @@ void main() {
     stock.ajouterLot(declinaisonId: "lait", lotId: "L1", stock: 10);
     controleur().ajouterArticle(lait);
     controleur().ajouterArticle(lait);
-    controleur().changerPrix("lait", const Montant(3500));
     await controleur().encaisser();
 
     final etat = conteneur.read(fournisseurControleurDeCaisse);
@@ -122,7 +121,6 @@ void main() {
     stock.ajouterLot(declinaisonId: "lait", lotId: "L1", stock: 10);
     controleur().ajouterArticle(lait);
     controleur().appliquerRemise(const RemiseEnPourcentage(20));
-    controleur().changerPrix("lait", const Montant(3500));
     final doitApprouver = await controleur().encaisser();
 
     final etat = conteneur.read(fournisseurControleurDeCaisse);
@@ -137,7 +135,6 @@ void main() {
     stock.ajouterLot(declinaisonId: "lait", lotId: "L1", stock: 10);
     controleur().ajouterArticle(lait);
     controleur().appliquerRemise(const RemiseEnPourcentage(10));
-    controleur().changerPrix("lait", const Montant(3500));
     final doitApprouver = await controleur().encaisser();
 
     expect(doitApprouver, isFalse);

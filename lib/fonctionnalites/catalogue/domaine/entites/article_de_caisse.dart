@@ -11,7 +11,6 @@ final class ArticleDeCaisse {
     required this.declinaisonId,
     required this.libelle,
     required this.prixDeVente,
-    this.prixMinimum,
     required this.unite,
     this.codeBarres,
   });
@@ -21,7 +20,6 @@ final class ArticleDeCaisse {
   // nom du produit, suivi de la declinaison quand le produit en a plusieurs
   final String libelle;
   final Montant prixDeVente;
-  final Montant? prixMinimum;
   final UniteDeBase unite;
   final String? codeBarres;
 

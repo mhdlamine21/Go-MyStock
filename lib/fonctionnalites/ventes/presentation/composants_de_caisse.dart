@@ -3,14 +3,12 @@ import "package:flutter/material.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/article_de_caisse.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/ligne_de_panier.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/mode_de_paiement.dart";
-import "package:go_mystock/fonctionnalites/ventes/presentation/bouton_de_prix.dart";
 import "package:go_mystock/fonctionnalites/ventes/presentation/formatage_de_caisse.dart";
 import "package:go_mystock/noyau/composants/icone_go_mystock.dart";
 import "package:go_mystock/noyau/composants/nom_icone.dart";
 import "package:go_mystock/noyau/theme/jetons_couleurs.dart";
 import "package:go_mystock/noyau/theme/jetons_espacements.dart";
 import "package:go_mystock/noyau/theme/jetons_typographie.dart";
-import "package:go_mystock/noyau/types/montant.dart";
 import "package:go_mystock/noyau/types/quantite.dart";
 
 // resultat de recherche : toute la ligne est cliquable, 56 dp de haut au minimum
@@ -64,14 +62,12 @@ class LigneDuPanierTuile extends StatelessWidget {
     required this.pas,
     required this.surChangement,
     required this.surSuppression,
-    required this.surPrix,
   });
 
   final LigneDePanier ligne;
   final Quantite pas;
   final ValueChanged<Quantite> surChangement;
   final VoidCallback surSuppression;
-  final ValueChanged<Montant> surPrix;
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +97,6 @@ class LigneDuPanierTuile extends StatelessWidget {
               ),
             ],
           ),
-          BoutonDePrix(ligne: ligne, surPrix: surPrix),
           Row(
             children: [
               IconButton.outlined(

@@ -1,39 +1,30 @@
-import "package:cloud_firestore/cloud_firestore.dart";
+import "package:cloud_functions/cloud_functions.dart";
 import "package:firebase_auth/firebase_auth.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
-import "package:go_mystock/fonctionnalites/authentification/donnees/service_d_authentification_firebase.dart";
-import "package:go_mystock/fonctionnalites/synchronisation/donnees/passerelle_firestore.dart";
-import "package:go_mystock/fonctionnalites/synchronisation/donnees/source_de_catalogue_firestore.dart";
-import "package:go_mystock/fonctionnalites/synchronisation/donnees/source_de_journal_firestore.dart";
+import "package:go_mystock/fonctionnalites/synchronisation/donnees/identite_serveur_firebase.dart";
+import "package:go_mystock/fonctionnalites/synchronisation/donnees/passerelle_d_identite_firebase.dart";
+import "package:go_mystock/fonctionnalites/synchronisation/donnees/passerelle_firebase.dart";
+import "package:go_mystock/fonctionnalites/synchronisation/donnees/source_de_catalogue_firebase.dart";
+import "package:go_mystock/fonctionnalites/synchronisation/donnees/source_de_journal_firebase.dart";
 import "package:go_mystock/noyau/injection/fournisseurs.dart";
 import "package:go_mystock/noyau/injection/initialisation_firebase.dart";
 
-// remplace les fournisseurs factices par les vrais acces Firestore directs quand firebase est pret
+// la region la plus proche du senegal parmi celles de firebase, la meme que les fonctions
+const String REGION_DES_FONCTIONS = "europe-west1";
+
+// remplace les fournisseurs factices par les vrais, seulement quand firebase est pret
 // sans firebase : liste vide, la synchro reste desactivee et l'appli marche hors ligne
 List<Override> surchargesFirebase(EtatDeFirebase etat) {
   if (!etat.estPret) {
     return const [];
   }
-  final firestore = FirebaseFirestore.instance;
-  final auth = FirebaseAuth.instance;
+  final fonctions = FirebaseFunctions.instanceFor(region: REGION_DES_FONCTIONS);
   return [
-    fournisseurFirebaseActif.overrideWithValue(true),
-    fournisseurServiceAuthentificationCloud.overrideWithValue(
-      ServiceDAuthentificationFirebase.firebase(auth: auth, firestore: firestore),
-    ),
-    fournisseurPasserelleServeur.overrideWithValue(
-      PasserelleFirestore.firebase(firestore: firestore, auth: auth),
-    ),
-    fournisseurSourceDeCatalogue.overrideWithValue(
-      SourceDeCatalogueFirestore(firestore: firestore, auth: auth),
-    ),
-    fournisseurSourceDeJournal.overrideWithValue(
-      SourceDeJournalFirestore(firestore: firestore, auth: auth),
-    ),
-    fournisseurConnexionServeur.overrideWith(
-      (ref) => auth.authStateChanges().map((utilisateur) => utilisateur != null),
-    ),
-    fournisseurCompteServeurConnecte.overrideWithValue(auth.currentUser != null),
+    fournisseurPasserelleServeur.overrideWithValue(PasserelleFirebase(fonctions)),
+    fournisseurSourceDeCatalogue.overrideWithValue(SourceDeCatalogueFirebase(fonctions)),
+    fournisseurSourceDeJournal.overrideWithValue(SourceDeJournalFirebase(fonctions)),
+    fournisseurPasserelleDIdentite.overrideWithValue(PasserelleDIdentiteFirebase(fonctions)),
+    fournisseurIdentiteServeur.overrideWithValue(IdentiteServeurFirebase(FirebaseAuth.instance)),
   ];
 }

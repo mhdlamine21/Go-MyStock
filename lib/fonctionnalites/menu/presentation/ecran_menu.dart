@@ -10,6 +10,7 @@ import "package:go_mystock/fonctionnalites/rapports/presentation/ecran_de_l_hist
 import "package:go_mystock/fonctionnalites/reception/presentation/ecran_de_livraison.dart";
 import "package:go_mystock/fonctionnalites/rapports/presentation/ecran_de_rapports.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/presentation/carte_de_synchro.dart";
+import "package:go_mystock/fonctionnalites/synchronisation/presentation/ecran_des_appareils.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/presentation/ecran_de_synchro.dart";
 import "package:go_mystock/fonctionnalites/utilisateurs/presentation/ecran_des_utilisateurs.dart";
 import "package:go_mystock/fonctionnalites/utilisateurs/presentation/feuille_de_changement_de_code.dart";
@@ -153,6 +154,14 @@ class EcranMenu extends ConsumerWidget {
             onTap: () => _ouvrirLEquipe(context),
           ),
           const SizedBox(height: ESPACE_16),
+          ListTile(
+            leading: IconeGoMyStock(NomIcone.nuage, couleur: jetons.texteDoux),
+            title: const Text("Appareils"),
+            subtitle: const Text("Relier au serveur, inviter un téléphone"),
+            trailing: IconeGoMyStock(NomIcone.flecheDroite, couleur: jetons.texteDoux),
+            onTap: () => _ouvrirLesAppareils(context),
+          ),
+          const SizedBox(height: ESPACE_16),
         ],
         if (PolitiqueDePermissions.autorise(session.role, Permission.gererParametres)) ...[
           ListTile(
@@ -175,13 +184,6 @@ class EcranMenu extends ConsumerWidget {
           onPressed: () => _verrouiller(ref),
           child: const Text("Verrouiller la caisse"),
         ),
-        if (ref.watch(fournisseurSynchroActivee)) ...[
-          const SizedBox(height: ESPACE_8),
-          TextButton(
-            onPressed: () => _deconnecterCloud(ref),
-            child: const Text("Se déconnecter du compte en ligne"),
-          ),
-        ],
       ],
     );
   }
@@ -246,6 +248,12 @@ class EcranMenu extends ConsumerWidget {
     );
   }
 
+  void _ouvrirLesAppareils(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const EcranDesAppareils()),
+    );
+  }
+
   void _ouvrirLeChangementDeCode(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
@@ -257,11 +265,6 @@ class EcranMenu extends ConsumerWidget {
 
   // la session est fermee et la prochaine ouverture reprend sur l'accueil
   void _verrouiller(WidgetRef ref) {
-    VerrouilleurDeSession.verrouiller(ref);
-  }
-
-  Future<void> _deconnecterCloud(WidgetRef ref) async {
-    await ref.read(fournisseurServiceAuthentificationCloud).deconnecter();
     VerrouilleurDeSession.verrouiller(ref);
   }
 }
