@@ -6,7 +6,7 @@ import "package:go_mystock/fonctionnalites/synchronisation/domaine/depots/source
 import "package:go_mystock/fonctionnalites/synchronisation/domaine/entites/erreurs_de_telechargement.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/domaine/entites/page_de_journal.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/donnees/depot_du_journal_recu_local.dart";
-import "package:go_mystock/fonctionnalites/synchronisation/donnees/source_de_journal_firebase.dart";
+import "package:go_mystock/fonctionnalites/synchronisation/donnees/source_de_journal_firestore.dart";
 import "package:go_mystock/noyau/donnees/base_locale.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/vente.dart";
 import "package:go_mystock/noyau/securite/role.dart";
@@ -413,9 +413,9 @@ void main() {
     });
   });
 
-  group("SourceDeJournalFirebase.lireLaReponse", () {
+  group("SourceDeJournalFirestore.lireLaReponse", () {
     test("lit une page", () {
-      final lue = SourceDeJournalFirebase.lireLaReponse({
+      final lue = SourceDeJournalFirestore.lireLaReponse({
         "documents": [
           {"id": "m1"},
         ],
@@ -428,7 +428,7 @@ void main() {
 
     test("refuse une reponse sans liste de documents", () {
       expect(
-        () => SourceDeJournalFirebase.lireLaReponse({"curseur": null, "estComplet": true}),
+        () => SourceDeJournalFirestore.lireLaReponse({"curseur": null, "estComplet": true}),
         throwsA(anything),
       );
     });

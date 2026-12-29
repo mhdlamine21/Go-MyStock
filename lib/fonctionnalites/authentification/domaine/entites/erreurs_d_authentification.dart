@@ -41,3 +41,52 @@ final class AncienPinRequis extends ErreurMetier {
 final class ApprobationRefusee extends ErreurMetier {
   const ApprobationRefusee(String message) : super("approbation_refusee", message);
 }
+
+final class EmailInvalide extends ErreurMetier {
+  const EmailInvalide() : super("email_invalide", "adresse e-mail invalide");
+}
+
+final class MotDePasseTropFaible extends ErreurMetier {
+  const MotDePasseTropFaible()
+    : super("mot_de_passe_trop_faible", "mot de passe trop court (6 caracteres minimum)");
+}
+
+final class EmailDejaUtilise extends ErreurMetier {
+  const EmailDejaUtilise()
+    : super("email_deja_utilise", "cette adresse e-mail est deja utilisee");
+}
+
+final class IdentifiantsCloudIncorrects extends ErreurMetier {
+  const IdentifiantsCloudIncorrects()
+    : super("identifiants_cloud_incorrects", "e-mail ou mot de passe incorrect");
+}
+
+final class CompteCloudDesactive extends ErreurMetier {
+  const CompteCloudDesactive()
+    : super("compte_cloud_desactive", "ce compte en ligne est desactive");
+}
+
+final class CompteCloudIntrouvable extends ErreurMetier {
+  const CompteCloudIntrouvable()
+    : super("compte_cloud_introuvable", "aucune boutique rattachee a ce compte");
+}
+
+final class ReseauAuthIndisponible extends ErreurMetier {
+  const ReseauAuthIndisponible()
+    : super("reseau_auth_indisponible", "connexion internet indisponible");
+}
+
+final class TropDeTentativesCloud extends ErreurMetier {
+  const TropDeTentativesCloud()
+    : super("trop_de_tentatives_cloud", "trop de tentatives, reessayez plus tard");
+}
+
+final class AuthentificationCloudDesactivee extends ErreurMetier {
+  const AuthentificationCloudDesactivee()
+    : super("auth_cloud_desactivee", "la connexion en ligne n'est pas configuree");
+}
+
+final class ErreurAuthentificationCloud extends ErreurMetier {
+  const ErreurAuthentificationCloud(String message)
+    : super("erreur_auth_cloud", message);
+}

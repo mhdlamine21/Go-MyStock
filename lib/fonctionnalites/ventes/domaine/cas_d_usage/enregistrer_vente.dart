@@ -8,6 +8,7 @@ import "package:go_mystock/fonctionnalites/ventes/domaine/entites/demande_de_ven
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/erreurs_de_vente.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/vente.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/services/calculateur_de_vente.dart";
+import "package:go_mystock/fonctionnalites/ventes/domaine/services/politique_de_prix.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/services/politique_de_remise.dart";
 import "package:go_mystock/noyau/identifiants/generateur_d_identifiants.dart";
 import "package:go_mystock/noyau/securite/politique_de_permissions.dart";
@@ -55,9 +56,23 @@ class EnregistrerVente {
       return const Echec<ResumeDeVente>(RemiseAuDessusDuPlafond());
     }
 
+    // une remise ne doit pas servir a passer sous un prix minimum
+    final remiseSurArticleProtege =
+        demande.remise != null && demande.lignes.any((ligne) => ligne.prixMinimum != null);
+    final exigeCodePourPrix = remiseSurArticleProtege || demande.lignes.any((ligne) {
+      return PolitiqueDePrix.evaluer(
+        prixSaisi: ligne.prixUnitaire,
+        prixSouhaite: ligne.prixSouhaite ?? ligne.prixUnitaire,
+        prixMinimum: ligne.prixMinimum,
+      ).exigeCodeGerant;
+    });
+    if (exigeCodePourPrix && !peutAccorderLibrement && !demande.remiseApprouvee) {
+      return const Echec<ResumeDeVente>(PrixSousLeMinimum());
+    }
+
     // la trace ne garde que l'approbation qui a reellement servi
     String? approuveePar;
-    if (exigeApprobation && !peutAccorderLibrement) {
+    if ((exigeApprobation || exigeCodePourPrix) && !peutAccorderLibrement) {
       approuveePar = demande.approbateurId;
     }
 
@@ -194,8 +209,8 @@ class EnregistrerVente {
       if (!ligne.quantite.estPositive) {
         return PanierInvalide("${ligne.libelle} : la quantite doit etre positive");
       }
-      if (ligne.prixUnitaire.estNegatif) {
-        return PanierInvalide("${ligne.libelle} : le prix ne peut pas etre negatif");
+      if (ligne.prixASaisir) {
+        return PanierInvalide("${ligne.libelle} : saisissez le prix");
       }
       if (ligne.diviseurDePrix < 1) {
         return PanierInvalide("${ligne.libelle} : diviseur de prix invalide");

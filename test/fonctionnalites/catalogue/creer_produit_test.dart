@@ -74,6 +74,7 @@ class DepotDeProduitsEnMemoire implements DepotDeProduits {
     required Montant prixDeVente,
     required DateTime modifieLe,
     String? categorie,
+    Montant? prixMinimum,
     String? codeBarres,
     int? seuilDAlerte,
   }) async {}
