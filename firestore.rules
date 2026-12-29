@@ -35,7 +35,9 @@ service cloud.firestore {
       allow create: if estConnecte() && (
         (request.auth.uid == uid
           && request.resource.data.role == 'gerant'
-          && request.resource.data.estActif == true)
+          && request.resource.data.estActif == true
+          && !exists(/databases/$(database)/documents/boutiques/$(request.resource.data.boutiqueId))
+          && existsAfter(/databases/$(database)/documents/boutiques/$(request.resource.data.boutiqueId)))
         || (exists(cheminCompte(request.auth.uid))
           && compte().role == 'gerant'
           && compte().estActif == true
