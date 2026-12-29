@@ -1,6 +1,8 @@
 # Go MyStock
 
-Application Android de gestion de stock et de ventes pour une petite boutique, pensée pour fonctionner **sans connexion internet**.
+Application Android (avec aperçu Web) de gestion de stock et de ventes pour une petite boutique, pensée pour fonctionner **sans connexion internet**.
+
+**Aperçu Web en ligne (déploiement continu depuis `develop`) :** https://go-mystock.vercel.app
 
 Projet académique réalisé pour le cours de **développement mobile (Flutter)**, L3 Génie Logiciel, Université Iba Der Thiam de Thiès.
 
@@ -38,9 +40,11 @@ Une boutique de quartier vend à des prix négociés, achète sa marchandise par
 - [x] Import CSV des produits, scan de code-barres
 - [x] Base locale SQLite (Drift) avec clés étrangères SQL actives et transactions atomiques vérifiées
 - [x] Page de chargement responsive avec logo SVG, icônes Android (classique + adaptative) et splash natif
-- [ ] Connexion Firebase Auth (à faire)
-- [ ] Sauvegarde et restauration Firestore (à faire)
-- [ ] Prix de vente saisi librement, prix souhaité et minimum (à faire)
+- [x] Prix de vente saisi librement, prix souhaité et prix minimum + historique des changements de prix
+- [x] Synchronisation directe Firestore sans Cloud Functions (passerelle idempotente, règles de sécurité par boutique et par rôle)
+- [x] Connexion Firebase Auth (e-mail / mot de passe, Google Sign-In, `WriteBatch` atomique gérant, seconde instance `FirebaseApp` pour créer un vendeur sans déconnecter le gérant)
+- [x] Aperçu Web Chrome (Drift SQLite Wasm) et déploiement continu sur Vercel (GitHub Actions)
+- [ ] Sauvegarde et restauration complète des collections Firestore (à faire)
 - [ ] Achats, fournisseurs et prix de revient (à faire)
 - [ ] Cahier de crédit des clients (à faire)
 - [ ] Facture PDF (à faire)
@@ -61,9 +65,15 @@ Prérequis : Flutter stable (Dart 3.7 ou plus), Android Studio ou un téléphone
 ```bash
 flutter pub get
 dart run build_runner build --delete-conflicting-outputs
-flutter analyze
+flutter analyze --no-fatal-infos
 flutter test
 flutter run
+```
+
+Pour lancer l'application avec Firebase activé en local :
+
+```bash
+flutter run --dart-define-from-file=config/firebase/dev.json
 ```
 
 Après un changement du schéma de base de données, désinstaller l'application du téléphone puis relancer.
@@ -100,10 +110,12 @@ Règle de couches : `presentation` → `domaine` ← `donnees`. Elle est vérifi
 
 ## Bibliothèques
 
-Riverpod (état), Drift (SQLite), Firebase Auth et Firestore, mobile_scanner (caméra), file_picker (import CSV), fl_chart (courbes, à venir), pdf (factures, à venir).
+Riverpod (état), Drift (SQLite / Wasm sur Web), Firebase Auth, Google Sign-In et Cloud Firestore, mobile_scanner (caméra), file_picker (import CSV), fl_chart (courbes, à venir), pdf (factures, à venir).
 
-## Tests
+## Tests et déploiement continu
 
-`flutter test` lance les tests unitaires (calculs de stock, de coût, de vente) et quelques tests d'écran. L'intégration continue (GitHub Actions) lance `flutter analyze` et `flutter test` à chaque push.
+`flutter test` lance les tests unitaires (calculs de stock, de coût, de vente, synchronisation Firestore, authentification) et les tests de widgets. L'intégration continue (GitHub Actions) exécute `outils/verifier_couches.sh`, `build_runner`, `flutter analyze --no-fatal-infos` et `flutter test` à chaque push et Pull Request.
 
-État actuel : les clés étrangères SQL sont corrigées (`cles-etrangeres` fusionnée) et les 2 fichiers d'aide `*_test.dart` inutilisés ont été retirés — la suite `flutter test` passe avec **0 échec**.
+Chaque fusion dans `develop` déclenche automatiquement le workflow `deploiement-vercel` qui compile la version Web (`flutter build web --release`) et met à jour https://go-mystock.vercel.app.
+
+État actuel : **634 tests réussis**, 1 ignoré, **0 échec**.
