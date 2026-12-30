@@ -6,12 +6,40 @@ import "package:go_mystock/noyau/donnees/base_locale.dart";
 import "package:go_mystock/noyau/securite/role.dart";
 import "package:go_mystock/noyau/types/montant.dart";
 
+enum FiltreDuRecap { toutes, negociees, aPerte }
+
+class ArticleVendu {
+  const ArticleVendu({required this.libelle, required this.ligne});
+
+  final String libelle;
+  final LigneDuRecap ligne;
+}
+
 class VenteSignalee {
-  const VenteSignalee({required this.heure, required this.total, required this.recap});
+  const VenteSignalee({
+    required this.heure,
+    required this.total,
+    required this.vendeur,
+    required this.articles,
+    required this.recap,
+  });
 
   final DateTime heure;
   final Montant total;
+  final String vendeur;
+  final List<ArticleVendu> articles;
   final RecapDuJour recap;
+
+  bool correspond(FiltreDuRecap filtre) {
+    switch (filtre) {
+      case FiltreDuRecap.toutes:
+        return true;
+      case FiltreDuRecap.negociees:
+        return recap.ventesNegociees > 0;
+      case FiltreDuRecap.aPerte:
+        return recap.ventesAPerte > 0;
+    }
+  }
 }
 
 class BilanDuJour {
@@ -41,29 +69,47 @@ class LecteurDuRecap {
                 table.boutiqueId.equals(boutiqueId) &
                 table.creeLe.isBiggerOrEqualValue(depuis.toUtc()) &
                 table.statut.equalsValue(StatutDeVente.validee),
-          ))
+          )
+          ..orderBy([(table) => OrderingTerm.desc(table.creeLe)]))
         .get();
 
     final toutes = <LigneDuRecap>[];
     final signalees = <VenteSignalee>[];
     for (final vente in ventes) {
-      final lignes = await _lignesDe(vente.id);
+      final articles = await _articlesDe(vente.id);
+      final lignes = articles.map((article) => article.ligne).toList();
       toutes.addAll(lignes);
       final recap = CalculateurDeRecap.calculer(lignes);
       if (recap.ventesNegociees > 0 || recap.ventesAPerte > 0) {
         signalees.add(
-          VenteSignalee(heure: vente.creeLe, total: Montant(vente.total), recap: recap),
+          VenteSignalee(
+            heure: vente.creeLe,
+            total: Montant(vente.total),
+            vendeur: await _nomDe(vente.utilisateurId),
+            articles: articles,
+            recap: recap,
+          ),
         );
       }
     }
     return BilanDuJour(recap: CalculateurDeRecap.calculer(toutes), ventes: signalees);
   }
 
-  Future<List<LigneDuRecap>> _lignesDe(String venteId) async {
+  Future<String> _nomDe(String utilisateurId) async {
+    final utilisateur = await (_base.select(_base.utilisateurs)
+          ..where((table) => table.id.equals(utilisateurId)))
+        .getSingleOrNull();
+    if (utilisateur == null) {
+      return "Vendeur inconnu";
+    }
+    return utilisateur.nom;
+  }
+
+  Future<List<ArticleVendu>> _articlesDe(String venteId) async {
     final lignes = await (_base.select(_base.lignesDeVente)
           ..where((table) => table.venteId.equals(venteId)))
         .get();
-    final resultat = <LigneDuRecap>[];
+    final resultat = <ArticleVendu>[];
     for (final ligne in lignes) {
       final cout = await _coutLePlusHaut(venteId, ligne.declinaisonId);
       final souhaite = ligne.prixSouhaite;
@@ -72,13 +118,16 @@ class LecteurDuRecap {
         prixSouhaite = Montant(souhaite);
       }
       resultat.add(
-        LigneDuRecap(
-          venteId: venteId,
-          quantite: ligne.quantite,
-          diviseurDePrix: ligne.diviseurDePrix,
-          prixUnitaire: Montant(ligne.prixUnitaire),
-          prixSouhaite: prixSouhaite,
-          coutUnitaire: cout,
+        ArticleVendu(
+          libelle: ligne.libelle,
+          ligne: LigneDuRecap(
+            venteId: venteId,
+            quantite: ligne.quantite,
+            diviseurDePrix: ligne.diviseurDePrix,
+            prixUnitaire: Montant(ligne.prixUnitaire),
+            prixSouhaite: prixSouhaite,
+            coutUnitaire: cout,
+          ),
         ),
       );
     }
