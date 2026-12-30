@@ -5,6 +5,7 @@ import "package:go_mystock/fonctionnalites/tableau_de_bord/domaine/entites/table
 import "package:go_mystock/fonctionnalites/tableau_de_bord/presentation/controleur_d_accueil.dart";
 import "package:go_mystock/fonctionnalites/tableau_de_bord/presentation/etat_d_accueil.dart";
 import "package:go_mystock/fonctionnalites/tableau_de_bord/presentation/libelles_de_taches.dart";
+import "package:go_mystock/fonctionnalites/ventes/presentation/carte_du_recap.dart";
 import "package:go_mystock/noyau/composants/bandeau_erreur.dart";
 import "package:go_mystock/noyau/composants/etat_vide.dart";
 import "package:go_mystock/noyau/composants/icone_go_mystock.dart";
@@ -91,6 +92,7 @@ class _EtatEcranDAccueil extends ConsumerState<EcranDAccueil> {
     }
     return [
       _grilleDeKpi(tableau.indicateurs, classe),
+      const CarteDuRecap(),
       const SizedBox(height: ESPACE_16),
       ..._perteExposee(tableau),
       _titreDeSection("À faire aujourd'hui"),
