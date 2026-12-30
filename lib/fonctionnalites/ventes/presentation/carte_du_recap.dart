@@ -48,38 +48,134 @@ class CarteDuRecap extends ConsumerWidget {
           "Ventes négociées : ${recap.ventesNegociees} · à perte : ${recap.ventesAPerte}",
         ),
         subtitle: Text("Écart avec les prix souhaités : ${recap.ecartTotal.formater()}"),
-        onTap: () => _voirLaListe(context, bilan),
+        onTap: () {
+          showModalBottomSheet<void>(
+            context: context,
+            builder: (_) => _ListeDesVentes(ventes: bilan.ventes),
+          );
+        },
       ),
     );
   }
+}
 
-  void _voirLaListe(BuildContext context, BilanDuJour bilan) {
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (_) {
-        if (bilan.ventes.isEmpty) {
-          return const SizedBox(
-            height: 120,
-            child: Center(child: Text("Aucune vente à signaler aujourd'hui.")),
-          );
-        }
-        return ListView(
-          children: [for (final vente in bilan.ventes) _ligne(vente)],
-        );
-      },
+class _ListeDesVentes extends StatefulWidget {
+  const _ListeDesVentes({required this.ventes});
+
+  final List<VenteSignalee> ventes;
+
+  @override
+  State<_ListeDesVentes> createState() => _EtatListeDesVentes();
+}
+
+class _EtatListeDesVentes extends State<_ListeDesVentes> {
+  FiltreDuRecap _filtre = FiltreDuRecap.toutes;
+
+  @override
+  Widget build(BuildContext context) {
+    final visibles = widget.ventes.where((vente) => vente.correspond(_filtre)).toList();
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Wrap(
+            spacing: 8,
+            children: [
+              _bouton("Toutes", FiltreDuRecap.toutes),
+              _bouton("Négociées", FiltreDuRecap.negociees),
+              _bouton("À perte", FiltreDuRecap.aPerte),
+            ],
+          ),
+        ),
+        Expanded(child: _liste(visibles)),
+      ],
     );
   }
 
-  Widget _ligne(VenteSignalee vente) {
-    final heure = vente.heure.toLocal();
-    final minutes = heure.minute.toString().padLeft(2, "0");
-    var motif = "Prix négocié";
-    if (vente.recap.ventesAPerte > 0) {
-      motif = "À perte";
+  Widget _bouton(String libelle, FiltreDuRecap filtre) {
+    return ChoiceChip(
+      label: Text(libelle),
+      selected: _filtre == filtre,
+      onSelected: (_) => setState(() => _filtre = filtre),
+    );
+  }
+
+  Widget _liste(List<VenteSignalee> visibles) {
+    if (visibles.isEmpty) {
+      return const Center(child: Text("Aucune vente à signaler."));
     }
-    return ListTile(
-      title: Text("${heure.hour} h $minutes · ${vente.total.formater()}"),
-      subtitle: Text(motif),
+    return ListView(
+      children: [
+        for (final vente in visibles)
+          ListTile(
+            title: Text("${_heure(vente.heure)} · ${vente.total.formater()}"),
+            subtitle: Text("${vente.vendeur} · ${_motif(vente)}"),
+            onTap: () => _voirLeDetail(vente),
+          ),
+      ],
+    );
+  }
+
+  String _heure(DateTime instant) {
+    final local = instant.toLocal();
+    final minutes = local.minute.toString().padLeft(2, "0");
+    return "${local.hour} h $minutes";
+  }
+
+  String _motif(VenteSignalee vente) {
+    final motifs = <String>[];
+    if (vente.recap.ventesNegociees > 0) {
+      motifs.add("Prix négocié");
+    }
+    if (vente.recap.ventesAPerte > 0) {
+      motifs.add("À perte");
+    }
+    return motifs.join(", ");
+  }
+
+  String _detail(ArticleVendu article) {
+    final ligne = article.ligne;
+    var quantite = "${ligne.quantite} pièce(s)";
+    var parKilo = "";
+    if (ligne.diviseurDePrix != 1) {
+      quantite = "${ligne.quantite} g";
+      parKilo = " / kg";
+    }
+    var texte = "$quantite à ${ligne.prixUnitaire.formater()}$parKilo";
+    final souhaite = ligne.prixSouhaite;
+    if (souhaite != null) {
+      texte = "$texte\nSouhaité : ${souhaite.formater()}$parKilo";
+    }
+    return texte;
+  }
+
+  void _voirLeDetail(VenteSignalee vente) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogue) {
+        return AlertDialog(
+          title: Text("${_heure(vente.heure)} · ${vente.vendeur}"),
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final article in vente.articles) ...[
+                  Text(article.libelle, style: const TextStyle(fontWeight: FontWeight.bold)),
+                  Text(_detail(article)),
+                  const SizedBox(height: 8),
+                ],
+                Text("Total : ${vente.total.formater()}"),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogue).pop(),
+              child: const Text("Fermer"),
+            ),
+          ],
+        );
+      },
     );
   }
 }

@@ -62,4 +62,13 @@ void main() {
   test("le vendeur ne voit rien", () async {
     expect(await lire(Role.vendeur), isNull);
   });
+
+  test("la vente signalee donne l'article et se filtre", () async {
+    final bilan = await lire(Role.gerant);
+    final vente = bilan!.ventes.single;
+    expect(vente.articles.single.libelle, "Savon");
+    expect(vente.vendeur, "Vendeur inconnu");
+    expect(vente.correspond(FiltreDuRecap.negociees), true);
+    expect(vente.correspond(FiltreDuRecap.aPerte), false);
+  });
 }
