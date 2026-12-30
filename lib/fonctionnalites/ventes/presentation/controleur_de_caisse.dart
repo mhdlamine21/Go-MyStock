@@ -1,3 +1,4 @@
+import "package:flutter/foundation.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
 import "package:go_mystock/fonctionnalites/authentification/domaine/entites/action_sensible.dart";
@@ -147,7 +148,21 @@ class ControleurDeCaisse extends Notifier<EtatDeCaisse> {
     return erreur.message;
   }
 
+  // une panne ne doit pas laisser le bouton en attente
   Future<ErreurMetier?> _enregistrer({String? approbateurId}) async {
+    try {
+      return await _enregistrerLaVente(approbateurId: approbateurId);
+    } catch (erreur) {
+      debugPrint("echec de la vente : $erreur");
+      state = state.copier(
+        estEnEnregistrement: false,
+        messageDErreur: "La vente n'a pas pu être enregistrée. Réessayez.",
+      );
+      return null;
+    }
+  }
+
+  Future<ErreurMetier?> _enregistrerLaVente({String? approbateurId}) async {
     final session = ref.read(fournisseurSession);
     if (session == null || state.estEnEnregistrement || state.panier.estVide) {
       return null;
