@@ -74,6 +74,7 @@ class DepotDeVentesLocal implements DepotDeVentes {
                 libelle: ligne.libelle,
                 quantite: ligne.quantite.unites,
                 prixUnitaire: ligne.prixUnitaire.francs,
+                prixSouhaite: Value(ligne.prixSouhaite?.francs),
                 diviseurDePrix: Value(ligne.diviseurDePrix),
                 totalLigne: ligne.totalLigne.francs,
               ),

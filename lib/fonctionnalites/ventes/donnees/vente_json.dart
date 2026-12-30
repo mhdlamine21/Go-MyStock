@@ -31,6 +31,7 @@ extension LigneDeVenteJson on LigneDeVente {
       "libelle": libelle,
       "quantite": quantite.unites,
       "prixUnitaire": prixUnitaire.francs,
+      "prixSouhaite": prixSouhaite?.francs,
       "diviseurDePrix": diviseurDePrix,
       "totalLigne": totalLigne.francs,
     };

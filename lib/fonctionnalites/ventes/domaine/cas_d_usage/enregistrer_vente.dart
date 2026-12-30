@@ -155,6 +155,7 @@ class EnregistrerVente {
           libelle: ligne.libelle,
           quantite: ligne.quantite,
           prixUnitaire: ligne.prixUnitaire,
+          prixSouhaite: ligne.prixSouhaite,
           diviseurDePrix: ligne.diviseurDePrix,
           totalLigne: ligne.total,
           allocations: aEnregistrer,

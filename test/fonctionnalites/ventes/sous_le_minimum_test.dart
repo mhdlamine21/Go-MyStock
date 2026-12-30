@@ -75,4 +75,9 @@ void main() {
     );
     expect(resultat.erreurOuNull, isA<PrixSousLeMinimum>());
   });
+
+  test("la ligne vendue garde le prix souhaite", () async {
+    await enregistrer.executer(demande(900));
+    expect(ventes.ventes.single.lignes.single.prixSouhaite!.francs, 1000);
+  });
 }
