@@ -4,6 +4,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Active le plugin Firebase uniquement si google-services.json est present (evite de casser la CI).
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.gomystock.go_mystock"
     compileSdk = flutter.compileSdkVersion
