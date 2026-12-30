@@ -15,6 +15,7 @@ final class LigneDeVente {
     required this.libelle,
     required this.quantite,
     required this.prixUnitaire,
+    this.prixSouhaite,
     required this.diviseurDePrix,
     required this.totalLigne,
     required this.allocations,
@@ -25,6 +26,7 @@ final class LigneDeVente {
   final String libelle;
   final Quantite quantite;
   final Montant prixUnitaire;
+  final Montant? prixSouhaite;
   final int diviseurDePrix;
   final Montant totalLigne;
 

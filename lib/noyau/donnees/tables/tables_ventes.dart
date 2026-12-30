@@ -46,6 +46,7 @@ class LignesDeVente extends Table {
   // unites de base : pieces ou grammes
   IntColumn get quantite => integer()();
   IntColumn get prixUnitaire => integer()();
+  IntColumn get prixSouhaite => integer().nullable()();
   IntColumn get diviseurDePrix => integer().withDefault(const Constant(1))();
   IntColumn get totalLigne => integer()();
 
