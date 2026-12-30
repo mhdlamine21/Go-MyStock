@@ -10,6 +10,7 @@ import "package:go_mystock/noyau/donnees/tables/tables_boutique.dart";
 import "package:go_mystock/noyau/donnees/tables/tables_catalogue.dart";
 import "package:go_mystock/noyau/donnees/tables/tables_cloture.dart";
 import "package:go_mystock/noyau/donnees/tables/tables_historique_prix.dart";
+import "package:go_mystock/noyau/donnees/tables/tables_longueur_pin.dart";
 import "package:go_mystock/noyau/donnees/tables/tables_parametres.dart";
 import "package:go_mystock/noyau/donnees/tables/tables_stock.dart";
 import "package:go_mystock/noyau/donnees/tables/tables_synchronisation.dart";
@@ -34,6 +35,7 @@ part "base_locale.g.dart";
     LignesDeVente,
     Utilisateurs,
     CredentielsLocaux,
+    LongueursDePin,
     Clotures,
     ReglagesDeBoutique,
     CurseursDeSynchro,

@@ -1,4 +1,8 @@
+import "dart:async";
+
 import "package:flutter_riverpod/flutter_riverpod.dart";
+
+import "package:go_mystock/fonctionnalites/authentification/donnees/memoire_du_code_pin.dart";
 
 import "package:go_mystock/fonctionnalites/authentification/domaine/depots/service_d_authentification_cloud.dart";
 import "package:go_mystock/fonctionnalites/authentification/domaine/entites/credentiel.dart";
@@ -75,6 +79,22 @@ class ControleurDeConnexion extends Notifier<EtatDeConnexion> {
       return;
     }
     state = state.copier(chiffresSaisis: state.chiffresSaisis + chiffre, effacerErreur: true);
+    unawaited(_validerSiComplet());
+  }
+
+  Future<void> _validerSiComplet() async {
+    final utilisateur = state.utilisateurChoisi;
+    if (utilisateur == null) {
+      return;
+    }
+    try {
+      final longueur = await ref.read(fournisseurMemoireDuCodePin).longueur(utilisateur.id);
+      if (longueur == state.chiffresSaisis.length) {
+        await valider();
+      }
+    } on Object {
+      // sans memoire, le bouton de validation reste disponible
+    }
   }
 
   void effacerUnChiffre() {
@@ -111,6 +131,13 @@ class ControleurDeConnexion extends Notifier<EtatDeConnexion> {
         ),
       );
       return;
+    }
+    try {
+      await ref
+          .read(fournisseurMemoireDuCodePin)
+          .retenir(utilisateur.id, state.chiffresSaisis.length);
+    } on Object {
+      // la connexion ne doit pas dependre de ce confort
     }
     await _ouvrirSession(utilisateur);
   }
