@@ -25,23 +25,14 @@ final class ArticleDeCaisse {
   final UniteDeBase unite;
   final String? codeBarres;
 
-  // un ajout au panier vaut une piece, ou un kilo pour un produit au poids
-  Quantite get quantiteInitiale {
-    switch (unite) {
-      case UniteDeBase.piece:
-        return const Quantite(1);
-      case UniteDeBase.gramme:
-        return const Quantite(1000);
-    }
-  }
+  // un ajout au panier vaut une piece, un kilo, un litre ou un metre
+  Quantite get quantiteInitiale => Quantite(unite.diviseurDePrix);
 
-  // les boutons plus et moins avancent d'une piece, ou de 100 g
+  // les boutons plus et moins avancent d'un dixieme
   Quantite get pasDeQuantite {
-    switch (unite) {
-      case UniteDeBase.piece:
-        return const Quantite(1);
-      case UniteDeBase.gramme:
-        return const Quantite(100);
+    if (unite == UniteDeBase.piece) {
+      return const Quantite(1);
     }
+    return Quantite(unite.diviseurDePrix ~/ 10);
   }
 }

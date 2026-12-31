@@ -1,15 +1,38 @@
-// le stock est toujours compte dans l'unite de base : pieces, ou grammes pour le poids
+import "package:go_mystock/noyau/types/unite_de_saisie.dart";
+
+// le stock est compte en pieces, grammes, millilitres ou centimetres
 enum UniteDeBase {
   piece,
-  gramme;
+  gramme,
+  millilitre,
+  centimetre;
 
-  // nombre d'unites de base dans l'unite d'affichage et de prix
-  int get diviseurDePrix {
+  // unite du prix affiche : piece, kilo, litre ou metre
+  UniteDeSaisie get uniteDePrix {
     switch (this) {
       case UniteDeBase.piece:
-        return 1;
+        return UniteDeSaisie.piece;
       case UniteDeBase.gramme:
-        return 1000;
+        return UniteDeSaisie.kilo;
+      case UniteDeBase.millilitre:
+        return UniteDeSaisie.litre;
+      case UniteDeBase.centimetre:
+        return UniteDeSaisie.metre;
     }
   }
+
+  String get petitSymbole {
+    switch (this) {
+      case UniteDeBase.piece:
+        return "";
+      case UniteDeBase.gramme:
+        return "g";
+      case UniteDeBase.millilitre:
+        return "ml";
+      case UniteDeBase.centimetre:
+        return "cm";
+    }
+  }
+
+  int get diviseurDePrix => uniteDePrix.facteur;
 }

@@ -74,10 +74,7 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
   }
 
   String get _libelleDuPrix {
-    if (_unite == UniteDeBase.piece) {
-      return "Prix de vente par pièce (FCFA)";
-    }
-    return "Prix de vente par kilo (FCFA)";
+    return "Prix de vente par ${_unite.uniteDePrix.symbole} (FCFA)";
   }
 
   Future<void> _enregistrer() async {
@@ -237,8 +234,10 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
                 const SizedBox(height: ESPACE_12),
                 SegmentedButton<UniteDeBase>(
                   segments: const [
-                    ButtonSegment(value: UniteDeBase.piece, label: Text("À la pièce")),
-                    ButtonSegment(value: UniteDeBase.gramme, label: Text("Au poids")),
+                    ButtonSegment(value: UniteDeBase.piece, label: Text("Pièce")),
+                    ButtonSegment(value: UniteDeBase.gramme, label: Text("Poids")),
+                    ButtonSegment(value: UniteDeBase.millilitre, label: Text("Litre")),
+                    ButtonSegment(value: UniteDeBase.centimetre, label: Text("Mètre")),
                   ],
                   selected: {_unite},
                   onSelectionChanged: _surChangementDUnite,
@@ -317,9 +316,6 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
   }
 
   String _aideDuSeuil() {
-    if (_unite == UniteDeBase.piece) {
-      return "En pièces";
-    }
-    return "En kilos";
+    return "En ${_unite.uniteDePrix.symbole}";
   }
 }

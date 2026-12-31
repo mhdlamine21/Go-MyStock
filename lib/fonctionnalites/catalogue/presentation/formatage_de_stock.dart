@@ -2,22 +2,29 @@ import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/unite_de_ba
 import "package:go_mystock/noyau/types/quantite.dart";
 
 abstract final class FormatageDeStock {
-  // « 12 » pour des pieces, « 250 g » ou « 1,5 kg » pour du poids
+  // « 12 », « 250 g », « 1,5 L », « 3 m » ou « 2 t »
   static String quantite(Quantite quantite, UniteDeBase unite) {
     final unites = quantite.unites;
     if (unite == UniteDeBase.piece) {
       return "$unites";
     }
-    if (unites.abs() < 1000) {
-      return "$unites g";
+    if (unites.abs() < unite.diviseurDePrix) {
+      return "$unites ${unite.petitSymbole}";
     }
-    var texte = (unites / 1000).toStringAsFixed(3);
+    if (unite == UniteDeBase.gramme && unites.abs() >= 1000000) {
+      return "${_decimal(unites, 1000000)} t";
+    }
+    return "${_decimal(unites, unite.diviseurDePrix)} ${unite.uniteDePrix.symbole}";
+  }
+
+  static String _decimal(int unites, int facteur) {
+    var texte = (unites / facteur).toStringAsFixed(3);
     while (texte.endsWith("0")) {
       texte = texte.substring(0, texte.length - 1);
     }
     if (texte.endsWith(".")) {
       texte = texte.substring(0, texte.length - 1);
     }
-    return "${texte.replaceAll(".", ",")} kg";
+    return texte.replaceAll(".", ",");
   }
 }

@@ -169,23 +169,21 @@ abstract final class PreparateurDImport {
     if (poids.contains(nettoye)) {
       return UniteDeBase.gramme;
     }
+    if (const {"l", "litre", "litres", "ml", "cl"}.contains(nettoye)) {
+      return UniteDeBase.millilitre;
+    }
+    if (const {"m", "metre", "metres", "cm"}.contains(nettoye)) {
+      return UniteDeBase.centimetre;
+    }
     return null;
   }
 
   // comme au formulaire : en pieces, ou en kilos pour un produit au poids
   static int? lireSeuil(String texte, UniteDeBase unite) {
-    final nettoye = texte.trim().replaceAll(",", ".");
-    switch (unite) {
-      case UniteDeBase.piece:
-        if (!RegExp(r"^\d{1,7}$").hasMatch(nettoye)) {
-          return null;
-        }
-        return int.parse(nettoye);
-      case UniteDeBase.gramme:
-        if (!RegExp(r"^\d{1,5}(\.\d{1,3})?$").hasMatch(nettoye)) {
-          return null;
-        }
-        return (double.parse(nettoye) * 1000).round();
+    final nettoye = texte.trim();
+    if (RegExp(r"^0+$").hasMatch(nettoye)) {
+      return 0;
     }
+    return unite.uniteDePrix.enBase(nettoye);
   }
 }

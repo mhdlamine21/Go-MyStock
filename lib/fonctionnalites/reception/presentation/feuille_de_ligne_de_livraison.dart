@@ -2,7 +2,6 @@ import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/ligne_de_stock_produit.dart";
-import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/unite_de_base.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/saisies_de_catalogue.dart";
 import "package:go_mystock/fonctionnalites/reception/presentation/etat_de_livraison.dart";
 import "package:go_mystock/noyau/composants/bouton_principal.dart";
@@ -110,12 +109,8 @@ class _EtatFeuilleDeLigne extends ConsumerState<FeuilleDeLigneDeLivraison> {
   Widget build(BuildContext context) {
     final jetons = context.jetons;
     final produit = widget.produit;
-    var unite = "pièces";
-    var prixPar = "par pièce";
-    if (produit.unite == UniteDeBase.gramme) {
-      unite = "kilos";
-      prixPar = "par kilo";
-    }
+    final unite = produit.unite.uniteDePrix.symbole;
+    final prixPar = "par $unite";
     return SafeArea(
       child: SingleChildScrollView(
         padding: EdgeInsets.only(

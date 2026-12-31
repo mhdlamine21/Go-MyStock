@@ -43,7 +43,7 @@ void main() {
         "Lait;3500;;\n"
         ";500;;\n"
         "Sucre;abc;;\n"
-        "Huile;1500;litre;\n"
+        "Huile;1500;carton;\n"
         "Savon;300;;-1\n"
         "Thé;250;;\n",
       );
