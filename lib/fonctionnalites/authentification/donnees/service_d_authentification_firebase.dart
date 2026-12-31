@@ -363,6 +363,11 @@ class ServiceDAuthentificationFirebase implements ServiceDAuthentificationCloud 
       return Succes<ResultatConnexionGoogle>(ConnexionGoogleReussie(compte));
     } on FirebaseException catch (erreur) {
       return Echec<ResultatConnexionGoogle>(_interpreterErreur(erreur));
+    } on Object catch (erreur) {
+      debugPrint("echec google : $erreur");
+      return Echec<ResultatConnexionGoogle>(
+        ErreurAuthentificationCloud("La connexion Google a échoué. Utilisez votre e-mail."),
+      );
     }
   }
 

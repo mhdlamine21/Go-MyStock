@@ -4,6 +4,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:go_mystock/fonctionnalites/authentification/presentation/libelles_de_role.dart";
 import "package:go_mystock/fonctionnalites/cloture/presentation/ecran_de_cloture.dart";
 import "package:go_mystock/fonctionnalites/cloture/presentation/ecran_de_l_historique_des_clotures.dart";
+import "package:go_mystock/fonctionnalites/credit/presentation/ecran_cahier_de_credit.dart";
 import "package:go_mystock/fonctionnalites/configuration/presentation/ecran_des_parametres.dart";
 import "package:go_mystock/fonctionnalites/importation/presentation/ecran_d_import.dart";
 import "package:go_mystock/fonctionnalites/rapports/presentation/ecran_de_l_historique_des_pertes.dart";
@@ -83,6 +84,14 @@ class EcranMenu extends ConsumerWidget {
             subtitle: const Text("Compter le tiroir et voir l'écart"),
             trailing: IconeGoMyStock(NomIcone.flecheDroite, couleur: jetons.texteDoux),
             onTap: () => _ouvrirLaCloture(context),
+          ),
+          const SizedBox(height: ESPACE_16),
+          ListTile(
+            leading: IconeGoMyStock(NomIcone.utilisateurs, couleur: jetons.texteDoux),
+            title: const Text("Cahier de crédit"),
+            subtitle: const Text("Suivre les dettes et paiements clients"),
+            trailing: IconeGoMyStock(NomIcone.flecheDroite, couleur: jetons.texteDoux),
+            onTap: () => _ouvrirLeCahierDeCredit(context),
           ),
           const SizedBox(height: ESPACE_16),
         ],
@@ -207,6 +216,12 @@ class EcranMenu extends ConsumerWidget {
   void _ouvrirLaCloture(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const EcranDeCloture()),
+    );
+  }
+
+  void _ouvrirLeCahierDeCredit(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const EcranCahierDeCredit()),
     );
   }
 
