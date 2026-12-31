@@ -47,3 +47,8 @@ final class PrixSousLeMinimum extends ErreurMetier {
   const PrixSousLeMinimum()
     : super("prix_sous_le_minimum", "ce prix est sous le minimum, un gerant doit l'approuver");
 }
+
+final class VenteAuDelaDuStock extends ErreurMetier {
+  const VenteAuDelaDuStock()
+    : super("vente_au_dela_du_stock", "stock insuffisant, un gerant doit approuver la vente");
+}

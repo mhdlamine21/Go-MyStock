@@ -103,7 +103,9 @@ class ControleurDeCaisse extends Notifier<EtatDeCaisse> {
   // rend vrai quand la remise depasse le plafond : l'ecran demande alors le code d'un gerant
   Future<bool> encaisser() async {
     final erreur = await _enregistrer();
-    return erreur is RemiseAuDessusDuPlafond || erreur is PrixSousLeMinimum;
+    return erreur is RemiseAuDessusDuPlafond ||
+        erreur is PrixSousLeMinimum ||
+        erreur is VenteAuDelaDuStock;
   }
 
   // les utilisateurs actifs qui ont le droit d'approuver une remise au-dessus du plafond
@@ -184,7 +186,9 @@ class ControleurDeCaisse extends Notifier<EtatDeCaisse> {
     final resume = resultat.valeurOuNull;
     if (resume == null) {
       final erreur = resultat.erreurOuNull;
-      if (erreur is RemiseAuDessusDuPlafond || erreur is PrixSousLeMinimum) {
+      if (erreur is RemiseAuDessusDuPlafond ||
+          erreur is PrixSousLeMinimum ||
+          erreur is VenteAuDelaDuStock) {
         // pas de bandeau : l'ecran ouvre la feuille d'approbation
         state = state.copier(estEnEnregistrement: false);
         return erreur;

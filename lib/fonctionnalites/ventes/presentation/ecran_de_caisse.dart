@@ -221,7 +221,7 @@ class _EtatEcranDeCaisse extends ConsumerState<EcranDeCaisse> {
           if (aDesAnomalies) ...[
             const SizedBox(height: ESPACE_12),
             const PastilleStatut(
-              texte: "Stock insuffisant, le gérant sera prévenu",
+              texte: "Stock insuffisant : accord du gérant requis",
               type: TypeDePastille.avertissement,
             ),
           ],

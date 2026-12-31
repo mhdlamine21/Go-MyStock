@@ -107,7 +107,7 @@ void main() {
 
     test("deux lignes sur la meme declinaison voient le stock deja consomme", () async {
       stock.ajouterLot(declinaisonId: "A", lotId: "A1", stock: 5);
-      final resultat = await cas.executer(demande([ligne("A", 3), ligne("A", 4)]));
+      final resultat = await cas.executer(demande([ligne("A", 3), ligne("A", 4)], role: Role.gerant));
 
       final resume = resultat.valeurOuNull!;
       final variations = ventes.mouvements.map((m) => m.variation.unites).toList();
@@ -117,7 +117,7 @@ void main() {
     });
 
     test("sans aucun lot : la vente passe avec un mouvement sans lot et une anomalie", () async {
-      final resultat = await cas.executer(demande([ligne("A", 2)]));
+      final resultat = await cas.executer(demande([ligne("A", 2)], role: Role.gerant));
 
       final resume = resultat.valeurOuNull!;
       expect(resume.aDesAnomalies, isTrue);
