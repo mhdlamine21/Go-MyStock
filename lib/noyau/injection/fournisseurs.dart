@@ -15,6 +15,9 @@ import "package:go_mystock/fonctionnalites/cloture/domaine/cas_d_usage/consulter
 import "package:go_mystock/fonctionnalites/cloture/domaine/cas_d_usage/cloturer_la_caisse.dart";
 import "package:go_mystock/fonctionnalites/cloture/domaine/depots/depot_de_clotures.dart";
 import "package:go_mystock/fonctionnalites/cloture/donnees/depot_de_clotures_local.dart";
+import "package:go_mystock/fonctionnalites/credit/domaine/cas_d_usage/gerer_le_credit.dart";
+import "package:go_mystock/fonctionnalites/credit/domaine/depots/depot_de_credit.dart";
+import "package:go_mystock/fonctionnalites/credit/donnees/depot_de_credit_local.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/cas_d_usage/archiver_produit.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/cas_d_usage/creer_produit.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/cas_d_usage/modifier_produit.dart";
@@ -318,6 +321,18 @@ final fournisseurFileDAttente = Provider<FileDAttente>((ref) {
 
 final fournisseurDepotDeClotures = Provider<DepotDeClotures>((ref) {
   return DepotDeCloturesLocal(ref.watch(fournisseurBaseLocale));
+});
+
+final fournisseurDepotDeCredit = Provider<DepotDeCredit>((ref) {
+  return DepotDeCreditLocal(ref.watch(fournisseurBaseLocale));
+});
+
+final fournisseurGererLeCredit = Provider<GererLeCredit>((ref) {
+  return GererLeCredit(
+    depot: ref.watch(fournisseurDepotDeCredit),
+    generateur: ref.watch(fournisseurGenerateurDIdentifiants),
+    horloge: ref.watch(fournisseurHorloge),
+  );
 });
 
 final fournisseurCloturerLaCaisse = Provider<CloturerLaCaisse>((ref) {
