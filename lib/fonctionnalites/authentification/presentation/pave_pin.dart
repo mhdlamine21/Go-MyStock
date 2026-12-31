@@ -1,5 +1,3 @@
-import "dart:math";
-
 import "package:flutter/material.dart";
 
 import "package:go_mystock/noyau/composants/icone_go_mystock.dart";
@@ -18,24 +16,27 @@ class PointsDuPin extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final jetons = context.jetons;
-    final total = max(nombreSaisi, nombreMinimum);
+    final total = nombreSaisi;
     return Semantics(
       label: "$nombreSaisi chiffres saisis",
       excludeSemantics: true,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          for (var i = 0; i < total; i++)
-            Container(
-              width: 16,
-              height: 16,
-              margin: const EdgeInsets.symmetric(horizontal: ESPACE_8),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: _couleurDuPoint(jetons.primaire, jetons.surface3, i < nombreSaisi),
+      child: SizedBox(
+        height: 16,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var i = 0; i < total; i++)
+              Container(
+                width: 16,
+                height: 16,
+                margin: const EdgeInsets.symmetric(horizontal: ESPACE_8),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: _couleurDuPoint(jetons.primaire, jetons.surface3, i < nombreSaisi),
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
