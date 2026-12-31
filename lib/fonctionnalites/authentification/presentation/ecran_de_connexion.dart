@@ -7,6 +7,7 @@ import "package:go_mystock/fonctionnalites/authentification/presentation/control
 import "package:go_mystock/fonctionnalites/authentification/presentation/etat_de_connexion.dart";
 import "package:go_mystock/fonctionnalites/authentification/presentation/libelles_de_role.dart";
 import "package:go_mystock/fonctionnalites/authentification/presentation/pave_pin.dart";
+import "package:go_mystock/fonctionnalites/authentification/presentation/vues_de_compte.dart";
 import "package:go_mystock/noyau/composants/avatar_utilisateur.dart";
 import "package:go_mystock/noyau/composants/bandeau_erreur.dart";
 import "package:go_mystock/noyau/composants/bouton_principal.dart";
@@ -31,6 +32,8 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
   final TextEditingController _pinDeConfiguration = TextEditingController();
   final TextEditingController _emailCloud = TextEditingController();
   final TextEditingController _motDePasseCloud = TextEditingController();
+  bool _creation = false;
+  bool _codeOublie = false;
 
   @override
   void initState() {
@@ -73,12 +76,36 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
       case PhaseDeConnexion.chargement:
         return const Center(child: CircularProgressIndicator());
       case PhaseDeConnexion.configuration:
-        return _configuration(etat);
+        if (!ref.watch(fournisseurFirebaseActif)) {
+          return _configuration(etat);
+        }
+        if (_creation) {
+          return _avecLogo(VueDeCompte.creation(
+            surRetour: () => setState(() => _creation = false),
+          ));
+        }
+        return _avecLogo(VueDeCompte.connexion(
+          surCreation: () => setState(() => _creation = true),
+        ));
       case PhaseDeConnexion.choixUtilisateur:
         return _choixUtilisateur(etat);
       case PhaseDeConnexion.saisieDuPin:
+        if (_codeOublie) {
+          return _avecLogo(VueDeCompte.codeOublie(
+            surRetour: () => setState(() => _codeOublie = false),
+          ));
+        }
         return _saisieDuPin(etat);
+      case PhaseDeConnexion.nouveauCode:
+        return _avecLogo(const VueNouveauCode());
     }
+  }
+
+  Widget _avecLogo(Widget vue) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [_logo(), vue],
+    );
   }
 
   Widget _logo() {
@@ -313,6 +340,11 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
           surValidation: controleur.valider,
           estDesactive: etat.estEnVerification,
         ),
+        if (ref.watch(fournisseurFirebaseActif))
+          TextButton(
+            onPressed: () => setState(() => _codeOublie = true),
+            child: const Text("Code oublié ?"),
+          ),
         if (etat.utilisateurs.length > 1)
           TextButton(onPressed: controleur.changerDeCompte, child: const Text("Changer de compte")),
       ],
