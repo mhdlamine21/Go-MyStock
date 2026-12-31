@@ -291,6 +291,120 @@ class ControleurDeConnexion extends Notifier<EtatDeConnexion> {
     );
   }
 
+  CompteCloud? _compteEnAttente;
+
+  Future<void> seConnecterParEmail({
+    required String email,
+    required String motDePasse,
+    bool codeOublie = false,
+  }) async {
+    if (state.estEnVerification) {
+      return;
+    }
+    state = state.copier(estEnVerification: true, effacerErreur: true);
+    try {
+      final resultat = await ref
+          .read(fournisseurServiceAuthentificationCloud)
+          .connecterParEmail(email: email, motDePasse: motDePasse);
+      final erreur = resultat.erreurOuNull;
+      if (erreur != null) {
+        _signaler(MessagesDeConnexion.pourErreur(
+          erreur,
+          maintenant: ref.read(fournisseurHorloge).maintenant(),
+        ));
+        return;
+      }
+      await _apresConnexion(resultat.valeurOuNull!, codeOublie: codeOublie);
+    } on Object {
+      _signaler("La connexion a échoué. Vérifiez Internet et réessayez.");
+    }
+  }
+
+  Future<void> seConnecterParGoogle({bool codeOublie = false}) async {
+    if (state.estEnVerification) {
+      return;
+    }
+    state = state.copier(estEnVerification: true, effacerErreur: true);
+    try {
+      final resultat =
+          await ref.read(fournisseurServiceAuthentificationCloud).connecterParGoogle();
+      final issue = resultat.valeurOuNull;
+      if (issue is ConnexionGoogleReussie) {
+        await _apresConnexion(issue.compte, codeOublie: codeOublie);
+      } else if (issue is ConnexionGoogleAnnulee) {
+        state = state.copier(estEnVerification: false);
+      } else if (issue is PremierAccesGoogle) {
+        _signaler("Aucune boutique pour ce compte. Touchez « Créer un compte ».");
+      } else {
+        _signaler("La connexion Google a échoué.");
+      }
+    } on Object {
+      _signaler("La connexion Google a échoué.");
+    }
+  }
+
+  Future<void> definirNouveauCode(String pin) async {
+    final compte = _compteEnAttente;
+    if (compte == null || state.estEnVerification) {
+      return;
+    }
+    final valide = Pin.creer(pin).valeurOuNull;
+    if (valide == null) {
+      _signaler("Le code doit avoir 4 à 6 chiffres.");
+      return;
+    }
+    state = state.copier(estEnVerification: true, effacerErreur: true);
+    final existant = await ref.read(fournisseurDepotDUtilisateurs).trouver(compte.uid);
+    if (existant == null) {
+      await _finaliserCreationLocaleEtOuvrir(
+        compte: compte,
+        nomDeBoutique: "Ma boutique",
+        pin: pin,
+      );
+    } else {
+      final hacheur = ref.read(fournisseurHacheurDePin);
+      final sel = hacheur.genererSel();
+      await ref.read(fournisseurDepotDeCredentiels).enregistrer(
+            Credentiel(
+              utilisateurId: existant.id,
+              sel: sel,
+              empreinte: hacheur.hacher(
+                chiffres: valide.chiffres,
+                sel: sel,
+                iterations: ITERATIONS_PBKDF2_PAR_DEFAUT,
+              ),
+              iterations: ITERATIONS_PBKDF2_PAR_DEFAUT,
+              echecsConsecutifs: 0,
+            ),
+          );
+      await _ouvrirSession(existant);
+    }
+    _compteEnAttente = null;
+  }
+
+  Future<void> _apresConnexion(CompteCloud compte, {required bool codeOublie}) async {
+    final choisi = state.utilisateurChoisi;
+    if (codeOublie && choisi?.id != compte.uid) {
+      _signaler("Ce compte ne correspond pas à cet utilisateur.");
+      return;
+    }
+    final existant = await ref.read(fournisseurDepotDUtilisateurs).trouver(compte.uid);
+    if (existant != null && !codeOublie) {
+      await _ouvrirSession(existant);
+      return;
+    }
+    _compteEnAttente = compte;
+    state = state.copier(
+      phase: PhaseDeConnexion.nouveauCode,
+      estEnVerification: false,
+      chiffresSaisis: "",
+    );
+  }
+
+  void _signaler(String message) {
+    state = state.copier(estEnVerification: false, messageDErreur: message);
+  }
+
   Future<String?> _validerConfigurationLocale({
     required String nomDeBoutique,
     required String nomDuGerant,
