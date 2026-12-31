@@ -116,6 +116,24 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      // Cahier de credit client : isole par boutique, jamais supprime physiquement.
+      match /clients/{id} {
+        allow read, create: if estMembre(boutiqueId);
+        allow update: if aLeRole(boutiqueId, ['gerant', 'vendeur']);
+        allow delete: if false;
+      }
+
+      match /dettes/{id} {
+        allow read, create: if estMembre(boutiqueId);
+        allow update: if aLeRole(boutiqueId, ['gerant']);
+        allow delete: if false;
+      }
+
+      match /paiements_dette/{id} {
+        allow read, create: if estMembre(boutiqueId);
+        allow update, delete: if false;
+      }
+
       // File d'operations synchronisees : idempotente (creation unique par operationId, jamais modifiee).
       // get autorise aux membres pour verifier si une operation est deja recue ; list reserve au gerant.
       match /operations/{operationId} {
