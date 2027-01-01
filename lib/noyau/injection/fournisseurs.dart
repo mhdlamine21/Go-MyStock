@@ -15,6 +15,7 @@ import "package:go_mystock/fonctionnalites/cloture/domaine/cas_d_usage/consulter
 import "package:go_mystock/fonctionnalites/cloture/domaine/cas_d_usage/cloturer_la_caisse.dart";
 import "package:go_mystock/fonctionnalites/cloture/domaine/depots/depot_de_clotures.dart";
 import "package:go_mystock/fonctionnalites/cloture/donnees/depot_de_clotures_local.dart";
+import "package:go_mystock/fonctionnalites/credit/domaine/cas_d_usage/encaisser_avec_credit.dart";
 import "package:go_mystock/fonctionnalites/credit/domaine/cas_d_usage/gerer_le_credit.dart";
 import "package:go_mystock/fonctionnalites/credit/domaine/depots/depot_de_credit.dart";
 import "package:go_mystock/fonctionnalites/credit/donnees/depot_de_credit_local.dart";
@@ -332,6 +333,13 @@ final fournisseurGererLeCredit = Provider<GererLeCredit>((ref) {
     depot: ref.watch(fournisseurDepotDeCredit),
     generateur: ref.watch(fournisseurGenerateurDIdentifiants),
     horloge: ref.watch(fournisseurHorloge),
+  );
+});
+
+final fournisseurEncaisserAvecCredit = Provider<EncaisserAvecCredit>((ref) {
+  return EncaisserAvecCredit(
+    depot: ref.watch(fournisseurDepotDeCredit),
+    gererLeCredit: ref.watch(fournisseurGererLeCredit),
   );
 });
 

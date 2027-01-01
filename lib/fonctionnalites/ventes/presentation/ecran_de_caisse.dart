@@ -2,6 +2,8 @@ import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/article_de_caisse.dart";
+import "package:go_mystock/fonctionnalites/credit/domaine/services/calculateur_encaissement_credit.dart";
+import "package:go_mystock/fonctionnalites/credit/presentation/feuille_encaissement_credit.dart";
 import "package:go_mystock/fonctionnalites/scan/presentation/bouton_de_scan.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/ligne_de_panier.dart";
 import "package:go_mystock/fonctionnalites/ventes/presentation/composants_de_caisse.dart";
@@ -305,16 +307,81 @@ class _EtatEcranDeCaisse extends ConsumerState<EcranDeCaisse> {
   }
 
   Future<void> _encaisser(ControleurDeCaisse controleur) async {
-    final doitApprouver = await controleur.encaisser();
-    if (!doitApprouver || !mounted) {
+    final etat = ref.read(fournisseurControleurDeCaisse);
+    final totaux = etat.panier.totaux.valeurOuNull;
+    final session = ref.read(fournisseurSession);
+    if (totaux == null || session == null) {
       return;
     }
-    await showModalBottomSheet<void>(
+
+    final lignesPanier = List<LigneDePanier>.from(etat.panier.lignes);
+    final saisie = await showModalBottomSheet<SaisieEncaissement>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => const FeuilleDApprobationDeRemise(),
+      builder: (_) => FeuilleEncaissementCredit(
+        total: totaux.total,
+        lignes: lignesPanier,
+      ),
     );
+    if (saisie == null || !mounted) {
+      return;
+    }
+
+    final doitApprouver = await controleur.encaisser();
+    if (doitApprouver) {
+      if (!mounted) {
+        return;
+      }
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (_) => const FeuilleDApprobationDeRemise(),
+      );
+      return;
+    }
+
+    if (!saisie.calcul.aUnResteAPayer) {
+      return;
+    }
+
+    final derniereVente = ref.read(fournisseurControleurDeCaisse).derniereVente;
+    if (derniereVente == null) {
+      return;
+    }
+
+    final lignes = lignesPanier
+        .map(
+          (ligne) => LigneAEncaisser(
+            declinaisonId: ligne.declinaisonId,
+            libelle: ligne.libelle,
+            montantLigne: ligne.total,
+          ),
+        )
+        .toList();
+
+    final resultatCredit = await ref.read(fournisseurEncaisserAvecCredit).verifierOuCreerDette(
+      boutiqueId: session.boutiqueId,
+      venteId: derniereVente.vente.id,
+      total: totaux.total,
+      montantRecu: saisie.calcul.montantRecu,
+      lignes: lignes,
+      idsPrioritaires: saisie.idsPrioritaires,
+      roleDemandeur: session.role,
+      clientNom: saisie.clientNom,
+      clientTelephone: saisie.clientTelephone,
+    );
+
+    if (!mounted) {
+      return;
+    }
+    final erreurCredit = resultatCredit.erreurOuNull;
+    if (erreurCredit != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(erreurCredit.message)),
+      );
+    }
   }
 
   String _texteDuTotal(String? total) {
