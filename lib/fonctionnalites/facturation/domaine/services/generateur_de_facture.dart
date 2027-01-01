@@ -1,7 +1,7 @@
 import "package:go_mystock/fonctionnalites/facturation/domaine/entites/facture.dart";
 import "package:go_mystock/noyau/types/resultat.dart";
 
-// genere un contenu de facture propre pret pour l'export PDF ou le partage (WhatsApp, e-mail)
+// genere un contenu de facture sans aucun cout ni marge, pret pour partage ou impression
 abstract final class GenerateurDeFacture {
   static Resultat<String> genererTextePartage(FactureBoutique facture) {
     final erreur = _valider(facture);
@@ -25,8 +25,9 @@ abstract final class GenerateurDeFacture {
       ..writeln("Articles :");
 
     for (final ligne in facture.lignes) {
+      final qte = _quantiteAffichee(ligne);
       tampon.writeln(
-        "- ${ligne.libelle} (x${ligne.quantite}) : ${ligne.totalLigne.formater()}",
+        "- ${ligne.libelle} ($qte) : ${ligne.totalLigne.formater()} [${ligne.etat}]",
       );
     }
 
@@ -36,7 +37,12 @@ abstract final class GenerateurDeFacture {
         ..writeln("Sous-total : ${facture.sousTotal.formater()}")
         ..writeln("Remise : -${facture.remise.formater()}");
     }
-    tampon.writeln("TOTAL : ${facture.total.formater()}");
+    tampon
+      ..writeln("TOTAL : ${facture.total.formater()}")
+      ..writeln("Payé : ${facture.paye.formater()}");
+    if (facture.resteAPayer.francs > 0) {
+      tampon.writeln("Reste à payer : ${facture.resteAPayer.formater()}");
+    }
 
     return Succes<String>(tampon.toString().trimRight());
   }
@@ -51,9 +57,10 @@ abstract final class GenerateurDeFacture {
     for (final ligne in facture.lignes) {
       lignesHtml.writeln(
         "<tr><td>${_echapperHtml(ligne.libelle)}</td>"
-        "<td>${ligne.quantite}</td>"
+        "<td>${_echapperHtml(_quantiteAffichee(ligne))}</td>"
         "<td>${ligne.prixUnitaire.formater()}</td>"
-        "<td>${ligne.totalLigne.formater()}</td></tr>",
+        "<td>${ligne.totalLigne.formater()}</td>"
+        "<td>${_echapperHtml(ligne.etat)}</td></tr>",
       );
     }
     final html = StringBuffer()
@@ -63,11 +70,25 @@ abstract final class GenerateurDeFacture {
       ..writeln("<p><strong>Facture :</strong> ${_echapperHtml(facture.numero)}<br>")
       ..writeln("<strong>Date :</strong> $date<br>")
       ..writeln("<strong>Client :</strong> ${_echapperHtml(facture.nomClient)}</p>")
-      ..writeln("<table><thead><tr><th>Article</th><th>Qté</th><th>PU</th><th>Total</th></tr></thead>")
+      ..writeln(
+        "<table><thead><tr><th>Article</th><th>Qté</th><th>PU</th>"
+        "<th>Total</th><th>État</th></tr></thead>",
+      )
       ..writeln("<tbody>${lignesHtml.toString()}</tbody></table>")
-      ..writeln("<p><strong>TOTAL : ${facture.total.formater()}</strong></p>")
-      ..writeln("</body></html>");
+      ..writeln("<p><strong>TOTAL : ${facture.total.formater()}</strong><br>")
+      ..writeln("Payé : ${facture.paye.formater()}");
+    if (facture.resteAPayer.francs > 0) {
+      html.write("<br>Reste à payer : ${facture.resteAPayer.formater()}");
+    }
+    html.writeln("</p></body></html>");
     return Succes<String>(html.toString());
+  }
+
+  static String _quantiteAffichee(LigneDeFacture ligne) {
+    if (ligne.unite.trim().isNotEmpty) {
+      return ligne.unite.trim();
+    }
+    return "x${ligne.quantite}";
   }
 
   static FactureInvalide? _valider(FactureBoutique facture) {

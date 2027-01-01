@@ -2,13 +2,17 @@ import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/article_de_caisse.dart";
+import "package:go_mystock/fonctionnalites/facturation/domaine/entites/facture.dart";
+import "package:go_mystock/fonctionnalites/facturation/presentation/ecran_de_facture.dart";
 import "package:go_mystock/fonctionnalites/scan/presentation/bouton_de_scan.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/ligne_de_panier.dart";
+import "package:go_mystock/fonctionnalites/ventes/domaine/entites/vente.dart";
 import "package:go_mystock/fonctionnalites/ventes/presentation/composants_de_caisse.dart";
 import "package:go_mystock/fonctionnalites/ventes/presentation/controleur_de_caisse.dart";
 import "package:go_mystock/fonctionnalites/ventes/presentation/etat_de_caisse.dart";
 import "package:go_mystock/fonctionnalites/ventes/presentation/fenetre_d_article.dart";
 import "package:go_mystock/fonctionnalites/ventes/presentation/feuille_d_approbation_de_remise.dart";
+import "package:go_mystock/fonctionnalites/ventes/presentation/formatage_d_historique.dart";
 import "package:go_mystock/noyau/composants/bandeau_erreur.dart";
 import "package:go_mystock/noyau/composants/bouton_principal.dart";
 import "package:go_mystock/noyau/composants/etat_vide.dart";
@@ -180,7 +184,7 @@ class _EtatEcranDeCaisse extends ConsumerState<EcranDeCaisse> {
     final vente = etat.derniereVente;
     if (etat.panier.estVide) {
       if (vente != null) {
-        return _confirmation(vente.vente.total.formater(), vente.aDesAnomalies);
+        return _confirmation(vente.vente, vente.aDesAnomalies);
       }
       return const EtatVide(
         icone: NomIcone.vente,
@@ -235,7 +239,41 @@ class _EtatEcranDeCaisse extends ConsumerState<EcranDeCaisse> {
     return Quantite(ligne.diviseurDePrix ~/ 10);
   }
 
-  Widget _confirmation(String total, bool aDesAnomalies) {
+  Future<void> _ouvrirFacture(Vente vente) async {
+    final base = ref.read(fournisseurBaseLocale);
+    final boutique = await (base.select(base.boutiques)
+          ..where((table) => table.id.equals(vente.boutiqueId)))
+        .getSingleOrNull();
+    final nomBoutique = boutique?.nom ?? "Go MyStock";
+    final client = vente.clientNom ?? "Client comptoir";
+    final facture = FactureBoutique(
+      numero: vente.id,
+      nomBoutique: nomBoutique,
+      nomClient: client,
+      dateEmission: vente.creeLe,
+      remise: vente.remiseMontant,
+      montantPaye: vente.total,
+      lignes: [
+        for (final ligne in vente.lignes)
+          LigneDeFacture(
+            libelle: ligne.libelle,
+            quantite: ligne.quantite.unites,
+            prixUnitaire: ligne.prixUnitaire,
+            diviseurDePrix: ligne.diviseurDePrix,
+            unite: FormatageDHistorique.quantite(ligne.quantite, ligne.diviseurDePrix),
+            totalConvenu: ligne.totalLigne,
+          ),
+      ],
+    );
+    if (!mounted) {
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => EcranDeFacture(facture: facture)),
+    );
+  }
+
+  Widget _confirmation(Vente vente, bool aDesAnomalies) {
     final jetons = context.jetons;
     return Center(
       child: Column(
@@ -248,7 +286,10 @@ class _EtatEcranDeCaisse extends ConsumerState<EcranDeCaisse> {
             style: JetonsTypographie.titre2.copyWith(color: jetons.texte),
           ),
           const SizedBox(height: ESPACE_4),
-          Text(total, style: JetonsTypographie.chiffreKpi.copyWith(color: jetons.texte)),
+          Text(
+            vente.total.formater(),
+            style: JetonsTypographie.chiffreKpi.copyWith(color: jetons.texte),
+          ),
           if (aDesAnomalies) ...[
             const SizedBox(height: ESPACE_12),
             const PastilleStatut(
@@ -256,6 +297,12 @@ class _EtatEcranDeCaisse extends ConsumerState<EcranDeCaisse> {
               type: TypeDePastille.avertissement,
             ),
           ],
+          const SizedBox(height: ESPACE_16),
+          OutlinedButton.icon(
+            onPressed: () => _ouvrirFacture(vente),
+            icon: const Icon(Icons.receipt_long_outlined),
+            label: const Text("Voir la facture"),
+          ),
         ],
       ),
     );
