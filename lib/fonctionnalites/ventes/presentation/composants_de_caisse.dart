@@ -65,6 +65,7 @@ class LigneDuPanierTuile extends StatelessWidget {
     required this.surChangement,
     required this.surSuppression,
     required this.surPrix,
+    required this.surTotal,
   });
 
   final LigneDePanier ligne;
@@ -72,6 +73,7 @@ class LigneDuPanierTuile extends StatelessWidget {
   final ValueChanged<Quantite> surChangement;
   final VoidCallback surSuppression;
   final ValueChanged<Montant> surPrix;
+  final void Function(Quantite, Montant) surTotal;
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +103,12 @@ class LigneDuPanierTuile extends StatelessWidget {
               ),
             ],
           ),
-          BoutonDePrix(ligne: ligne, surPrix: surPrix, surQuantite: surChangement),
+          BoutonDePrix(
+            ligne: ligne,
+            surPrix: surPrix,
+            surQuantite: surChangement,
+            surTotal: surTotal,
+          ),
           Row(
             children: [
               IconButton.outlined(

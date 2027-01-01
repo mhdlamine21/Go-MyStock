@@ -14,6 +14,7 @@ import "package:go_mystock/noyau/donnees/tables/tables_credit.dart";
 import "package:go_mystock/noyau/donnees/tables/tables_historique_prix.dart";
 import "package:go_mystock/noyau/donnees/tables/tables_longueur_pin.dart";
 import "package:go_mystock/noyau/donnees/tables/tables_parametres.dart";
+import "package:go_mystock/noyau/donnees/tables/tables_reglage_vente.dart";
 import "package:go_mystock/noyau/donnees/tables/tables_stock.dart";
 import "package:go_mystock/noyau/donnees/tables/tables_synchronisation.dart";
 import "package:go_mystock/noyau/donnees/tables/tables_ventes.dart";
@@ -43,6 +44,7 @@ part "base_locale.g.dart";
     Dettes,
     PaiementsDette,
     ReglagesDeBoutique,
+    ReglagesDeVente,
     CurseursDeSynchro,
   ],
 )

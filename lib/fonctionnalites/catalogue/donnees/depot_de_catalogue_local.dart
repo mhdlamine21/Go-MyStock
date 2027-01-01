@@ -2,6 +2,7 @@ import "package:drift/drift.dart";
 
 import "package:go_mystock/fonctionnalites/catalogue/domaine/depots/depot_de_catalogue.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/article_de_caisse.dart";
+import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/reglage_de_vente.dart";
 import "package:go_mystock/noyau/donnees/base_locale.dart";
 import "package:go_mystock/noyau/types/montant.dart";
 
@@ -54,6 +55,10 @@ class DepotDeCatalogueLocal implements DepotDeCatalogue {
   JoinedSelectStatement<HasResultSet, dynamic> _requeteDeBase(String boutiqueId) {
     return _base.select(_base.declinaisons).join([
       innerJoin(_base.produits, _base.produits.id.equalsExp(_base.declinaisons.produitId)),
+      leftOuterJoin(
+        _base.reglagesDeVente,
+        _base.reglagesDeVente.declinaisonId.equalsExp(_base.declinaisons.id),
+      ),
     ])..where(
       _base.produits.boutiqueId.equals(boutiqueId) &
           _base.produits.estArchive.equals(false) &
@@ -68,6 +73,11 @@ class DepotDeCatalogueLocal implements DepotDeCatalogue {
     if (!declinaison.estParDefaut) {
       libelle = "${produit.nom} ${declinaison.libelle}";
     }
+    final ligneReglage = ligne.readTableOrNull(_base.reglagesDeVente);
+    ReglageDeVente? reglage;
+    if (ligneReglage != null) {
+      reglage = ReglageDeVente.depuisTexte(ligneReglage.unites, ligneReglage.unitePrix);
+    }
     return ArticleDeCaisse(
       declinaisonId: declinaison.id,
       libelle: libelle,
@@ -75,6 +85,7 @@ class DepotDeCatalogueLocal implements DepotDeCatalogue {
       prixMinimum: _montantOuNul(declinaison.prixMinimum),
       unite: produit.uniteDeBase,
       codeBarres: declinaison.codeBarres,
+      reglage: reglage,
     );
   }
 

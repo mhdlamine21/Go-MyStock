@@ -1,17 +1,19 @@
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 
-import "package:go_mystock/fonctionnalites/catalogue/presentation/saisies_de_catalogue.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/ligne_de_panier.dart";
 import "package:go_mystock/noyau/types/montant.dart";
 import "package:go_mystock/noyau/types/quantite.dart";
 import "package:go_mystock/noyau/types/unite_de_saisie.dart";
 
 class SaisieDArticle {
-  const SaisieDArticle({required this.quantite, required this.prix});
+  const SaisieDArticle({required this.quantite, required this.prix, this.total});
 
   final Quantite quantite;
+
+  // prix a l'unite de reference ; total renseigne si le vendeur a tape le montant
   final Montant prix;
+  final Montant? total;
 }
 
 class FenetreDArticle extends StatefulWidget {
@@ -25,54 +27,123 @@ class FenetreDArticle extends StatefulWidget {
 
 class _EtatFenetreDArticle extends State<FenetreDArticle> {
   final _quantite = TextEditingController();
-  final _prix = TextEditingController();
+  final _montant = TextEditingController();
   late UniteDeSaisie _unite;
+  bool _parUnite = false;
+  bool _quantiteModifiee = false;
+  String? _erreur;
+
+  UniteDeSaisie get _reference => widget.ligne.uniteDeBase.uniteDePrix;
+  UniteDeSaisie get _prixPour => widget.ligne.reglage?.unitePrix ?? _reference;
 
   @override
   void initState() {
     super.initState();
     final ligne = widget.ligne;
-    _unite = ligne.uniteDeBase.uniteDePrix;
-    _quantite.text = SaisiesDeCatalogue.texteDeQuantite(ligne.quantite.unites, ligne.uniteDeBase);
-    // le prix n'est jamais propose : seul un prix deja tape revient
-    if (!ligne.prixASaisir) {
-      _prix.text = "${ligne.prixUnitaire.francs}";
+    _unite = _reference;
+    final permises = ligne.reglage?.unites ?? [];
+    if (permises.isNotEmpty && !permises.contains(_reference)) {
+      _unite = permises.first;
+    }
+    if (_unite != _reference &&
+        ligne.prixASaisir &&
+        ligne.quantite.unites == ligne.diviseurDePrix) {
+      _quantite.text = "1";
+    } else {
+      _quantite.text = _enTexte(ligne.quantite.unites, _unite);
+    }
+    // le prix n'est jamais propose : seul un montant deja tape revient
+    final total = ligne.totalConvenu;
+    if (total != null) {
+      _montant.text = "${total.francs}";
+    } else if (!ligne.prixASaisir) {
+      _parUnite = true;
+      _montant.text = "${_reference.convertirPrix(ligne.prixUnitaire.francs, _prixPour) ?? ""}";
     }
   }
 
   @override
   void dispose() {
     _quantite.dispose();
-    _prix.dispose();
+    _montant.dispose();
     super.dispose();
   }
 
-  String get _texteDuTotal {
+  String _enTexte(int base, UniteDeSaisie unite) {
+    var texte = (base / unite.facteur).toStringAsFixed(6);
+    texte = texte.replaceAll(RegExp(r"0+$"), "").replaceAll(RegExp(r"\.$"), "");
+    return texte.replaceAll(".", ",");
+  }
+
+  void _changerUnite(UniteDeSaisie unite) {
+    setState(() {
+      final base = _unite.enBase(_quantite.text);
+      if (!_quantiteModifiee && base != null) {
+        _quantite.text = _enTexte(base, unite);
+      }
+      _unite = unite;
+      _erreur = null;
+    });
+  }
+
+  SaisieDArticle? get _saisie {
     final unites = _unite.enBase(_quantite.text);
-    final francs = int.tryParse(_prix.text);
-    if (unites == null || francs == null) {
+    final francs = int.tryParse(_montant.text);
+    if (unites == null || francs == null || francs <= 0) {
+      return null;
+    }
+    final quantite = Quantite(unites);
+    final diviseur = widget.ligne.diviseurDePrix;
+    if (_parUnite) {
+      final prix = _prixPour.convertirPrix(francs, _reference);
+      if (prix == null || prix <= 0) {
+        return null;
+      }
+      return SaisieDArticle(quantite: quantite, prix: Montant(prix));
+    }
+    final total = Montant(francs);
+    final prix = total.fois(diviseur, diviseur: unites);
+    if (!prix.estPositif) {
+      return null;
+    }
+    return SaisieDArticle(quantite: quantite, prix: prix, total: total);
+  }
+
+  String get _resume {
+    final saisie = _saisie;
+    if (saisie == null) {
       return "—";
     }
-    return Montant(francs).fois(unites, diviseur: widget.ligne.diviseurDePrix).formater();
+    final total =
+        saisie.total ??
+        saisie.prix.fois(saisie.quantite.unites, diviseur: widget.ligne.diviseurDePrix);
+    if (widget.ligne.diviseurDePrix == 1) {
+      return "Total : ${total.formater()}\nsoit ${saisie.prix.formater()} la pièce";
+    }
+    return "Total : ${total.formater()}\nsoit ${saisie.prix.formater()} par ${_reference.symbole}";
   }
 
   void _valider() {
-    final unites = _unite.enBase(_quantite.text);
-    final francs = int.tryParse(_prix.text);
-    if (unites == null || francs == null || francs <= 0) {
+    final saisie = _saisie;
+    if (saisie == null) {
+      setState(() => _erreur = "Vérifiez la quantité et le prix");
       return;
     }
-    Navigator.of(context).pop(
-      SaisieDArticle(quantite: Quantite(unites), prix: Montant(francs)),
-    );
+    Navigator.of(context).pop(saisie);
   }
 
   @override
   Widget build(BuildContext context) {
     final ligne = widget.ligne;
-    final unites = UniteDeSaisie.pour(ligne.uniteDeBase.uniteDePrix.famille);
+    final unites = ligne.reglage?.unites ?? UniteDeSaisie.pour(_reference.famille);
     final souhaite = ligne.prixSouhaite;
-    final parUnite = ligne.uniteDeBase.uniteDePrix.symbole;
+    final quantite = _unite.enBase(_quantite.text);
+    var libelle = "Le client paie (FCFA)";
+    var bascule = "Taper le prix pour 1 ${_prixPour.symbole}";
+    if (_parUnite) {
+      libelle = "Prix pour 1 ${_prixPour.symbole} (FCFA)";
+      bascule = "Taper ce que le client paie";
+    }
     return AlertDialog(
       title: Text(ligne.libelle),
       content: SingleChildScrollView(
@@ -88,7 +159,7 @@ class _EtatFenetreDArticle extends State<FenetreDArticle> {
                     ChoiceChip(
                       label: Text(unite.symbole),
                       selected: unite == _unite,
-                      onSelected: (_) => setState(() => _unite = unite),
+                      onSelected: (_) => _changerUnite(unite),
                     ),
                 ],
               ),
@@ -97,27 +168,35 @@ class _EtatFenetreDArticle extends State<FenetreDArticle> {
               controller: _quantite,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(labelText: "Quantité (${_unite.symbole})"),
-              onChanged: (_) => setState(() {}),
+              onChanged: (_) => setState(() => _quantiteModifiee = true),
             ),
             TextField(
               key: const Key("champ_prix"),
-              controller: _prix,
+              controller: _montant,
               autofocus: true,
               keyboardType: TextInputType.number,
               inputFormatters: [
                 FilteringTextInputFormatter.digitsOnly,
                 LengthLimitingTextInputFormatter(9),
               ],
-              decoration: InputDecoration(labelText: "Prix par $parUnite (FCFA)"),
-              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(labelText: libelle),
+              onChanged: (_) => setState(() => _erreur = null),
               onSubmitted: (_) => _valider(),
             ),
-            if (souhaite != null) Text("Souhaité : ${souhaite.formater()}"),
-            const SizedBox(height: 12),
-            Text(
-              "Total : $_texteDuTotal",
-              style: Theme.of(context).textTheme.titleLarge,
+            TextButton(
+              onPressed: () => setState(() {
+                _parUnite = !_parUnite;
+                _montant.clear();
+              }),
+              child: Text(bascule),
             ),
+            if (souhaite != null && quantite != null)
+              Text(
+                "Souhaité : ${souhaite.fois(quantite, diviseur: ligne.diviseurDePrix).formater()}",
+              ),
+            const SizedBox(height: 12),
+            Text(_resume, style: Theme.of(context).textTheme.titleMedium),
+            if (_erreur != null) Text(_erreur!, style: const TextStyle(color: Colors.red)),
           ],
         ),
       ),

@@ -204,6 +204,7 @@ class _EtatEcranDeCaisse extends ConsumerState<EcranDeCaisse> {
       surChangement: (quantite) => controleur.changerQuantite(ligne.declinaisonId, quantite),
       surSuppression: () => controleur.retirer(ligne.declinaisonId),
       surPrix: (prix) => controleur.changerPrix(ligne.declinaisonId, prix),
+      surTotal: (quantite, total) => controleur.changerTotal(ligne.declinaisonId, quantite, total),
     );
   }
 
@@ -213,8 +214,13 @@ class _EtatEcranDeCaisse extends ConsumerState<EcranDeCaisse> {
       builder: (_) => FenetreDArticle(ligne: ligne),
     );
     if (saisie != null) {
-      controleur.changerQuantite(ligne.declinaisonId, saisie.quantite);
-      controleur.changerPrix(ligne.declinaisonId, saisie.prix);
+      final total = saisie.total;
+      if (total != null) {
+        controleur.changerTotal(ligne.declinaisonId, saisie.quantite, total);
+      } else {
+        controleur.changerQuantite(ligne.declinaisonId, saisie.quantite);
+        controleur.changerPrix(ligne.declinaisonId, saisie.prix);
+      }
     }
   }
 

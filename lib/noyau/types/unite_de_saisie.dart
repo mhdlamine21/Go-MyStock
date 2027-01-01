@@ -48,4 +48,13 @@ enum UniteDeSaisie {
     }
     return resultat;
   }
+
+  // prix pour 1 de cette unite, ramene a 1 « vers » ; null s'il ne tombe pas juste
+  int? convertirPrix(int prix, UniteDeSaisie vers) {
+    final numerateur = prix * vers.facteur;
+    if (numerateur % facteur != 0) {
+      return null;
+    }
+    return numerateur ~/ facteur;
+  }
 }

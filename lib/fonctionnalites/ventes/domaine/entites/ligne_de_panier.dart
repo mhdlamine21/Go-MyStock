@@ -1,5 +1,6 @@
 import "package:meta/meta.dart";
 
+import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/reglage_de_vente.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/unite_de_base.dart";
 import "package:go_mystock/noyau/types/montant.dart";
 import "package:go_mystock/noyau/types/quantite.dart";
@@ -11,10 +12,12 @@ final class LigneDePanier {
     required this.libelle,
     required this.quantite,
     required this.prixUnitaire,
+    this.totalConvenu,
     this.diviseurDePrix = 1,
     this.prixSouhaite,
     this.prixMinimum,
     this.unite,
+    this.reglage,
   });
 
   final String declinaisonId;
@@ -25,6 +28,7 @@ final class LigneDePanier {
 
   // prix tape par le vendeur, par piece ou par kilo ; zero tant qu'il manque
   final Montant prixUnitaire;
+  final Montant? totalConvenu;
 
   // 1 pour une piece, 1000 pour un prix au kilo avec une quantite en grammes
   final int diviseurDePrix;
@@ -33,6 +37,7 @@ final class LigneDePanier {
   final Montant? prixSouhaite;
   final Montant? prixMinimum;
   final UniteDeBase? unite;
+  final ReglageDeVente? reglage;
 
   UniteDeBase get uniteDeBase {
     if (unite != null) {
@@ -46,18 +51,27 @@ final class LigneDePanier {
 
   bool get prixASaisir => prixUnitaire.francs <= 0;
 
-  Montant get total => prixUnitaire.fois(quantite.unites, diviseur: diviseurDePrix);
+  // ce que le client paie : le montant convenu s'il existe, sinon prix x quantite
+  Montant get total =>
+      totalConvenu ?? prixUnitaire.fois(quantite.unites, diviseur: diviseurDePrix);
 
-  LigneDePanier copier({Quantite? quantite, Montant? prixUnitaire}) {
+  LigneDePanier copier({Quantite? quantite, Montant? prixUnitaire, Montant? totalConvenu}) {
+    var convenu = totalConvenu;
+    // changer la quantite ou le prix annule l'ancien montant convenu
+    if (convenu == null && quantite == null && prixUnitaire == null) {
+      convenu = this.totalConvenu;
+    }
     return LigneDePanier(
       declinaisonId: declinaisonId,
       libelle: libelle,
       quantite: quantite ?? this.quantite,
       prixUnitaire: prixUnitaire ?? this.prixUnitaire,
+      totalConvenu: convenu,
       diviseurDePrix: diviseurDePrix,
       prixSouhaite: prixSouhaite,
       prixMinimum: prixMinimum,
       unite: unite,
+      reglage: reglage,
     );
   }
 }

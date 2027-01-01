@@ -24,4 +24,10 @@ void main() {
   test("chaque famille propose ses unites", () {
     expect(UniteDeSaisie.pour(FamilleDUnite.volume).length, 3);
   });
+
+  test("un prix se ramene au kilo seulement s'il tombe juste", () {
+    expect(UniteDeSaisie.tonne.convertirPrix(600000, UniteDeSaisie.kilo), 600);
+    expect(UniteDeSaisie.tonne.convertirPrix(555555, UniteDeSaisie.kilo), isNull);
+    expect(UniteDeSaisie.gramme.convertirPrix(2, UniteDeSaisie.kilo), 2000);
+  });
 }

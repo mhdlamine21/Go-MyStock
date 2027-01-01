@@ -6,11 +6,18 @@ import "package:go_mystock/noyau/types/montant.dart";
 import "package:go_mystock/noyau/types/quantite.dart";
 
 class BoutonDePrix extends StatelessWidget {
-  const BoutonDePrix({super.key, required this.ligne, required this.surPrix, this.surQuantite});
+  const BoutonDePrix({
+    super.key,
+    required this.ligne,
+    required this.surPrix,
+    this.surQuantite,
+    this.surTotal,
+  });
 
   final LigneDePanier ligne;
   final ValueChanged<Montant> surPrix;
   final ValueChanged<Quantite>? surQuantite;
+  final void Function(Quantite, Montant)? surTotal;
 
   @override
   Widget build(BuildContext context) {
@@ -21,6 +28,10 @@ class BoutonDePrix extends StatelessWidget {
     var libelle = "Saisir le prix$parUnite";
     if (!ligne.prixASaisir) {
       libelle = "Prix : ${ligne.prixUnitaire.formater()}$parUnite";
+    }
+    final convenu = ligne.totalConvenu;
+    if (convenu != null) {
+      libelle = "Client paie : ${convenu.formater()}";
     }
     final souhaite = ligne.prixSouhaite;
     return Wrap(
@@ -39,8 +50,13 @@ class BoutonDePrix extends StatelessWidget {
       builder: (_) => FenetreDArticle(ligne: ligne),
     );
     if (saisie != null) {
-      surQuantite?.call(saisie.quantite);
-      surPrix(saisie.prix);
+      final total = saisie.total;
+      if (total != null && surTotal != null) {
+        surTotal!(saisie.quantite, total);
+      } else {
+        surQuantite?.call(saisie.quantite);
+        surPrix(saisie.prix);
+      }
     }
   }
 }

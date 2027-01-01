@@ -40,6 +40,7 @@ final class Panier {
         prixSouhaite: article.prixDeVente,
         prixMinimum: article.prixMinimum,
         unite: article.unite,
+        reglage: article.reglage,
       );
       return _avecLignes([...lignes, nouvelleLigne]);
     }
@@ -69,6 +70,25 @@ final class Panier {
     for (final ligne in lignes) {
       if (ligne.declinaisonId == declinaisonId) {
         nouvelles.add(ligne.copier(prixUnitaire: prix));
+      } else {
+        nouvelles.add(ligne);
+      }
+    }
+    return _avecLignes(nouvelles);
+  }
+
+  Panier avecTotal(String declinaisonId, Quantite quantite, Montant total) {
+    final nouvelles = <LigneDePanier>[];
+    for (final ligne in lignes) {
+      if (ligne.declinaisonId == declinaisonId) {
+        nouvelles.add(
+          ligne.copier(
+            quantite: quantite,
+            // prix a l'unite deduit, pour le minimum et les rapports
+            prixUnitaire: total.fois(ligne.diviseurDePrix, diviseur: quantite.unites),
+            totalConvenu: total,
+          ),
+        );
       } else {
         nouvelles.add(ligne);
       }
