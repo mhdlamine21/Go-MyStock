@@ -40,8 +40,10 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
   UniteDeBase _unite = UniteDeBase.piece;
   Set<UniteDeSaisie> _cochees = {};
   UniteDeSaisie? _unitePrix;
+  UniteDeSaisie? _uniteSeuil;
 
   UniteDeSaisie get _prixPour => _unitePrix ?? _unite.uniteDePrix;
+  UniteDeSaisie get _seuilPour => _uniteSeuil ?? _unite.uniteDePrix;
 
   Set<UniteDeSaisie> get _unitesDeVente {
     if (_cochees.isEmpty) {
@@ -136,7 +138,14 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
     final texteMinimum = _prixMinimum.text.trim();
     final minimum = _versReference(SaisiesDeCatalogue.montant(texteMinimum));
     final texteSeuil = _seuil.text.trim();
-    final seuil = SaisiesDeCatalogue.quantite(texteSeuil, _unite);
+    int? seuilEnBase;
+    if (texteSeuil.isNotEmpty) {
+      if (RegExp(r"^0+$").hasMatch(texteSeuil)) {
+        seuilEnBase = 0;
+      } else {
+        seuilEnBase = _seuilPour.enBase(texteSeuil);
+      }
+    }
     setState(() {
       _erreurDeNom = null;
       _erreurDePrix = null;
@@ -154,7 +163,7 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
       if (texteMinimum.isNotEmpty && minimum == null) {
         _erreurDePrix = "Prix minimum invalide";
       }
-      if (texteSeuil.isNotEmpty && seuil == null) {
+      if (texteSeuil.isNotEmpty && seuilEnBase == null) {
         _erreurDeSeuil = "Saisissez un nombre valide";
       }
     });
@@ -176,7 +185,7 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
           prixDeVente: prix!,
           categorie: _categorie.text,
           codeBarres: _codeBarres.text,
-          seuilDAlerte: seuil?.unites,
+          seuilDAlerte: seuilEnBase,
         ),
         reglage: reglage,
       );
@@ -191,7 +200,7 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
           prixMinimum: minimum,
           categorie: _categorie.text,
           codeBarres: _codeBarres.text,
-          seuilDAlerte: seuil?.unites,
+          seuilDAlerte: seuilEnBase,
         ),
         reglage: reglage,
       );
@@ -333,6 +342,20 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
                   ),
                 ),
                 const SizedBox(height: ESPACE_12),
+                if (UniteDeSaisie.pour(_unite.uniteDePrix.famille).length > 1) ...[
+                  Wrap(
+                    spacing: ESPACE_8,
+                    children: [
+                      for (final option in UniteDeSaisie.pour(_unite.uniteDePrix.famille))
+                        ChoiceChip(
+                          label: Text(option.symbole),
+                          selected: option == _seuilPour,
+                          onSelected: (_) => setState(() => _uniteSeuil = option),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: ESPACE_8),
+                ],
                 TextField(
                   controller: _seuil,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -378,12 +401,13 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
           _unite = choix;
           _cochees = {};
           _unitePrix = null;
+          _uniteSeuil = null;
         });
       }
     };
   }
 
   String _aideDuSeuil() {
-    return "En ${_unite.uniteDePrix.symbole}";
+    return "En ${_seuilPour.symbole}";
   }
 }
