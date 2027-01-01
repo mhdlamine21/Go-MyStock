@@ -1,5 +1,6 @@
 import "package:meta/meta.dart";
 
+import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/unite_de_base.dart";
 import "package:go_mystock/noyau/types/montant.dart";
 import "package:go_mystock/noyau/types/quantite.dart";
 
@@ -13,6 +14,7 @@ final class LigneDePanier {
     this.diviseurDePrix = 1,
     this.prixSouhaite,
     this.prixMinimum,
+    this.unite,
   });
 
   final String declinaisonId;
@@ -30,6 +32,17 @@ final class LigneDePanier {
   // repere affiche au vendeur
   final Montant? prixSouhaite;
   final Montant? prixMinimum;
+  final UniteDeBase? unite;
+
+  UniteDeBase get uniteDeBase {
+    if (unite != null) {
+      return unite!;
+    }
+    if (diviseurDePrix == 1) {
+      return UniteDeBase.piece;
+    }
+    return UniteDeBase.gramme;
+  }
 
   bool get prixASaisir => prixUnitaire.francs <= 0;
 
@@ -44,6 +57,7 @@ final class LigneDePanier {
       diviseurDePrix: diviseurDePrix,
       prixSouhaite: prixSouhaite,
       prixMinimum: prixMinimum,
+      unite: unite,
     );
   }
 }

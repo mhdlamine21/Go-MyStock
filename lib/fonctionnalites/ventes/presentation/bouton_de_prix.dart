@@ -1,24 +1,26 @@
 import "package:flutter/material.dart";
-import "package:flutter/services.dart";
 
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/ligne_de_panier.dart";
+import "package:go_mystock/fonctionnalites/ventes/presentation/fenetre_d_article.dart";
 import "package:go_mystock/noyau/types/montant.dart";
+import "package:go_mystock/noyau/types/quantite.dart";
 
 class BoutonDePrix extends StatelessWidget {
-  const BoutonDePrix({super.key, required this.ligne, required this.surPrix});
+  const BoutonDePrix({super.key, required this.ligne, required this.surPrix, this.surQuantite});
 
   final LigneDePanier ligne;
   final ValueChanged<Montant> surPrix;
+  final ValueChanged<Quantite>? surQuantite;
 
   @override
   Widget build(BuildContext context) {
-    var parKilo = "";
+    var parUnite = "";
     if (ligne.diviseurDePrix != 1) {
-      parKilo = " / kg";
+      parUnite = " / ${ligne.uniteDeBase.uniteDePrix.symbole}";
     }
-    var libelle = "Saisir le prix$parKilo";
+    var libelle = "Saisir le prix$parUnite";
     if (!ligne.prixASaisir) {
-      libelle = "Prix : ${ligne.prixUnitaire.formater()}$parKilo";
+      libelle = "Prix : ${ligne.prixUnitaire.formater()}$parUnite";
     }
     final souhaite = ligne.prixSouhaite;
     return Wrap(
@@ -26,65 +28,19 @@ class BoutonDePrix extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         OutlinedButton(onPressed: () => _saisir(context), child: Text(libelle)),
-        if (souhaite != null) Text("Souhaité : ${souhaite.formater()}$parKilo"),
+        if (souhaite != null) Text("Souhaité : ${souhaite.formater()}$parUnite"),
       ],
     );
   }
 
   Future<void> _saisir(BuildContext context) async {
-    final prix = await showDialog<Montant>(
+    final saisie = await showDialog<SaisieDArticle>(
       context: context,
-      builder: (_) => const _DialogueDePrix(),
+      builder: (_) => FenetreDArticle(ligne: ligne),
     );
-    if (prix != null) {
-      surPrix(prix);
+    if (saisie != null) {
+      surQuantite?.call(saisie.quantite);
+      surPrix(saisie.prix);
     }
-  }
-}
-
-class _DialogueDePrix extends StatefulWidget {
-  const _DialogueDePrix();
-
-  @override
-  State<_DialogueDePrix> createState() => _EtatDialogueDePrix();
-}
-
-class _EtatDialogueDePrix extends State<_DialogueDePrix> {
-  final TextEditingController _controleur = TextEditingController();
-
-  @override
-  void dispose() {
-    _controleur.dispose();
-    super.dispose();
-  }
-
-  void _valider() {
-    final francs = int.tryParse(_controleur.text);
-    if (francs == null || francs <= 0) {
-      return;
-    }
-    Navigator.of(context).pop(Montant(francs));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text("Prix de vente"),
-      content: TextField(
-        controller: _controleur,
-        autofocus: true,
-        keyboardType: TextInputType.number,
-        inputFormatters: [
-          FilteringTextInputFormatter.digitsOnly,
-          LengthLimitingTextInputFormatter(9),
-        ],
-        decoration: const InputDecoration(suffixText: "FCFA"),
-        onSubmitted: (_) => _valider(),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text("Annuler")),
-        TextButton(onPressed: _valider, child: const Text("Valider")),
-      ],
-    );
   }
 }

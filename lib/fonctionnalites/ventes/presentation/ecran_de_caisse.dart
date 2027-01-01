@@ -7,6 +7,7 @@ import "package:go_mystock/fonctionnalites/ventes/domaine/entites/ligne_de_panie
 import "package:go_mystock/fonctionnalites/ventes/presentation/composants_de_caisse.dart";
 import "package:go_mystock/fonctionnalites/ventes/presentation/controleur_de_caisse.dart";
 import "package:go_mystock/fonctionnalites/ventes/presentation/etat_de_caisse.dart";
+import "package:go_mystock/fonctionnalites/ventes/presentation/fenetre_d_article.dart";
 import "package:go_mystock/fonctionnalites/ventes/presentation/feuille_d_approbation_de_remise.dart";
 import "package:go_mystock/noyau/composants/bandeau_erreur.dart";
 import "package:go_mystock/noyau/composants/bouton_principal.dart";
@@ -50,6 +51,16 @@ class _EtatEcranDeCaisse extends ConsumerState<EcranDeCaisse> {
     }
     final etat = ref.watch(fournisseurControleurDeCaisse);
     final controleur = ref.read(fournisseurControleurDeCaisse.notifier);
+    // un article qui entre dans le panier ouvre sa fenetre, par la recherche ou le scan
+    ref.listen(fournisseurControleurDeCaisse, (avant, apres) {
+      final anciens = avant?.panier.lignes.map((ligne) => ligne.declinaisonId).toSet() ?? {};
+      for (final ligne in apres.panier.lignes) {
+        if (!anciens.contains(ligne.declinaisonId)) {
+          _ouvrirLArticle(controleur, ligne);
+          return;
+        }
+      }
+    });
     return LayoutBuilder(
       builder: (context, contraintes) {
         final classe = ClasseDeLargeur.depuisLargeur(contraintes.maxWidth);
@@ -196,12 +207,23 @@ class _EtatEcranDeCaisse extends ConsumerState<EcranDeCaisse> {
     );
   }
 
+  Future<void> _ouvrirLArticle(ControleurDeCaisse controleur, LigneDePanier ligne) async {
+    final saisie = await showDialog<SaisieDArticle>(
+      context: context,
+      builder: (_) => FenetreDArticle(ligne: ligne),
+    );
+    if (saisie != null) {
+      controleur.changerQuantite(ligne.declinaisonId, saisie.quantite);
+      controleur.changerPrix(ligne.declinaisonId, saisie.prix);
+    }
+  }
+
   // une ligne au poids avance de 100 g, une ligne en pieces d'une piece
   Quantite _pasPourLigne(LigneDePanier ligne) {
     if (ligne.diviseurDePrix == 1) {
       return const Quantite(1);
     }
-    return const Quantite(100);
+    return Quantite(ligne.diviseurDePrix ~/ 10);
   }
 
   Widget _confirmation(String total, bool aDesAnomalies) {

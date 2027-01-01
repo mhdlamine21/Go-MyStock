@@ -1,10 +1,10 @@
 import "package:flutter/material.dart";
 
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/article_de_caisse.dart";
+import "package:go_mystock/fonctionnalites/catalogue/presentation/formatage_de_stock.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/ligne_de_panier.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/mode_de_paiement.dart";
 import "package:go_mystock/fonctionnalites/ventes/presentation/bouton_de_prix.dart";
-import "package:go_mystock/fonctionnalites/ventes/presentation/formatage_de_caisse.dart";
 import "package:go_mystock/noyau/composants/icone_go_mystock.dart";
 import "package:go_mystock/noyau/composants/nom_icone.dart";
 import "package:go_mystock/noyau/theme/jetons_couleurs.dart";
@@ -101,7 +101,7 @@ class LigneDuPanierTuile extends StatelessWidget {
               ),
             ],
           ),
-          BoutonDePrix(ligne: ligne, surPrix: surPrix),
+          BoutonDePrix(ligne: ligne, surPrix: surPrix, surQuantite: surChangement),
           Row(
             children: [
               IconButton.outlined(
@@ -112,7 +112,7 @@ class LigneDuPanierTuile extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: ESPACE_12),
                 child: Text(
-                  FormatageDeCaisse.quantite(ligne),
+                  FormatageDeStock.quantite(ligne.quantite, ligne.uniteDeBase),
                   style: JetonsTypographie.titre3.copyWith(color: jetons.texte),
                 ),
               ),

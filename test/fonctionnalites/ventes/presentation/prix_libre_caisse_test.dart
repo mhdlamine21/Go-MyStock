@@ -140,7 +140,7 @@ void main() {
 
     await testeur.tap(find.text("Saisir le prix / kg"));
     await testeur.pumpAndSettle();
-    await testeur.enterText(find.byType(TextField), "800");
+    await testeur.enterText(find.byKey(const Key("champ_prix")), "800");
     await testeur.tap(find.text("Valider"));
     await testeur.pumpAndSettle();
 
