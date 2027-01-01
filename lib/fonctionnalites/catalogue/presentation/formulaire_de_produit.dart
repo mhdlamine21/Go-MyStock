@@ -5,6 +5,7 @@ import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/demande_de_
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/demande_de_produit.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/fiche_de_produit.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/unite_de_base.dart";
+import "package:go_mystock/fonctionnalites/catalogue/presentation/champ_categorie.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/controleur_de_stock.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/saisies_de_catalogue.dart";
 import "package:go_mystock/fonctionnalites/scan/presentation/bouton_de_scan.dart";
@@ -74,7 +75,7 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
   }
 
   String get _libelleDuPrix {
-    return "Prix de vente par ${_unite.uniteDePrix.symbole} (FCFA)";
+    return "Prix demandé au client, pour 1 ${_unite.uniteDePrix.symbole} (FCFA)";
   }
 
   Future<void> _enregistrer() async {
@@ -226,21 +227,18 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
                   ),
                 ),
                 const SizedBox(height: ESPACE_12),
-                TextField(
-                  controller: _categorie,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(labelText: "Catégorie (facultatif)"),
-                ),
+                ChampCategorie(controleur: _categorie),
                 const SizedBox(height: ESPACE_12),
-                SegmentedButton<UniteDeBase>(
-                  segments: const [
-                    ButtonSegment(value: UniteDeBase.piece, label: Text("Pièce")),
-                    ButtonSegment(value: UniteDeBase.gramme, label: Text("Poids")),
-                    ButtonSegment(value: UniteDeBase.millilitre, label: Text("Litre")),
-                    ButtonSegment(value: UniteDeBase.centimetre, label: Text("Mètre")),
+                DropdownButtonFormField<UniteDeBase>(
+                  initialValue: _unite,
+                  decoration: const InputDecoration(labelText: "Type de produit"),
+                  items: const [
+                    DropdownMenuItem(value: UniteDeBase.piece, child: Text("À la pièce")),
+                    DropdownMenuItem(value: UniteDeBase.gramme, child: Text("Au poids")),
+                    DropdownMenuItem(value: UniteDeBase.millilitre, child: Text("Liquide")),
+                    DropdownMenuItem(value: UniteDeBase.centimetre, child: Text("En longueur")),
                   ],
-                  selected: {_unite},
-                  onSelectionChanged: _surChangementDUnite,
+                  onChanged: _surType,
                 ),
                 if (_estEnModification) ...[
                   const SizedBox(height: ESPACE_4),
@@ -307,12 +305,16 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
     );
   }
 
-  // l'unite est fixee a la creation : changer de piece a gramme fausserait tout le stock
-  void Function(Set<UniteDeBase>)? get _surChangementDUnite {
+  // le type est fixe a la creation : le stock est deja compte avec
+  ValueChanged<UniteDeBase?>? get _surType {
     if (_estEnModification) {
       return null;
     }
-    return (choix) => setState(() => _unite = choix.first);
+    return (choix) {
+      if (choix != null) {
+        setState(() => _unite = choix);
+      }
+    };
   }
 
   String _aideDuSeuil() {
