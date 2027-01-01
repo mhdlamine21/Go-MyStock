@@ -1,5 +1,6 @@
 import "package:meta/meta.dart";
 
+import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/unite_de_base.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/mode_de_paiement.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/vente.dart";
 import "package:go_mystock/noyau/types/montant.dart";
@@ -12,12 +13,14 @@ final class LigneConsultee {
     required this.quantite,
     required this.diviseurDePrix,
     required this.totalLigne,
+    this.unite,
   });
 
   final String libelle;
   final Quantite quantite;
   final int diviseurDePrix;
   final Montant totalLigne;
+  final UniteDeBase? unite;
 }
 
 // lecture seule d'une vente deja enregistree : sert a l'historique et a l'annulation

@@ -1,5 +1,6 @@
 import "package:drift/drift.dart";
 
+import "package:go_mystock/fonctionnalites/catalogue/donnees/unites_par_declinaison.dart";
 import "package:go_mystock/fonctionnalites/rapports/domaine/depots/depot_de_rapports.dart";
 import "package:go_mystock/fonctionnalites/rapports/domaine/entites/declaration_de_perte.dart";
 import "package:go_mystock/fonctionnalites/rapports/domaine/entites/sortie_perdue.dart";
@@ -99,6 +100,7 @@ class DepotDeRapportsLocal implements DepotDeRapports {
     for (final ligne in mouvements) {
       groupes.putIfAbsent(ligne.operationId, () => []).add(ligne);
     }
+    final unites = await unitesParDeclinaison(_base);
     final declarations = <DeclarationDePerte>[];
     for (final lignes in groupes.values) {
       final premiere = lignes.first;
@@ -136,6 +138,7 @@ class DepotDeRapportsLocal implements DepotDeRapports {
           diviseurDePrix: diviseur,
           declarantNom: noms[premiere.utilisateurId] ?? "Utilisateur inconnu",
           declareLe: premiere.horodatage.toUtc(),
+          unite: unites[premiere.declinaisonId],
           valeurDAchat: valeurConnue,
           estValeurIncomplete: estIncomplete,
         ),

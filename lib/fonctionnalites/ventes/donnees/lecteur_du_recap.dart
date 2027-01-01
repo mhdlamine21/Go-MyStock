@@ -1,5 +1,7 @@
 import "package:drift/drift.dart";
 
+import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/unite_de_base.dart";
+import "package:go_mystock/fonctionnalites/catalogue/donnees/unites_par_declinaison.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/vente.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/services/calculateur_de_recap.dart";
 import "package:go_mystock/noyau/donnees/base_locale.dart";
@@ -9,10 +11,11 @@ import "package:go_mystock/noyau/types/montant.dart";
 enum FiltreDuRecap { toutes, negociees, aPerte }
 
 class ArticleVendu {
-  const ArticleVendu({required this.libelle, required this.ligne});
+  const ArticleVendu({required this.libelle, required this.ligne, this.unite});
 
   final String libelle;
   final LigneDuRecap ligne;
+  final UniteDeBase? unite;
 }
 
 class VenteSignalee {
@@ -73,10 +76,11 @@ class LecteurDuRecap {
           ..orderBy([(table) => OrderingTerm.desc(table.creeLe)]))
         .get();
 
+    final unites = await unitesParDeclinaison(_base);
     final toutes = <LigneDuRecap>[];
     final signalees = <VenteSignalee>[];
     for (final vente in ventes) {
-      final articles = await _articlesDe(vente.id);
+      final articles = await _articlesDe(vente.id, unites);
       final lignes = articles.map((article) => article.ligne).toList();
       toutes.addAll(lignes);
       final recap = CalculateurDeRecap.calculer(lignes);
@@ -105,7 +109,7 @@ class LecteurDuRecap {
     return utilisateur.nom;
   }
 
-  Future<List<ArticleVendu>> _articlesDe(String venteId) async {
+  Future<List<ArticleVendu>> _articlesDe(String venteId, Map<String, UniteDeBase> unites) async {
     final lignes = await (_base.select(_base.lignesDeVente)
           ..where((table) => table.venteId.equals(venteId)))
         .get();
@@ -120,6 +124,7 @@ class LecteurDuRecap {
       resultat.add(
         ArticleVendu(
           libelle: ligne.libelle,
+          unite: unites[ligne.declinaisonId],
           ligne: LigneDuRecap(
             venteId: venteId,
             quantite: ligne.quantite,

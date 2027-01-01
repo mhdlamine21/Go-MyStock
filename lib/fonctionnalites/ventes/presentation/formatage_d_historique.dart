@@ -1,3 +1,5 @@
+import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/unite_de_base.dart";
+import "package:go_mystock/fonctionnalites/catalogue/presentation/formatage_de_stock.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/vente_consultee.dart";
 import "package:go_mystock/noyau/types/quantite.dart";
 
@@ -10,30 +12,20 @@ abstract final class FormatageDHistorique {
     return "$heures:$minutes";
   }
 
-  // une piece s'affiche « 3 », un poids en grammes s'affiche « 1,5 kg » ou « 250 g »
-  static String quantite(Quantite quantite, int diviseurDePrix) {
-    final unites = quantite.unites;
+  static String quantite(Quantite quantite, int diviseurDePrix, [UniteDeBase? unite]) {
     if (diviseurDePrix == 1) {
-      return "$unites";
+      return "${quantite.unites}";
     }
-    if (unites < 1000) {
-      return "$unites g";
-    }
-    var texte = (unites / 1000).toStringAsFixed(3);
-    while (texte.endsWith("0")) {
-      texte = texte.substring(0, texte.length - 1);
-    }
-    if (texte.endsWith(".")) {
-      texte = texte.substring(0, texte.length - 1);
-    }
-    return "${texte.replaceAll(".", ",")} kg";
+    return FormatageDeStock.quantite(quantite, unite ?? UniteDeBase.gramme);
   }
 
   // « 3 × Lait 400 g, 1 × Sucre » : les deux premieres lignes puis le nombre restant
   static String resume(VenteConsultee vente) {
     final parties = <String>[];
     for (final ligne in vente.lignes.take(2)) {
-      parties.add("${quantite(ligne.quantite, ligne.diviseurDePrix)} × ${ligne.libelle}");
+      parties.add(
+        "${quantite(ligne.quantite, ligne.diviseurDePrix, ligne.unite)} × ${ligne.libelle}",
+      );
     }
     final reste = vente.lignes.length - parties.length;
     var texte = parties.join(", ");
