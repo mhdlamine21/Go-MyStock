@@ -1,7 +1,6 @@
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 
-import "package:go_mystock/fonctionnalites/catalogue/presentation/saisies_de_catalogue.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/ligne_de_panier.dart";
 import "package:go_mystock/noyau/types/montant.dart";
 import "package:go_mystock/noyau/types/quantite.dart";
@@ -48,12 +47,37 @@ class _EtatFenetreDArticle extends State<FenetreDArticle> {
   void initState() {
     super.initState();
     final ligne = widget.ligne;
-    _unite = ligne.uniteDeBase.uniteDePrix;
-    _quantite.text = SaisiesDeCatalogue.texteDeQuantite(ligne.quantite.unites, ligne.uniteDeBase);
+    final reference = ligne.uniteDeBase.uniteDePrix;
+    _unite = reference;
+    final permises = ligne.reglage?.unites ?? [];
+    if (permises.isNotEmpty && !permises.contains(reference)) {
+      _unite = permises.first;
+    }
+    final unites = ligne.quantite.unites;
+    if (_unite != reference && ligne.prixASaisir && unites == ligne.diviseurDePrix) {
+      _quantite.text = "1";
+    } else {
+      var texte = (unites / _unite.facteur).toStringAsFixed(6);
+      texte = texte.replaceAll(RegExp(r"0+$"), "").replaceAll(RegExp(r"\.$"), "");
+      _quantite.text = texte.replaceAll(".", ",");
+    }
     // le prix n'est jamais propose : seul un prix deja tape revient
     if (!ligne.prixASaisir) {
-      _prix.text = "${ligne.prixUnitaire.francs}";
+      _prix.text = "${reference.convertirPrix(ligne.prixUnitaire.francs, _prixPour) ?? ""}";
     }
+  }
+
+  UniteDeSaisie get _prixPour {
+    return widget.ligne.reglage?.unitePrix ?? widget.ligne.uniteDeBase.uniteDePrix;
+  }
+
+  // le prix tape, ramene a l'unite de reference
+  int? get _francs {
+    final saisi = int.tryParse(_prix.text);
+    if (saisi == null) {
+      return null;
+    }
+    return _prixPour.convertirPrix(saisi, widget.ligne.uniteDeBase.uniteDePrix);
   }
 
   @override
@@ -65,7 +89,7 @@ class _EtatFenetreDArticle extends State<FenetreDArticle> {
 
   String get _texteDuTotal {
     final unites = _unite.enBase(_quantite.text);
-    final francs = int.tryParse(_prix.text);
+    final francs = _francs;
     if (unites == null || francs == null) {
       return "—";
     }
@@ -74,7 +98,7 @@ class _EtatFenetreDArticle extends State<FenetreDArticle> {
 
   void _valider() {
     final unites = _unite.enBase(_quantite.text);
-    final francs = int.tryParse(_prix.text);
+    final francs = _francs;
     if (unites == null || francs == null || francs <= 0) {
       setState(() => _erreur = "Vérifiez la quantité et le prix");
       return;
@@ -87,9 +111,10 @@ class _EtatFenetreDArticle extends State<FenetreDArticle> {
   @override
   Widget build(BuildContext context) {
     final ligne = widget.ligne;
-    final unites = UniteDeSaisie.pour(ligne.uniteDeBase.uniteDePrix.famille);
+    final unites = ligne.reglage?.unites ??
+        UniteDeSaisie.pour(ligne.uniteDeBase.uniteDePrix.famille);
     final souhaite = ligne.prixSouhaite;
-    final parUnite = ligne.uniteDeBase.uniteDePrix.symbole;
+    final parUnite = _prixPour.symbole;
     return AlertDialog(
       title: Text(ligne.libelle),
       content: SingleChildScrollView(
@@ -129,7 +154,10 @@ class _EtatFenetreDArticle extends State<FenetreDArticle> {
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) => _valider(),
             ),
-            if (souhaite != null) Text("Souhaité : ${souhaite.formater()}"),
+            if (souhaite != null)
+              Text(
+                "Souhaité : ${ligne.uniteDeBase.uniteDePrix.convertirPrix(souhaite.francs, _prixPour) ?? "—"} FCFA",
+              ),
             const SizedBox(height: 12),
             if (_erreur != null) Text(_erreur!, style: const TextStyle(color: Colors.red)),
             Text(

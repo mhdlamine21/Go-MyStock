@@ -1,5 +1,6 @@
 import "package:meta/meta.dart";
 
+import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/reglage_de_vente.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/unite_de_base.dart";
 import "package:go_mystock/noyau/types/montant.dart";
 import "package:go_mystock/noyau/types/quantite.dart";
@@ -15,6 +16,7 @@ final class LigneDePanier {
     this.prixSouhaite,
     this.prixMinimum,
     this.unite,
+    this.reglage,
   });
 
   final String declinaisonId;
@@ -33,6 +35,7 @@ final class LigneDePanier {
   final Montant? prixSouhaite;
   final Montant? prixMinimum;
   final UniteDeBase? unite;
+  final ReglageDeVente? reglage;
 
   UniteDeBase get uniteDeBase {
     if (unite != null) {
@@ -58,6 +61,7 @@ final class LigneDePanier {
       prixSouhaite: prixSouhaite,
       prixMinimum: prixMinimum,
       unite: unite,
+      reglage: reglage,
     );
   }
 }

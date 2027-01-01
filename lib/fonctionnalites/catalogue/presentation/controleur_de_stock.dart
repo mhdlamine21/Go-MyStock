@@ -4,6 +4,8 @@ import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/demande_de_
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/demande_de_produit.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/fiche_de_produit.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/ligne_de_stock_produit.dart";
+import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/reglage_de_vente.dart";
+import "package:go_mystock/fonctionnalites/catalogue/donnees/depot_de_reglages_de_vente.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/etat_de_stock.dart";
 import "package:go_mystock/fonctionnalites/inventaire/domaine/entites/inventaire.dart";
 import "package:go_mystock/fonctionnalites/pertes/domaine/entites/demande_de_perte.dart";
@@ -51,11 +53,14 @@ class ControleurDeStock extends Notifier<EtatDeStock> {
   }
 
   // rend null quand tout va bien, sinon le message a afficher dans le formulaire
-  Future<String?> creerProduit(DemandeDeProduit demande) async {
+  Future<String?> creerProduit(DemandeDeProduit demande, {ReglageDeVente? reglage}) async {
     final resultat = await ref.read(fournisseurCreerProduit).executer(demande);
     final erreur = resultat.erreurOuNull;
     if (erreur != null) {
       return _messagePourCode(erreur.code);
+    }
+    if (reglage != null) {
+      await ref.read(fournisseurReglagesDeVente).enregistrer(resultat.valeurOuNull!, reglage);
     }
     state = state.copier(
       effacerMessages: true,
@@ -71,11 +76,14 @@ class ControleurDeStock extends Notifier<EtatDeStock> {
   }
 
   // le prix change pour les ventes a venir, les ventes passees gardent le leur
-  Future<String?> modifierProduit(DemandeDeModification demande) async {
+  Future<String?> modifierProduit(DemandeDeModification demande, {ReglageDeVente? reglage}) async {
     final resultat = await ref.read(fournisseurModifierProduit).executer(demande);
     final erreur = resultat.erreurOuNull;
     if (erreur != null) {
       return _messagePourCode(erreur.code);
+    }
+    if (reglage != null) {
+      await ref.read(fournisseurReglagesDeVente).enregistrer(demande.declinaisonId, reglage);
     }
     state = state.copier(
       effacerMessages: true,

@@ -1,5 +1,6 @@
 import "package:meta/meta.dart";
 
+import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/reglage_de_vente.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/unite_de_base.dart";
 import "package:go_mystock/noyau/types/montant.dart";
 import "package:go_mystock/noyau/types/quantite.dart";
@@ -14,6 +15,7 @@ final class ArticleDeCaisse {
     this.prixMinimum,
     required this.unite,
     this.codeBarres,
+    this.reglage,
   });
 
   final String declinaisonId;
@@ -24,6 +26,7 @@ final class ArticleDeCaisse {
   final Montant? prixMinimum;
   final UniteDeBase unite;
   final String? codeBarres;
+  final ReglageDeVente? reglage;
 
   // un ajout au panier vaut une piece, un kilo, un litre ou un metre
   Quantite get quantiteInitiale => Quantite(unite.diviseurDePrix);

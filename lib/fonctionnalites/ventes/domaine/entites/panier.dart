@@ -40,6 +40,7 @@ final class Panier {
         prixSouhaite: article.prixDeVente,
         prixMinimum: article.prixMinimum,
         unite: article.unite,
+        reglage: article.reglage,
       );
       return _avecLignes([...lignes, nouvelleLigne]);
     }

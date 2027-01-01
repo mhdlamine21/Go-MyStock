@@ -4,8 +4,11 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/demande_de_modification.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/demande_de_produit.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/fiche_de_produit.dart";
+import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/reglage_de_vente.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/unite_de_base.dart";
+import "package:go_mystock/fonctionnalites/catalogue/donnees/depot_de_reglages_de_vente.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/champ_categorie.dart";
+import "package:go_mystock/fonctionnalites/catalogue/presentation/choix_des_unites.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/controleur_de_stock.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/saisies_de_catalogue.dart";
 import "package:go_mystock/fonctionnalites/scan/presentation/bouton_de_scan.dart";
@@ -13,6 +16,8 @@ import "package:go_mystock/noyau/composants/bandeau_erreur.dart";
 import "package:go_mystock/noyau/composants/bouton_principal.dart";
 import "package:go_mystock/noyau/injection/fournisseurs.dart";
 import "package:go_mystock/noyau/theme/jetons_espacements.dart";
+import "package:go_mystock/noyau/types/montant.dart";
+import "package:go_mystock/noyau/types/unite_de_saisie.dart";
 
 // page de creation ou, avec une fiche, de modification : un produit simple
 // les variantes viendront dans un module suivant
@@ -33,6 +38,48 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
   final TextEditingController _codeBarres = TextEditingController();
   final TextEditingController _seuil = TextEditingController();
   UniteDeBase _unite = UniteDeBase.piece;
+  Set<UniteDeSaisie> _cochees = {};
+  UniteDeSaisie? _unitePrix;
+
+  UniteDeSaisie get _prixPour => _unitePrix ?? _unite.uniteDePrix;
+
+  Set<UniteDeSaisie> get _unitesDeVente {
+    if (_cochees.isEmpty) {
+      return {_unite.uniteDePrix};
+    }
+    return _cochees;
+  }
+
+  Future<void> _chargerLeReglage(String declinaisonId) async {
+    final reglage = await ref.read(fournisseurReglagesDeVente).lire(declinaisonId);
+    if (reglage == null || !mounted) {
+      return;
+    }
+    setState(() {
+      _cochees = reglage.unites.toSet();
+      _unitePrix = reglage.unitePrix;
+      for (final champ in [_prix, _prixMinimum]) {
+        final francs = int.tryParse(champ.text);
+        if (francs != null) {
+          final converti = _unite.uniteDePrix.convertirPrix(francs, reglage.unitePrix);
+          if (converti != null) {
+            champ.text = "$converti";
+          }
+        }
+      }
+    });
+  }
+
+  Montant? _versReference(Montant? saisi) {
+    if (saisi == null) {
+      return null;
+    }
+    final francs = _prixPour.convertirPrix(saisi.francs, _unite.uniteDePrix);
+    if (francs == null) {
+      return null;
+    }
+    return Montant(francs);
+  }
   String? _erreurDeNom;
   String? _erreurDePrix;
   String? _erreurDeSeuil;
@@ -61,6 +108,7 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
     if (seuil != null) {
       _seuil.text = SaisiesDeCatalogue.texteDeQuantite(seuil, fiche.unite);
     }
+    _chargerLeReglage(fiche.declinaisonId);
   }
 
   @override
@@ -75,7 +123,7 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
   }
 
   String get _libelleDuPrix {
-    return "Prix demandé au client, pour 1 ${_unite.uniteDePrix.symbole} (FCFA)";
+    return "Prix demandé au client, pour 1 ${_prixPour.symbole} (FCFA)";
   }
 
   Future<void> _enregistrer() async {
@@ -83,9 +131,10 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
     if (session == null || _estEnEnvoi) {
       return;
     }
-    final prix = SaisiesDeCatalogue.montant(_prix.text);
+    final prixSaisi = SaisiesDeCatalogue.montant(_prix.text);
+    final prix = _versReference(prixSaisi);
     final texteMinimum = _prixMinimum.text.trim();
-    final minimum = SaisiesDeCatalogue.montant(texteMinimum);
+    final minimum = _versReference(SaisiesDeCatalogue.montant(texteMinimum));
     final texteSeuil = _seuil.text.trim();
     final seuil = SaisiesDeCatalogue.quantite(texteSeuil, _unite);
     setState(() {
@@ -98,6 +147,9 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
       }
       if (prix == null || !prix.estPositif) {
         _erreurDePrix = "Saisissez un prix supérieur à 0";
+      }
+      if (prixSaisi != null && prix == null) {
+        _erreurDePrix = "Ce prix ne tombe pas juste. Arrondissez-le.";
       }
       if (texteMinimum.isNotEmpty && minimum == null) {
         _erreurDePrix = "Prix minimum invalide";
@@ -112,6 +164,7 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
     setState(() => _estEnEnvoi = true);
     final controleur = ref.read(fournisseurControleurDeStock.notifier);
     final fiche = widget.fiche;
+    final reglage = ReglageDeVente(unites: _unitesDeVente.toList(), unitePrix: _prixPour);
     String? message;
     if (fiche == null) {
       message = await controleur.creerProduit(
@@ -125,6 +178,7 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
           codeBarres: _codeBarres.text,
           seuilDAlerte: seuil?.unites,
         ),
+        reglage: reglage,
       );
     } else {
       message = await controleur.modifierProduit(
@@ -139,6 +193,7 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
           codeBarres: _codeBarres.text,
           seuilDAlerte: seuil?.unites,
         ),
+        reglage: reglage,
       );
     }
     if (!mounted) {
@@ -240,6 +295,13 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
                   ],
                   onChanged: _surType,
                 ),
+                ChoixDesUnites(
+                  famille: _unite.uniteDePrix.famille,
+                  cochees: _unitesDeVente,
+                  unitePrix: _prixPour,
+                  surUnites: (unites) => setState(() => _cochees = unites),
+                  surUnitePrix: (unite) => setState(() => _unitePrix = unite),
+                ),
                 if (_estEnModification) ...[
                   const SizedBox(height: ESPACE_4),
                   const Text("L'unité ne peut plus changer : le stock est déjà compté avec."),
@@ -312,7 +374,11 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
     }
     return (choix) {
       if (choix != null) {
-        setState(() => _unite = choix);
+        setState(() {
+          _unite = choix;
+          _cochees = {};
+          _unitePrix = null;
+        });
       }
     };
   }
