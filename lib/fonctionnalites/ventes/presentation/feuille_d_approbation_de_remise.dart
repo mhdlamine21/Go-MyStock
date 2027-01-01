@@ -115,7 +115,7 @@ class _EtatFeuilleDApprobation extends ConsumerState<FeuilleDApprobationDeRemise
             ),
             const SizedBox(height: ESPACE_4),
             Text(
-              "Le prix ou la remise demande l'accord d'un gérant.",
+              "Le prix ou le stock demande l'accord d'un gérant.",
               style: JetonsTypographie.corpsPetit.copyWith(color: jetons.texteDoux),
             ),
             const SizedBox(height: ESPACE_16),

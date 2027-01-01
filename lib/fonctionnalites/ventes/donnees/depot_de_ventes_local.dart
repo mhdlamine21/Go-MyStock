@@ -2,6 +2,8 @@ import "dart:convert";
 
 import "package:drift/drift.dart";
 
+import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/unite_de_base.dart";
+import "package:go_mystock/fonctionnalites/catalogue/donnees/unites_par_declinaison.dart";
 import "package:go_mystock/fonctionnalites/stock/donnees/ecriture_des_mouvements.dart";
 import "package:go_mystock/fonctionnalites/stock/donnees/mouvement_json.dart";
 import "package:go_mystock/fonctionnalites/stock/domaine/entites/mouvement_de_stock.dart";
@@ -121,9 +123,10 @@ class DepotDeVentesLocal implements DepotDeVentes {
     final lignes = await (_base.select(_base.lignesDeVente)
           ..where((table) => table.venteId.isIn(identifiants)))
         .get();
+    final unites = await unitesParDeclinaison(_base);
     final lignesParVente = <String, List<LigneConsultee>>{};
     for (final ligne in lignes) {
-      lignesParVente.putIfAbsent(ligne.venteId, () => []).add(_versLigneConsultee(ligne));
+      lignesParVente.putIfAbsent(ligne.venteId, () => []).add(_versLigneConsultee(ligne, unites));
     }
 
     return ventes
@@ -141,7 +144,11 @@ class DepotDeVentesLocal implements DepotDeVentes {
     final lignes = await (_base.select(_base.lignesDeVente)
           ..where((table) => table.venteId.equals(venteId)))
         .get();
-    return _versVenteConsultee(vente, lignes.map(_versLigneConsultee).toList());
+    final unites = await unitesParDeclinaison(_base);
+    return _versVenteConsultee(
+      vente,
+      lignes.map((ligne) => _versLigneConsultee(ligne, unites)).toList(),
+    );
   }
 
   @override
@@ -234,12 +241,13 @@ class DepotDeVentesLocal implements DepotDeVentes {
     });
   }
 
-  LigneConsultee _versLigneConsultee(LigneDeVenteLocale ligne) {
+  LigneConsultee _versLigneConsultee(LigneDeVenteLocale ligne, Map<String, UniteDeBase> unites) {
     return LigneConsultee(
       libelle: ligne.libelle,
       quantite: Quantite(ligne.quantite),
       diviseurDePrix: ligne.diviseurDePrix,
       totalLigne: Montant(ligne.totalLigne),
+      unite: unites[ligne.declinaisonId],
     );
   }
 

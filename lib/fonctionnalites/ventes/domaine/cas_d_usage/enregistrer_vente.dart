@@ -70,12 +70,6 @@ class EnregistrerVente {
       return const Echec<ResumeDeVente>(PrixSousLeMinimum());
     }
 
-    // la trace ne garde que l'approbation qui a reellement servi
-    String? approuveePar;
-    if ((exigeApprobation || exigeCodePourPrix) && !peutAccorderLibrement) {
-      approuveePar = demande.approbateurId;
-    }
-
     final maintenant = _horloge.maintenant();
     final aujourdhui = _horloge.aujourdhui();
     final motif = demande.motifDerogation?.trim();
@@ -161,6 +155,17 @@ class EnregistrerVente {
           allocations: aEnregistrer,
         ),
       );
+    }
+
+    if (anomalies.isNotEmpty && !peutAccorderLibrement && !demande.remiseApprouvee) {
+      return const Echec<ResumeDeVente>(VenteAuDelaDuStock());
+    }
+
+    // la trace ne garde que l'approbation qui a reellement servi
+    String? approuveePar;
+    final accordNecessaire = exigeApprobation || exigeCodePourPrix || anomalies.isNotEmpty;
+    if (accordNecessaire && !peutAccorderLibrement) {
+      approuveePar = demande.approbateurId;
     }
 
     String? motifDeLaVente;

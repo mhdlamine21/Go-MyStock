@@ -1,9 +1,12 @@
 import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
+import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/unite_de_base.dart";
+import "package:go_mystock/fonctionnalites/catalogue/presentation/formatage_de_stock.dart";
 import "package:go_mystock/fonctionnalites/tableau_de_bord/presentation/controleur_d_accueil.dart";
 import "package:go_mystock/fonctionnalites/ventes/donnees/lecteur_du_recap.dart";
 import "package:go_mystock/noyau/injection/fournisseurs.dart";
+import "package:go_mystock/noyau/types/quantite.dart";
 
 final fournisseurBilanDuJour = FutureProvider.autoDispose<BilanDuJour?>((ref) async {
   // relu quand l'accueil se recharge
@@ -138,8 +141,9 @@ class _EtatListeDesVentes extends State<_ListeDesVentes> {
     var quantite = "${ligne.quantite} pièce(s)";
     var parKilo = "";
     if (ligne.diviseurDePrix != 1) {
-      quantite = "${ligne.quantite} g";
-      parKilo = " / kg";
+      final unite = article.unite ?? UniteDeBase.gramme;
+      quantite = FormatageDeStock.quantite(Quantite(ligne.quantite), unite);
+      parKilo = " / ${unite.uniteDePrix.symbole}";
     }
     var texte = "$quantite à ${ligne.prixUnitaire.formater()}$parKilo";
     final souhaite = ligne.prixSouhaite;

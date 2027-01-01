@@ -1,5 +1,6 @@
 import "package:meta/meta.dart";
 
+import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/unite_de_base.dart";
 import "package:go_mystock/fonctionnalites/stock/domaine/entites/type_de_mouvement.dart";
 import "package:go_mystock/noyau/types/montant.dart";
 import "package:go_mystock/noyau/types/quantite.dart";
@@ -16,6 +17,7 @@ final class DeclarationDePerte {
     required this.diviseurDePrix,
     required this.declarantNom,
     required this.declareLe,
+    this.unite,
     this.valeurDAchat,
     this.estValeurIncomplete = false,
   });
@@ -30,6 +32,7 @@ final class DeclarationDePerte {
   final int diviseurDePrix;
   final String declarantNom;
   final DateTime declareLe;
+  final UniteDeBase? unite;
 
   // null quand le role ne voit pas les prix d'achat ou qu'aucun lot n'a de cout
   final Montant? valeurDAchat;
@@ -47,6 +50,7 @@ final class DeclarationDePerte {
       diviseurDePrix: diviseurDePrix,
       declarantNom: declarantNom,
       declareLe: declareLe,
+      unite: unite,
     );
   }
 }

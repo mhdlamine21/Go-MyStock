@@ -2,7 +2,6 @@ import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/ligne_de_stock_produit.dart";
-import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/unite_de_base.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/controleur_de_stock.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/saisies_de_catalogue.dart";
 import "package:go_mystock/fonctionnalites/stock/domaine/entites/type_de_mouvement.dart";
@@ -132,10 +131,7 @@ class _EtatFeuilleDePerte extends ConsumerState<FeuilleDePerte> {
     final jetons = context.jetons;
     final produit = widget.produit;
     final message = _erreurGenerale;
-    var unite = "pièces";
-    if (produit.unite == UniteDeBase.gramme) {
-      unite = "kilos";
-    }
+    final unite = produit.unite.uniteDePrix.symbole;
     return SafeArea(
       child: SingleChildScrollView(
         padding: EdgeInsets.only(

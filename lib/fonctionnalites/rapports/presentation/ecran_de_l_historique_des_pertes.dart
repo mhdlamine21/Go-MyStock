@@ -107,7 +107,11 @@ class _TuileDeDeclaration extends StatelessWidget {
   final DeclarationDePerte declaration;
 
   String get _quantite {
-    return FormatageDHistorique.quantite(declaration.quantite, declaration.diviseurDePrix);
+    return FormatageDHistorique.quantite(
+      declaration.quantite,
+      declaration.diviseurDePrix,
+      declaration.unite,
+    );
   }
 
   String get _jourEtHeure {

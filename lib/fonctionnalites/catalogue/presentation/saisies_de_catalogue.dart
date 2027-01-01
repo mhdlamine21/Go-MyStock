@@ -14,29 +14,25 @@ abstract final class SaisiesDeCatalogue {
     return Montant(int.parse(chiffres));
   }
 
-  // un produit a la piece se saisit en pieces, un produit au poids en kilos (1,5 ou 1.5)
+  // saisie en pieces, kilos, litres ou metres
   static Quantite? quantite(String texte, UniteDeBase unite) {
-    final nettoye = texte.trim().replaceAll(",", ".");
-    switch (unite) {
-      case UniteDeBase.piece:
-        if (!RegExp(r"^\d{1,7}$").hasMatch(nettoye)) {
-          return null;
-        }
-        return Quantite(int.parse(nettoye));
-      case UniteDeBase.gramme:
-        if (!RegExp(r"^\d{1,5}(\.\d{1,3})?$").hasMatch(nettoye)) {
-          return null;
-        }
-        return Quantite((double.parse(nettoye) * 1000).round());
+    final nettoye = texte.trim();
+    if (RegExp(r"^0+$").hasMatch(nettoye)) {
+      return const Quantite(0);
     }
+    final unites = unite.uniteDePrix.enBase(nettoye);
+    if (unites == null) {
+      return null;
+    }
+    return Quantite(unites);
   }
 
-  // l'inverse de quantite : ce qu'on remet dans le champ pour modifier une valeur existante
+  // l'inverse de quantite : ce qu'on remet dans le champ
   static String texteDeQuantite(int unites, UniteDeBase unite) {
     if (unite == UniteDeBase.piece) {
       return "$unites";
     }
-    var texte = (unites / 1000).toStringAsFixed(3);
+    var texte = (unites / unite.diviseurDePrix).toStringAsFixed(3);
     while (texte.endsWith("0")) {
       texte = texte.substring(0, texte.length - 1);
     }
