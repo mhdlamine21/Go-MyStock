@@ -3,6 +3,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/ligne_de_stock_produit.dart";
 import "package:go_mystock/fonctionnalites/catalogue/donnees/depot_de_reglages_de_vente.dart";
+import "package:go_mystock/fonctionnalites/catalogue/presentation/champ_date_expiration.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/controleur_de_stock.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/saisies_de_catalogue.dart";
 import "package:go_mystock/fonctionnalites/reception/domaine/services/resume_de_cout.dart";
@@ -14,6 +15,7 @@ import "package:go_mystock/noyau/securite/role.dart";
 import "package:go_mystock/noyau/theme/jetons_couleurs.dart";
 import "package:go_mystock/noyau/theme/jetons_espacements.dart";
 import "package:go_mystock/noyau/theme/jetons_typographie.dart";
+import "package:go_mystock/noyau/types/date_calendaire.dart";
 import "package:go_mystock/noyau/types/montant.dart";
 import "package:go_mystock/noyau/types/quantite.dart";
 import "package:go_mystock/noyau/types/unite_de_saisie.dart";
@@ -31,9 +33,8 @@ class FeuilleDeReception extends ConsumerStatefulWidget {
 class _EtatFeuilleDeReception extends ConsumerState<FeuilleDeReception> {
   final TextEditingController _quantite = TextEditingController();
   final TextEditingController _cout = TextEditingController();
-  final TextEditingController _peremption = TextEditingController();
-  final TextEditingController _lot = TextEditingController();
   late UniteDeSaisie _unite;
+  DateCalendaire? _dateExpiration;
   bool _parUnite = false;
   bool _expirationObligatoire = false;
   String? _erreurDeQuantite;
@@ -62,15 +63,13 @@ class _EtatFeuilleDeReception extends ConsumerState<FeuilleDeReception> {
     if (_expirationObligatoire) {
       return "Date d'expiration (obligatoire)";
     }
-    return "Date de péremption (facultatif)";
+    return "Date d'expiration (facultatif)";
   }
 
   @override
   void dispose() {
     _quantite.dispose();
     _cout.dispose();
-    _peremption.dispose();
-    _lot.dispose();
     super.dispose();
   }
 
@@ -104,8 +103,7 @@ class _EtatFeuilleDeReception extends ConsumerState<FeuilleDeReception> {
     final produit = widget.produit;
     final unites = _quantiteEnBase();
     final coutUnitaire = _coutUnitaireCalcule();
-    final texteDate = _peremption.text.trim();
-    final date = SaisiesDeCatalogue.dateFrancaise(texteDate);
+    final date = _dateExpiration;
     setState(() {
       _erreurDeQuantite = null;
       _erreurDeCout = null;
@@ -121,10 +119,8 @@ class _EtatFeuilleDeReception extends ConsumerState<FeuilleDeReception> {
           _erreurDeCout = "Saisissez le total payé (0 si offert)";
         }
       }
-      if (_expirationObligatoire && texteDate.isEmpty) {
+      if (_expirationObligatoire && date == null) {
         _erreurDeDate = "Date d'expiration obligatoire pour ce produit";
-      } else if (texteDate.isNotEmpty && date == null) {
-        _erreurDeDate = "Format attendu : JJ/MM/AAAA";
       }
     });
     if (_erreurDeQuantite != null || _erreurDeCout != null || _erreurDeDate != null) {
@@ -139,7 +135,6 @@ class _EtatFeuilleDeReception extends ConsumerState<FeuilleDeReception> {
       quantite: Quantite(unites),
       coutUnitaire: Montant(coutUnitaire),
       datePeremption: date,
-      numeroDeLot: _lot.text,
     );
     if (!mounted) {
       return;
@@ -248,19 +243,20 @@ class _EtatFeuilleDeReception extends ConsumerState<FeuilleDeReception> {
               const SizedBox(height: ESPACE_8),
             ],
             const SizedBox(height: ESPACE_4),
-            TextField(
-              controller: _peremption,
-              keyboardType: TextInputType.datetime,
-              decoration: InputDecoration(
-                labelText: _libelleExpiration(),
-                hintText: "JJ/MM/AAAA",
-                errorText: _erreurDeDate,
-              ),
+            ChampDateExpiration(
+              libelle: _libelleExpiration(),
+              valeur: _dateExpiration,
+              obligatoire: _expirationObligatoire,
+              erreur: _erreurDeDate,
+              surChangement: (date) => setState(() {
+                _dateExpiration = date;
+                _erreurDeDate = null;
+              }),
             ),
             const SizedBox(height: ESPACE_12),
-            TextField(
-              controller: _lot,
-              decoration: const InputDecoration(labelText: "Numéro de lot (facultatif)"),
+            Text(
+              "Numéro de lot créé automatiquement (format L-AAAAMMJJ-01).",
+              style: JetonsTypographie.corpsPetit.copyWith(color: jetons.texteDoux),
             ),
             const SizedBox(height: ESPACE_16),
             if (message != null) ...[
@@ -268,7 +264,7 @@ class _EtatFeuilleDeReception extends ConsumerState<FeuilleDeReception> {
               const SizedBox(height: ESPACE_12),
             ],
             BoutonPrincipal(
-              libelle: "Enregistrer la réception",
+              libelle: "Enregistrer",
               estEnChargement: _estEnEnvoi,
               auClic: _enregistrer,
             ),

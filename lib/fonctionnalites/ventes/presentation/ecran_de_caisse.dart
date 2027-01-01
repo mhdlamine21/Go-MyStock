@@ -2,6 +2,7 @@ import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/article_de_caisse.dart";
+import "package:go_mystock/fonctionnalites/catalogue/presentation/formatage_de_stock.dart";
 import "package:go_mystock/fonctionnalites/facturation/domaine/entites/facture.dart";
 import "package:go_mystock/fonctionnalites/facturation/presentation/ecran_de_facture.dart";
 import "package:go_mystock/fonctionnalites/scan/presentation/bouton_de_scan.dart";
@@ -207,7 +208,7 @@ class _EtatEcranDeCaisse extends ConsumerState<EcranDeCaisse> {
     return LigneDuPanierTuile(
       ligne: ligne,
       pas: pas,
-      surChangement: (quantite) => controleur.changerQuantite(ligne.declinaisonId, quantite),
+      surChangement: (quantite) => _changerQuantite(controleur, ligne, quantite),
       surSuppression: () => controleur.retirer(ligne.declinaisonId),
       surPrix: (prix) => controleur.changerPrix(ligne.declinaisonId, prix),
       surTotal: (quantite, total) => controleur.changerTotal(ligne.declinaisonId, quantite, total),
@@ -215,19 +216,95 @@ class _EtatEcranDeCaisse extends ConsumerState<EcranDeCaisse> {
     );
   }
 
+  Future<bool> _autoriserQuantite(
+    ControleurDeCaisse controleur,
+    LigneDePanier ligne,
+    Quantite demandee,
+  ) async {
+    if (demandee.unites <= ligne.quantite.unites) {
+      return true;
+    }
+    final disponible = await controleur.stockDisponible(ligne.declinaisonId);
+    if (demandee.unites <= disponible) {
+      return true;
+    }
+    if (!mounted) {
+      return false;
+    }
+    final reste = FormatageDeStock.quantite(Quantite(disponible), ligne.uniteDeBase);
+    final session = ref.read(fournisseurSession);
+    final peutDepasser = session != null &&
+        PolitiqueDePermissions.autorise(session.role, Permission.accorderRemiseLibre);
+    if (!peutDepasser) {
+      if (disponible > 0 && ligne.quantite.unites < disponible) {
+        controleur.changerQuantite(ligne.declinaisonId, Quantite(disponible));
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Il reste $reste.")),
+      );
+      return false;
+    }
+    final confirme = await showDialog<bool>(
+      context: context,
+      builder: (dialogue) => AlertDialog(
+        title: const Text("Stock insuffisant"),
+        content: Text("Il reste $reste pour « ${ligne.libelle} ». Ajouter quand même ?"),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogue).pop(false),
+            child: const Text("Annuler"),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogue).pop(true),
+            child: const Text("Ajouter quand même"),
+          ),
+        ],
+      ),
+    );
+    return confirme ?? false;
+  }
+
+  Future<void> _changerQuantite(
+    ControleurDeCaisse controleur,
+    LigneDePanier ligne,
+    Quantite quantite,
+  ) async {
+    final autorise = await _autoriserQuantite(controleur, ligne, quantite);
+    if (!autorise) {
+      return;
+    }
+    controleur.changerQuantite(ligne.declinaisonId, quantite);
+  }
+
   Future<void> _ouvrirLArticle(ControleurDeCaisse controleur, LigneDePanier ligne) async {
+    final session = ref.read(fournisseurSession);
+    final peutDepasser = session != null &&
+        PolitiqueDePermissions.autorise(session.role, Permission.accorderRemiseLibre);
+    final disponible = await controleur.stockDisponible(ligne.declinaisonId);
+    if (!mounted) {
+      return;
+    }
     final saisie = await showDialog<SaisieDArticle>(
       context: context,
-      builder: (_) => FenetreDArticle(ligne: ligne),
+      builder: (_) => FenetreDArticle(
+        ligne: ligne,
+        stockDisponible: disponible,
+        peutDepasserStock: peutDepasser,
+      ),
     );
-    if (saisie != null) {
-      final total = saisie.total;
-      if (total != null) {
-        controleur.changerTotal(ligne.declinaisonId, saisie.quantite, total);
-      } else {
-        controleur.changerQuantite(ligne.declinaisonId, saisie.quantite);
-        controleur.changerPrix(ligne.declinaisonId, saisie.prix);
-      }
+    if (saisie == null) {
+      return;
+    }
+    final autorise = await _autoriserQuantite(controleur, ligne, saisie.quantite);
+    if (!autorise) {
+      return;
+    }
+    final total = saisie.total;
+    if (total != null) {
+      controleur.changerTotal(ligne.declinaisonId, saisie.quantite, total);
+    } else {
+      controleur.changerQuantite(ligne.declinaisonId, saisie.quantite);
+      controleur.changerPrix(ligne.declinaisonId, saisie.prix);
     }
   }
 

@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 
+import "package:go_mystock/fonctionnalites/catalogue/presentation/formatage_de_stock.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/ligne_de_panier.dart";
 import "package:go_mystock/noyau/types/montant.dart";
 import "package:go_mystock/noyau/types/quantite.dart";
@@ -17,9 +18,16 @@ class SaisieDArticle {
 }
 
 class FenetreDArticle extends StatefulWidget {
-  const FenetreDArticle({super.key, required this.ligne});
+  const FenetreDArticle({
+    super.key,
+    required this.ligne,
+    this.stockDisponible,
+    this.peutDepasserStock = true,
+  });
 
   final LigneDePanier ligne;
+  final int? stockDisponible;
+  final bool peutDepasserStock;
 
   @override
   State<FenetreDArticle> createState() => _EtatFenetreDArticle();
@@ -129,6 +137,14 @@ class _EtatFenetreDArticle extends State<FenetreDArticle> {
       setState(() => _erreur = "Vérifiez la quantité et le prix");
       return;
     }
+    final disponible = widget.stockDisponible;
+    if (disponible != null &&
+        !widget.peutDepasserStock &&
+        saisie.quantite.unites > disponible) {
+      final reste = FormatageDeStock.quantite(Quantite(disponible), widget.ligne.uniteDeBase);
+      setState(() => _erreur = "Il reste $reste");
+      return;
+    }
     Navigator.of(context).pop(saisie);
   }
 
@@ -194,6 +210,13 @@ class _EtatFenetreDArticle extends State<FenetreDArticle> {
               Text(
                 "Souhaité : ${souhaite.fois(quantite, diviseur: ligne.diviseurDePrix).formater()}",
               ),
+            if (widget.stockDisponible != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                "Stock disponible : ${FormatageDeStock.quantite(Quantite(widget.stockDisponible!), ligne.uniteDeBase)}",
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
             const SizedBox(height: 12),
             Text(_resume, style: Theme.of(context).textTheme.titleMedium),
             if (_erreur != null) Text(_erreur!, style: const TextStyle(color: Colors.red)),

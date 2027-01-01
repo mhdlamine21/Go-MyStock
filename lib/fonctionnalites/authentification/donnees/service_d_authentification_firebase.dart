@@ -114,6 +114,7 @@ class _StockageAuthentificationFirebase implements StockageAuthentificationCloud
     if (utilisateur == null) {
       throw StateError("aucun utilisateur connecte");
     }
+    await _auth.setLanguageCode("fr");
     await utilisateur.sendEmailVerification();
   }
 

@@ -54,10 +54,48 @@ class _EtatEcranDeStock extends ConsumerState<EcranDeStock> {
     Future.microtask(() => ref.read(fournisseurControleurDeStock.notifier).charger());
   }
 
-  void _ouvrirLeFormulaire() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const FormulaireDeProduit()),
+  Future<void> _ouvrirLeFormulaire() async {
+    final nouvelleDeclinaisonId = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(builder: (_) => const FormulaireDeProduit()),
     );
+    if (nouvelleDeclinaisonId == null || !mounted) {
+      return;
+    }
+    final session = ref.read(fournisseurSession);
+    if (session == null ||
+        !PolitiqueDePermissions.autorise(session.role, Permission.receptionner)) {
+      return;
+    }
+    LigneDeStockProduit? produit;
+    for (final ligne in ref.read(fournisseurControleurDeStock).lignes) {
+      if (ligne.declinaisonId == nouvelleDeclinaisonId) {
+        produit = ligne;
+        break;
+      }
+    }
+    if (produit == null || !mounted) {
+      return;
+    }
+    final veutReceptionner = await showDialog<bool>(
+      context: context,
+      builder: (dialogue) => AlertDialog(
+        title: const Text("Réceptionner une quantité maintenant ?"),
+        content: Text("Voulez-vous ajouter du stock pour « ${produit!.libelle} » ?"),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogue).pop(false),
+            child: const Text("Non"),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogue).pop(true),
+            child: const Text("Oui"),
+          ),
+        ],
+      ),
+    );
+    if (veutReceptionner == true && mounted) {
+      _ouvrirUneFeuille(FeuilleDeReception(produit: produit));
+    }
   }
 
   void _ouvrirLesArchives() {

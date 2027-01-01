@@ -229,7 +229,8 @@ class VueVerificationEmail extends ConsumerWidget {
         const SizedBox(height: 8),
         Text(
           "Nous avons envoyé un lien de confirmation à $email. "
-          "Il s'agit d'un lien à ouvrir (pas un code). Revenez ensuite ici.",
+          "Ouvrez ce lien (ce n'est pas un code), puis revenez ici. "
+          "Si vous ne voyez rien, regardez dans vos courriers indésirables (spam).",
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 16),

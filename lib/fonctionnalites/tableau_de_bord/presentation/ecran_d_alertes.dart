@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
+import "package:go_mystock/fonctionnalites/catalogue/presentation/formatage_de_stock.dart";
 import "package:go_mystock/fonctionnalites/tableau_de_bord/domaine/entites/tableau_de_bord.dart";
 import "package:go_mystock/fonctionnalites/tableau_de_bord/presentation/controleur_d_accueil.dart";
 import "package:go_mystock/fonctionnalites/tableau_de_bord/presentation/libelles_de_taches.dart";
@@ -132,20 +133,48 @@ class _SectionDAlerte extends StatelessWidget {
             ),
           ),
           const SizedBox(height: ESPACE_8),
-          for (final declinaisonId in tache.declinaisonIds)
-            InkWell(
-              onTap: surClic,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: CIBLE_MINIMUM),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    tableau.libelleDe(declinaisonId),
-                    style: JetonsTypographie.corps.copyWith(color: jetons.texte),
+          if (tache.lots.isNotEmpty)
+            for (final alerte in tache.lots)
+              InkWell(
+                onTap: surClic,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: CIBLE_MINIMUM),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: ESPACE_4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          alerte.produit,
+                          style: JetonsTypographie.corps.copyWith(color: jetons.texte),
+                        ),
+                        Text(
+                          "Lot ${alerte.numeroDeLot} · "
+                          "Reste ${FormatageDeStock.quantite(alerte.reste, alerte.unite)} · "
+                          "Expire le ${alerte.datePeremption.formaterFrancais()}",
+                          style: JetonsTypographie.corpsPetit.copyWith(color: jetons.texteDoux),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              )
+          else
+            for (final declinaisonId in tache.declinaisonIds)
+              InkWell(
+                onTap: surClic,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: CIBLE_MINIMUM),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      tableau.libelleDe(declinaisonId),
+                      style: JetonsTypographie.corps.copyWith(color: jetons.texte),
+                    ),
                   ),
                 ),
               ),
-            ),
           if (perte != null) ...[
             const SizedBox(height: ESPACE_8),
             Text(

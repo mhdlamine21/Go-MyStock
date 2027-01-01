@@ -79,6 +79,19 @@ class ControleurDeCaisse extends Notifier<EtatDeCaisse> {
     state = state.copier(panier: state.panier.avecQuantite(declinaisonId, quantite));
   }
 
+  // stock vendable (lots positifs non expires)
+  Future<int> stockDisponible(String declinaisonId) async {
+    final lots = await ref.read(fournisseurDepotDeStock).lotsDisponibles(declinaisonId);
+    final aujourdhui = ref.read(fournisseurHorloge).aujourdhui();
+    var disponible = 0;
+    for (final lot in lots) {
+      if (!lot.lot.estExpire(aujourdhui) && lot.stock.estPositive) {
+        disponible += lot.stock.unites;
+      }
+    }
+    return disponible;
+  }
+
   void retirer(String declinaisonId) {
     state = state.copier(panier: state.panier.sans(declinaisonId));
   }

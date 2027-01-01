@@ -53,12 +53,18 @@ class LecteurDeJournal {
       if (categorie.isNotEmpty) {
         detail = "Catégorie : $categorie";
       }
+      final auteur = produit.creePar;
+      var personne = "Non renseigné";
+      if (auteur != null) {
+        personne = nomsUtilisateurs[auteur] ?? "Inconnu";
+      }
       entrees.add(
         EntreeDeJournal(
           id: "produit-${produit.id}",
           type: TypeDEntreeJournal.produitAjoute,
           horodatage: produit.creeLe,
-          personne: "Non renseigné",
+          utilisateurId: auteur,
+          personne: personne,
           libelle: produit.nom,
           detail: detail,
         ),
@@ -74,12 +80,18 @@ class LecteurDeJournal {
       }
       final ancien = Montant(ligne.ancienPrix).formater();
       final nouveau = Montant(ligne.nouveauPrix).formater();
+      final auteur = ligne.modifiePar;
+      var personne = "Non renseigné";
+      if (auteur != null) {
+        personne = nomsUtilisateurs[auteur] ?? "Inconnu";
+      }
       entrees.add(
         EntreeDeJournal(
           id: "prix-${ligne.id}",
           type: TypeDEntreeJournal.prixChange,
           horodatage: ligne.modifieLe,
-          personne: "Non renseigné",
+          utilisateurId: auteur,
+          personne: personne,
           libelle: produit.nom,
           detail: "$ancien → $nouveau",
         ),

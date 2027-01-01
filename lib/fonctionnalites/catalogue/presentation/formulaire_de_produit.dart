@@ -182,8 +182,9 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
       aDateExpiration: _aDateExpiration,
     );
     String? message;
+    String? nouvelleDeclinaisonId;
     if (fiche == null) {
-      message = await controleur.creerProduit(
+      final res = await controleur.creerProduitAvecId(
         DemandeDeProduit(
           boutiqueId: session.boutiqueId,
           role: session.role,
@@ -193,9 +194,12 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
           categorie: _categorie.text,
           codeBarres: _codeBarres.text,
           seuilDAlerte: seuilEnBase,
+          auteurId: session.utilisateurId,
         ),
         reglage: reglage,
       );
+      message = res.erreur;
+      nouvelleDeclinaisonId = res.declinaisonId;
     } else {
       message = await controleur.modifierProduit(
         DemandeDeModification(
@@ -208,6 +212,7 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
           categorie: _categorie.text,
           codeBarres: _codeBarres.text,
           seuilDAlerte: seuilEnBase,
+          auteurId: session.utilisateurId,
         ),
         reglage: reglage,
       );
@@ -216,7 +221,7 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
       return;
     }
     if (message == null) {
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(nouvelleDeclinaisonId);
       return;
     }
     setState(() {

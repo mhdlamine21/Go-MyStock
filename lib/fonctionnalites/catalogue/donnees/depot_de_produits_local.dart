@@ -129,6 +129,7 @@ class DepotDeProduitsLocal implements DepotDeProduits {
     Montant? prixMinimum,
     String? codeBarres,
     int? seuilDAlerte,
+    String? auteurId,
   }) async {
     await _base.transaction(() async {
       final declinaison = await (_base.select(_base.declinaisons)
@@ -149,6 +150,7 @@ class DepotDeProduitsLocal implements DepotDeProduits {
                 declinaisonId: declinaisonId,
                 ancienPrix: declinaison.prixDeVente,
                 nouveauPrix: prixDeVente.francs,
+                modifiePar: Value(auteurId),
                 modifieLe: modifieLe.toUtc(),
               ),
             );
@@ -253,6 +255,7 @@ class DepotDeProduitsLocal implements DepotDeProduits {
     String? categorie,
     String? codeBarres,
     int? seuilDAlerte,
+    String? auteurId,
   }) async {
     await _base.transaction(() async {
       await _base.into(_base.produits).insert(
@@ -261,6 +264,7 @@ class DepotDeProduitsLocal implements DepotDeProduits {
               boutiqueId: boutiqueId,
               nom: nom,
               uniteDeBase: unite,
+              creePar: Value(auteurId),
               creeLe: creeLe,
               modifieLe: creeLe,
               categorie: Value(categorie),

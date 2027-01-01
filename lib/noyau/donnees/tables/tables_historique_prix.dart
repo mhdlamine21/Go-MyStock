@@ -9,6 +9,7 @@ class HistoriquePrix extends Table {
   TextColumn get declinaisonId => text().references(Declinaisons, #id)();
   IntColumn get ancienPrix => integer()();
   IntColumn get nouveauPrix => integer()();
+  TextColumn get modifiePar => text().nullable()();
   DateTimeColumn get modifieLe => dateTime()();
 
   @override

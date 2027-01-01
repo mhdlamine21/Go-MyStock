@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
+import "package:go_mystock/fonctionnalites/authentification/domaine/depots/service_d_authentification_cloud.dart";
 import "package:go_mystock/fonctionnalites/configuration/domaine/entites/parametres_de_boutique.dart";
 import "package:go_mystock/fonctionnalites/configuration/presentation/controleur_des_parametres.dart";
 import "package:go_mystock/fonctionnalites/configuration/presentation/etat_des_parametres.dart";
@@ -30,11 +31,192 @@ class _EtatEcranDesParametres extends ConsumerState<EcranDesParametres> {
   bool _aRempliLeFormulaire = false;
   String? _erreurDeFormulaire;
   bool _estEnEnvoi = false;
+  CompteCloud? _compteEnLigne;
+  bool _verificationCompte = false;
 
   @override
   void initState() {
     super.initState();
-    Future.microtask(() => ref.read(fournisseurControleurDesParametres.notifier).charger());
+    Future.microtask(() {
+      ref.read(fournisseurControleurDesParametres.notifier).charger();
+      _chargerCompteEnLigne();
+    });
+  }
+
+  Future<void> _chargerCompteEnLigne() async {
+    if (!ref.read(fournisseurSynchroActivee)) {
+      return;
+    }
+    setState(() => _verificationCompte = true);
+    final compte = await ref.read(fournisseurServiceAuthentificationCloud).compteActuel();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _compteEnLigne = compte;
+      _verificationCompte = false;
+    });
+  }
+
+  Future<void> _deconnecterCompteEnLigne() async {
+    final confirme = await showDialog<bool>(
+      context: context,
+      builder: (dialogue) => AlertDialog(
+        title: const Text("Se déconnecter du compte en ligne ?"),
+        content: const Text(
+          "La sauvegarde en ligne sera arrêtée. La boutique reste sur ce téléphone.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogue).pop(false),
+            child: const Text("Annuler"),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogue).pop(true),
+            child: const Text("Se déconnecter"),
+          ),
+        ],
+      ),
+    );
+    if (confirme != true || !mounted) {
+      return;
+    }
+    await ref.read(fournisseurServiceAuthentificationCloud).deconnecter();
+    if (!mounted) {
+      return;
+    }
+    setState(() => _compteEnLigne = null);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text("Compte en ligne déconnecté. La boutique reste sur ce téléphone."),
+      ),
+    );
+  }
+
+  Future<void> _reconnecterCompteEnLigne() async {
+    final emailControleur = TextEditingController();
+    final mdpControleur = TextEditingController();
+    String? erreurLocale;
+    var masquer = true;
+    var enCours = false;
+    final reconnecte = await showDialog<bool>(
+      context: context,
+      builder: (dialogue) => StatefulBuilder(
+        builder: (contexte, maj) {
+          var iconeOeil = Icons.visibility_off;
+          if (masquer) {
+            iconeOeil = Icons.visibility;
+          }
+          VoidCallback? actionGoogle;
+          VoidCallback? actionEmail;
+          if (!enCours) {
+            actionGoogle = () async {
+              maj(() {
+                enCours = true;
+                erreurLocale = null;
+              });
+              final res = await ref
+                  .read(fournisseurServiceAuthentificationCloud)
+                  .connecterParGoogle();
+              final issue = res.valeurOuNull;
+              if (issue is ConnexionGoogleReussie) {
+                if (contexte.mounted) {
+                  Navigator.of(dialogue).pop(true);
+                }
+              } else if (issue is ConnexionGoogleAnnulee) {
+                maj(() => enCours = false);
+              } else {
+                maj(() {
+                  enCours = false;
+                  erreurLocale = "Connexion Google impossible. Utilisez votre e-mail.";
+                });
+              }
+            };
+            actionEmail = () async {
+              maj(() {
+                enCours = true;
+                erreurLocale = null;
+              });
+              final res = await ref
+                  .read(fournisseurServiceAuthentificationCloud)
+                  .connecterParEmail(
+                    email: emailControleur.text,
+                    motDePasse: mdpControleur.text,
+                  );
+              if (res.valeurOuNull != null) {
+                if (contexte.mounted) {
+                  Navigator.of(dialogue).pop(true);
+                }
+              } else {
+                maj(() {
+                  enCours = false;
+                  erreurLocale = res.erreurOuNull?.message ?? "Connexion impossible. Réessayez.";
+                });
+              }
+            };
+          }
+          return AlertDialog(
+            title: const Text("Reconnecter le compte en ligne"),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: emailControleur,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(labelText: "Adresse e-mail"),
+                  ),
+                  const SizedBox(height: ESPACE_8),
+                  TextField(
+                    controller: mdpControleur,
+                    obscureText: masquer,
+                    decoration: InputDecoration(
+                      labelText: "Mot de passe",
+                      suffixIcon: IconButton(
+                        icon: Icon(iconeOeil),
+                        onPressed: () => maj(() => masquer = !masquer),
+                      ),
+                    ),
+                  ),
+                  if (erreurLocale != null) ...[
+                    const SizedBox(height: ESPACE_8),
+                    Text(erreurLocale!, style: const TextStyle(color: Colors.red)),
+                  ],
+                  const SizedBox(height: ESPACE_12),
+                  OutlinedButton.icon(
+                    onPressed: actionGoogle,
+                    icon: const Icon(Icons.login),
+                    label: const Text("Continuer avec Google"),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogue).pop(false),
+                child: const Text("Annuler"),
+              ),
+              FilledButton(
+                onPressed: actionEmail,
+                child: const Text("Se connecter"),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    emailControleur.dispose();
+    mdpControleur.dispose();
+    if (reconnecte == true && mounted) {
+      await _chargerCompteEnLigne();
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Compte en ligne reconnecté.")),
+      );
+    }
   }
 
   @override
@@ -175,6 +357,53 @@ class _EtatEcranDesParametres extends ConsumerState<EcranDesParametres> {
         icone: NomIcone.valider,
         estEnChargement: _estEnEnvoi,
         auClic: _enregistrer,
+      ),
+      if (ref.watch(fournisseurSynchroActivee)) ...[
+        const SizedBox(height: ESPACE_24),
+        const Divider(),
+        const SizedBox(height: ESPACE_16),
+        ..._blocCompteEnLigne(jetons),
+      ],
+    ];
+  }
+
+  List<Widget> _blocCompteEnLigne(JetonsCouleurs jetons) {
+    final compte = _compteEnLigne;
+    if (_verificationCompte) {
+      return [
+        Text("Compte en ligne", style: JetonsTypographie.titre3.copyWith(color: jetons.texte)),
+        const SizedBox(height: ESPACE_8),
+        const Squelette(hauteur: 48),
+      ];
+    }
+    if (compte != null) {
+      return [
+        Text("Compte en ligne", style: JetonsTypographie.titre3.copyWith(color: jetons.texte)),
+        const SizedBox(height: ESPACE_4),
+        Text(
+          "Connecté avec ${compte.email}",
+          style: JetonsTypographie.corpsPetit.copyWith(color: jetons.texteDoux),
+        ),
+        const SizedBox(height: ESPACE_12),
+        OutlinedButton.icon(
+          onPressed: _deconnecterCompteEnLigne,
+          icon: const Icon(Icons.cloud_off_outlined),
+          label: const Text("Se déconnecter du compte en ligne"),
+        ),
+      ];
+    }
+    return [
+      Text("Compte en ligne", style: JetonsTypographie.titre3.copyWith(color: jetons.texte)),
+      const SizedBox(height: ESPACE_4),
+      Text(
+        "Déconnecté. La boutique reste enregistrée sur ce téléphone.",
+        style: JetonsTypographie.corpsPetit.copyWith(color: jetons.texteDoux),
+      ),
+      const SizedBox(height: ESPACE_12),
+      FilledButton.icon(
+        onPressed: _reconnecterCompteEnLigne,
+        icon: const Icon(Icons.cloud_done_outlined),
+        label: const Text("Reconnecter le compte en ligne"),
       ),
     ];
   }

@@ -123,4 +123,17 @@ class DepotDeReceptionsEnMemoire implements DepotDeReceptions {
   Future<void> enregistrerReception(Reception reception) async {
     receptions.add(reception);
   }
+
+  @override
+  Future<int> nombreDeLotsDuJour({required String boutiqueId, required String prefixe}) async {
+    var total = 0;
+    for (final reception in receptions) {
+      for (final lot in reception.lots) {
+        if (lot.numeroDeLot.startsWith(prefixe)) {
+          total += 1;
+        }
+      }
+    }
+    return total;
+  }
 }

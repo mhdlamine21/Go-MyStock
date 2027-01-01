@@ -3,6 +3,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/ligne_de_stock_produit.dart";
 import "package:go_mystock/fonctionnalites/catalogue/donnees/depot_de_reglages_de_vente.dart";
+import "package:go_mystock/fonctionnalites/catalogue/presentation/champ_date_expiration.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/saisies_de_catalogue.dart";
 import "package:go_mystock/fonctionnalites/reception/domaine/services/resume_de_cout.dart";
 import "package:go_mystock/fonctionnalites/reception/presentation/etat_de_livraison.dart";
@@ -13,6 +14,7 @@ import "package:go_mystock/noyau/securite/role.dart";
 import "package:go_mystock/noyau/theme/jetons_couleurs.dart";
 import "package:go_mystock/noyau/theme/jetons_espacements.dart";
 import "package:go_mystock/noyau/theme/jetons_typographie.dart";
+import "package:go_mystock/noyau/types/date_calendaire.dart";
 import "package:go_mystock/noyau/types/montant.dart";
 import "package:go_mystock/noyau/types/quantite.dart";
 import "package:go_mystock/noyau/types/unite_de_saisie.dart";
@@ -33,9 +35,8 @@ class FeuilleDeLigneDeLivraison extends ConsumerStatefulWidget {
 class _EtatFeuilleDeLigne extends ConsumerState<FeuilleDeLigneDeLivraison> {
   late final TextEditingController _quantite;
   late final TextEditingController _cout;
-  late final TextEditingController _peremption;
-  late final TextEditingController _lot;
   late UniteDeSaisie _unite;
+  DateCalendaire? _dateExpiration;
   bool _parUnite = false;
   bool _expirationObligatoire = false;
   String? _erreurDeQuantite;
@@ -49,19 +50,14 @@ class _EtatFeuilleDeLigne extends ConsumerState<FeuilleDeLigneDeLivraison> {
     final ligne = widget.ligne;
     var quantite = "";
     var cout = "";
-    var peremption = "";
-    var lot = "";
     if (ligne != null) {
       quantite = SaisiesDeCatalogue.texteDeQuantite(ligne.quantite.unites, widget.produit.unite);
       cout = ligne.coutUnitaire.francs.toString();
       _parUnite = true;
-      peremption = ligne.datePeremption?.formaterFrancais() ?? "";
-      lot = ligne.numeroDeLot ?? "";
+      _dateExpiration = ligne.datePeremption;
     }
     _quantite = TextEditingController(text: quantite);
     _cout = TextEditingController(text: cout);
-    _peremption = TextEditingController(text: peremption);
-    _lot = TextEditingController(text: lot);
     _chargerExpiration();
   }
 
@@ -78,15 +74,13 @@ class _EtatFeuilleDeLigne extends ConsumerState<FeuilleDeLigneDeLivraison> {
     if (_expirationObligatoire) {
       return "Date d'expiration (obligatoire)";
     }
-    return "Date de péremption (facultatif)";
+    return "Date d'expiration (facultatif)";
   }
 
   @override
   void dispose() {
     _quantite.dispose();
     _cout.dispose();
-    _peremption.dispose();
-    _lot.dispose();
     super.dispose();
   }
 
@@ -117,8 +111,7 @@ class _EtatFeuilleDeLigne extends ConsumerState<FeuilleDeLigneDeLivraison> {
     final produit = widget.produit;
     final unites = _quantiteEnBase();
     final coutUnitaire = _coutUnitaireCalcule();
-    final texteDate = _peremption.text.trim();
-    final date = SaisiesDeCatalogue.dateFrancaise(texteDate);
+    final date = _dateExpiration;
     final aujourdhui = ref.read(fournisseurHorloge).aujourdhui();
     String? erreurDeQuantite;
     String? erreurDeCout;
@@ -133,10 +126,8 @@ class _EtatFeuilleDeLigne extends ConsumerState<FeuilleDeLigneDeLivraison> {
         erreurDeCout = "Saisissez le total payé (0 si offert)";
       }
     }
-    if (_expirationObligatoire && texteDate.isEmpty) {
+    if (_expirationObligatoire && date == null) {
       erreurDeDate = "Date d'expiration obligatoire pour ce produit";
-    } else if (texteDate.isNotEmpty && date == null) {
-      erreurDeDate = "Format attendu : JJ/MM/AAAA";
     } else if (date != null && date.estAvant(aujourdhui)) {
       erreurDeDate = "Cette date est déjà dépassée";
     }
@@ -151,17 +142,12 @@ class _EtatFeuilleDeLigne extends ConsumerState<FeuilleDeLigneDeLivraison> {
     if (unites == null || coutUnitaire == null) {
       return;
     }
-    String? numeroDeLot = _lot.text.trim();
-    if (numeroDeLot.isEmpty) {
-      numeroDeLot = null;
-    }
     Navigator.of(context).pop(
       LigneDeLivraison(
         produit: produit,
         quantite: Quantite(unites),
         coutUnitaire: Montant(coutUnitaire),
         datePeremption: date,
-        numeroDeLot: numeroDeLot,
       ),
     );
   }
@@ -253,22 +239,23 @@ class _EtatFeuilleDeLigne extends ConsumerState<FeuilleDeLigneDeLivraison> {
               const SizedBox(height: ESPACE_8),
             ],
             const SizedBox(height: ESPACE_4),
-            TextField(
-              controller: _peremption,
-              keyboardType: TextInputType.datetime,
-              decoration: InputDecoration(
-                labelText: _libelleExpiration(),
-                hintText: "JJ/MM/AAAA",
-                errorText: _erreurDeDate,
-              ),
+            ChampDateExpiration(
+              libelle: _libelleExpiration(),
+              valeur: _dateExpiration,
+              obligatoire: _expirationObligatoire,
+              erreur: _erreurDeDate,
+              surChangement: (date) => setState(() {
+                _dateExpiration = date;
+                _erreurDeDate = null;
+              }),
             ),
             const SizedBox(height: ESPACE_12),
-            TextField(
-              controller: _lot,
-              decoration: const InputDecoration(labelText: "Numéro de lot (facultatif)"),
+            Text(
+              "Numéro de lot créé automatiquement (format L-AAAAMMJJ-01).",
+              style: JetonsTypographie.corpsPetit.copyWith(color: jetons.texteDoux),
             ),
             const SizedBox(height: ESPACE_16),
-            BoutonPrincipal(libelle: "Valider la ligne", auClic: _valider),
+            BoutonPrincipal(libelle: "Valider", auClic: _valider),
           ],
         ),
       ),

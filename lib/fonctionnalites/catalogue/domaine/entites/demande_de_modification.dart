@@ -16,6 +16,7 @@ final class DemandeDeModification {
     this.categorie,
     this.codeBarres,
     this.seuilDAlerte,
+    this.auteurId,
   });
 
   final String declinaisonId;
@@ -29,4 +30,7 @@ final class DemandeDeModification {
 
   // en unites de base, null pour retirer le seuil
   final int? seuilDAlerte;
+
+  // utilisateur qui modifie le produit
+  final String? auteurId;
 }

@@ -18,6 +18,7 @@ abstract interface class DepotDeProduits {
     String? categorie,
     String? codeBarres,
     int? seuilDAlerte,
+    String? auteurId,
   });
 
   // liste triee par nom avec le stock courant, filtree par texte si fourni
@@ -45,6 +46,7 @@ abstract interface class DepotDeProduits {
     Montant? prixMinimum,
     String? codeBarres,
     int? seuilDAlerte,
+    String? auteurId,
   });
 
   // le produit disparait des listes mais reste lisible dans l'historique

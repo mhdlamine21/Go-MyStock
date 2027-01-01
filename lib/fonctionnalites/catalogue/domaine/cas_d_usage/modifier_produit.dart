@@ -68,6 +68,7 @@ class ModifierProduit {
       categorie: categorie,
       codeBarres: codeBarres,
       seuilDAlerte: demande.seuilDAlerte,
+      auteurId: demande.auteurId,
     );
     return const Succes<void>(null);
   }

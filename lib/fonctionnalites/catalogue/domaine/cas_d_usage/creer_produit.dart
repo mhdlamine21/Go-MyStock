@@ -64,6 +64,7 @@ class CreerProduit {
       categorie: categorie,
       codeBarres: codeBarres,
       seuilDAlerte: seuil,
+      auteurId: demande.auteurId,
     );
     return Succes<String>(declinaisonId);
   }
