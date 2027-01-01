@@ -24,6 +24,24 @@ class ServiceDAuthentificationDesactive implements ServiceDAuthentificationCloud
   }
 
   @override
+  Future<Resultat<ResultatPreparationEmail>> preparerInscriptionEmail({
+    required String email,
+    required String motDePasse,
+  }) async {
+    return const Echec<ResultatPreparationEmail>(AuthentificationCloudDesactivee());
+  }
+
+  @override
+  Future<Resultat<bool>> verifierEmailActuel() async {
+    return const Echec<bool>(AuthentificationCloudDesactivee());
+  }
+
+  @override
+  Future<Resultat<void>> renvoyerEmailDeVerification() async {
+    return const Echec<void>(AuthentificationCloudDesactivee());
+  }
+
+  @override
   Future<Resultat<CompteCloud>> connecterParEmail({
     required String email,
     required String motDePasse,

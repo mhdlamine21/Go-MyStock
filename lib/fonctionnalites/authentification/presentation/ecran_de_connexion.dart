@@ -87,6 +87,10 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
         return _avecLogo(VueDeCompte.connexion(
           surCreation: () => setState(() => _creation = true),
         ));
+      case PhaseDeConnexion.verificationEmail:
+        return _avecLogo(const VueVerificationEmail());
+      case PhaseDeConnexion.detailsBoutique:
+        return _avecLogo(const VueDetailsBoutique());
       case PhaseDeConnexion.choixUtilisateur:
         return _choixUtilisateur(etat);
       case PhaseDeConnexion.saisieDuPin:

@@ -15,11 +15,13 @@ final class IdentiteCloud {
     required this.uid,
     required this.email,
     required this.nomAffiche,
+    this.emailVerifie = false,
   });
 
   final String uid;
   final String email;
   final String nomAffiche;
+  final bool emailVerifie;
 }
 
 // contrat bas niveau permettant de tester la logique metier (WriteBatch, seconde app, erreurs)
@@ -33,6 +35,8 @@ abstract interface class StockageAuthentificationCloud {
     required String email,
     required String motDePasse,
   });
+  Future<void> envoyerEmailDeVerification();
+  Future<bool> rechargerEtVerifierEmail();
   Future<IdentiteCloud?> connecterAvecGoogle();
   Future<IdentiteCloud> creerUtilisateurSecondaire({
     required String email,
@@ -81,7 +85,11 @@ class _StockageAuthentificationFirebase implements StockageAuthentificationCloud
       email: email,
       password: motDePasse,
     );
-    return _versIdentite(resultat.user!);
+    final utilisateur = resultat.user;
+    if (utilisateur == null) {
+      throw StateError("utilisateur non cree");
+    }
+    return _versIdentite(utilisateur);
   }
 
   @override
@@ -93,7 +101,30 @@ class _StockageAuthentificationFirebase implements StockageAuthentificationCloud
       email: email,
       password: motDePasse,
     );
-    return _versIdentite(resultat.user!);
+    final utilisateur = resultat.user;
+    if (utilisateur == null) {
+      throw StateError("utilisateur introuvable");
+    }
+    return _versIdentite(utilisateur);
+  }
+
+  @override
+  Future<void> envoyerEmailDeVerification() async {
+    final utilisateur = _auth.currentUser;
+    if (utilisateur == null) {
+      throw StateError("aucun utilisateur connecte");
+    }
+    await utilisateur.sendEmailVerification();
+  }
+
+  @override
+  Future<bool> rechargerEtVerifierEmail() async {
+    final utilisateur = _auth.currentUser;
+    if (utilisateur == null) {
+      return false;
+    }
+    await utilisateur.reload();
+    return _auth.currentUser?.emailVerified ?? false;
   }
 
   @override
@@ -234,6 +265,7 @@ class _StockageAuthentificationFirebase implements StockageAuthentificationCloud
       uid: utilisateur.uid,
       email: utilisateur.email ?? "",
       nomAffiche: utilisateur.displayName ?? "",
+      emailVerifie: utilisateur.emailVerified,
     );
   }
 
@@ -310,6 +342,112 @@ class ServiceDAuthentificationFirebase implements ServiceDAuthentificationCloud 
       return Succes<CompteCloud>(compte);
     } on FirebaseException catch (erreur) {
       return Echec<CompteCloud>(_interpreterErreur(erreur));
+    }
+  }
+
+  @override
+  Future<Resultat<ResultatPreparationEmail>> preparerInscriptionEmail({
+    required String email,
+    required String motDePasse,
+  }) async {
+    final emailPropre = email.trim();
+    if (!_estEmailValide(emailPropre)) {
+      return const Echec<ResultatPreparationEmail>(EmailInvalide());
+    }
+    if (motDePasse.length < 6) {
+      return const Echec<ResultatPreparationEmail>(MotDePasseTropFaible());
+    }
+    try {
+      final identite = await _stockage.creerUtilisateurPrincipal(
+        email: emailPropre,
+        motDePasse: motDePasse,
+      );
+      await _stockage.envoyerEmailDeVerification();
+      return Succes<ResultatPreparationEmail>(
+        VerificationEmailRequise(uid: identite.uid, email: identite.email),
+      );
+    } on FirebaseException catch (erreur) {
+      if (erreur.code == "email-already-in-use") {
+        return _reprendreInscriptionEmail(emailPropre, motDePasse);
+      }
+      return Echec<ResultatPreparationEmail>(_interpreterErreur(erreur));
+    } on Object {
+      return const Echec<ResultatPreparationEmail>(
+        ErreurAuthentificationCloud("Impossible de créer le compte. Vérifiez Internet et réessayez."),
+      );
+    }
+  }
+
+  // si l'adresse existe deja, on essaie de reprendre un compte cree a moitie
+  Future<Resultat<ResultatPreparationEmail>> _reprendreInscriptionEmail(
+    String email,
+    String motDePasse,
+  ) async {
+    try {
+      final identite = await _stockage.connecterUtilisateurPrincipal(
+        email: email,
+        motDePasse: motDePasse,
+      );
+      final compte = await _stockage.lireCompte(identite.uid);
+      if (compte != null) {
+        if (!compte.estActif) {
+          return const Echec<ResultatPreparationEmail>(CompteCloudDesactive());
+        }
+        return Succes<ResultatPreparationEmail>(CompteEmailExistant(compte));
+      }
+      final verifie = await _stockage.rechargerEtVerifierEmail();
+      if (!verifie) {
+        await _stockage.envoyerEmailDeVerification();
+        return Succes<ResultatPreparationEmail>(
+          VerificationEmailRequise(uid: identite.uid, email: identite.email),
+        );
+      }
+      return Succes<ResultatPreparationEmail>(
+        EmailPretPourBoutique(
+          uid: identite.uid,
+          email: identite.email,
+          nomAffiche: identite.nomAffiche,
+        ),
+      );
+    } on FirebaseException catch (erreur) {
+      if (erreur.code == "wrong-password" ||
+          erreur.code == "invalid-credential" ||
+          erreur.code == "user-not-found") {
+        return const Echec<ResultatPreparationEmail>(EmailDejaUtilise());
+      }
+      return Echec<ResultatPreparationEmail>(_interpreterErreur(erreur));
+    } on Object {
+      return const Echec<ResultatPreparationEmail>(
+        ErreurAuthentificationCloud("Impossible de reprendre l'inscription. Réessayez."),
+      );
+    }
+  }
+
+  @override
+  Future<Resultat<bool>> verifierEmailActuel() async {
+    try {
+      final verifie = await _stockage.rechargerEtVerifierEmail();
+      return Succes<bool>(verifie);
+    } on FirebaseException catch (erreur) {
+      return Echec<bool>(_interpreterErreur(erreur));
+    } on Object {
+      return const Echec<bool>(
+        ErreurAuthentificationCloud("Impossible de vérifier votre e-mail. Réessayez."),
+      );
+    }
+  }
+
+  @override
+  Future<Resultat<void>> renvoyerEmailDeVerification() async {
+    try {
+      await _stockage.envoyerEmailDeVerification();
+      return const Succes<void>(null);
+    } on FirebaseException catch (erreur) {
+      return Echec<void>(_interpreterErreur(erreur));
+    } on Object {
+      return const Echec<void>(
+        ErreurAuthentificationCloud("Impossible de renvoyer le lien. Réessayez."),
+      );
     }
   }
 

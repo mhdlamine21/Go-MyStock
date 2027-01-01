@@ -57,6 +57,18 @@ class _FauxStockageAuth implements StockageAuthentificationCloud {
   }
 
   @override
+  Future<void> envoyerEmailDeVerification() async {
+    _verifierErreur();
+    journalOperations.add("envoi_lien_verification");
+  }
+
+  @override
+  Future<bool> rechargerEtVerifierEmail() async {
+    _verifierErreur();
+    return sessionActive?.emailVerifie ?? false;
+  }
+
+  @override
   Future<IdentiteCloud?> connecterAvecGoogle() async {
     _verifierErreur();
     sessionActive = reponseGoogle;
