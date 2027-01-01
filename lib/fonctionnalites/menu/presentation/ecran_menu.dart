@@ -7,6 +7,7 @@ import "package:go_mystock/fonctionnalites/cloture/presentation/ecran_de_l_histo
 import "package:go_mystock/fonctionnalites/credit/presentation/ecran_cahier_de_credit.dart";
 import "package:go_mystock/fonctionnalites/configuration/presentation/ecran_des_parametres.dart";
 import "package:go_mystock/fonctionnalites/importation/presentation/ecran_d_import.dart";
+import "package:go_mystock/fonctionnalites/journal/presentation/ecran_du_journal.dart";
 import "package:go_mystock/fonctionnalites/rapports/presentation/ecran_de_l_historique_des_pertes.dart";
 import "package:go_mystock/fonctionnalites/reception/presentation/ecran_de_livraison.dart";
 import "package:go_mystock/fonctionnalites/rapports/presentation/ecran_de_rapports.dart";
@@ -142,6 +143,14 @@ class EcranMenu extends ConsumerWidget {
             onTap: () => _ouvrirLHistoriqueDesClotures(context),
           ),
           const SizedBox(height: ESPACE_16),
+          ListTile(
+            leading: IconeGoMyStock(NomIcone.horloge, couleur: jetons.texteDoux),
+            title: const Text("Journal d'activité"),
+            subtitle: const Text("Qui a fait quoi et quand"),
+            trailing: IconeGoMyStock(NomIcone.flecheDroite, couleur: jetons.texteDoux),
+            onTap: () => _ouvrirLeJournal(context),
+          ),
+          const SizedBox(height: ESPACE_16),
         ],
         if (PolitiqueDePermissions.autorise(session.role, Permission.gererSynchronisation)) ...[
           ListTile(
@@ -204,6 +213,12 @@ class EcranMenu extends ConsumerWidget {
   void _ouvrirLHistoriqueDesClotures(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const EcranDeLHistoriqueDesClotures()),
+    );
+  }
+
+  void _ouvrirLeJournal(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const EcranDuJournal()),
     );
   }
 
