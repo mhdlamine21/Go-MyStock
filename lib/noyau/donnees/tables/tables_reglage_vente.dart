@@ -7,6 +7,7 @@ class ReglagesDeVente extends Table {
   TextColumn get declinaisonId => text().references(Declinaisons, #id)();
   TextColumn get unites => text()();
   TextColumn get unitePrix => text()();
+  BoolColumn get aDateExpiration => boolean().withDefault(const Constant(false))();
 
   @override
   Set<Column> get primaryKey => {declinaisonId};

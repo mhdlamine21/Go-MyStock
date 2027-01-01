@@ -1,3 +1,4 @@
+import "package:drift/drift.dart" show Value;
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/reglage_de_vente.dart";
@@ -16,7 +17,11 @@ class DepotDeReglagesDeVente {
     if (ligne == null) {
       return null;
     }
-    return ReglageDeVente.depuisTexte(ligne.unites, ligne.unitePrix);
+    return ReglageDeVente.depuisTexte(
+      ligne.unites,
+      ligne.unitePrix,
+      aDateExpiration: ligne.aDateExpiration,
+    );
   }
 
   Future<void> enregistrer(String declinaisonId, ReglageDeVente reglage) async {
@@ -25,6 +30,7 @@ class DepotDeReglagesDeVente {
             declinaisonId: declinaisonId,
             unites: reglage.unitesEnTexte,
             unitePrix: reglage.unitePrix.name,
+            aDateExpiration: Value(reglage.aDateExpiration),
           ),
         );
   }

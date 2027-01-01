@@ -76,7 +76,11 @@ class DepotDeCatalogueLocal implements DepotDeCatalogue {
     final ligneReglage = ligne.readTableOrNull(_base.reglagesDeVente);
     ReglageDeVente? reglage;
     if (ligneReglage != null) {
-      reglage = ReglageDeVente.depuisTexte(ligneReglage.unites, ligneReglage.unitePrix);
+      reglage = ReglageDeVente.depuisTexte(
+        ligneReglage.unites,
+        ligneReglage.unitePrix,
+        aDateExpiration: ligneReglage.aDateExpiration,
+      );
     }
     return ArticleDeCaisse(
       declinaisonId: declinaison.id,

@@ -2,6 +2,7 @@ import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/ligne_de_stock_produit.dart";
+import "package:go_mystock/fonctionnalites/catalogue/donnees/depot_de_reglages_de_vente.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/saisies_de_catalogue.dart";
 import "package:go_mystock/fonctionnalites/reception/domaine/services/resume_de_cout.dart";
 import "package:go_mystock/fonctionnalites/reception/presentation/etat_de_livraison.dart";
@@ -36,6 +37,7 @@ class _EtatFeuilleDeLigne extends ConsumerState<FeuilleDeLigneDeLivraison> {
   late final TextEditingController _lot;
   late UniteDeSaisie _unite;
   bool _parUnite = false;
+  bool _expirationObligatoire = false;
   String? _erreurDeQuantite;
   String? _erreurDeCout;
   String? _erreurDeDate;
@@ -60,6 +62,23 @@ class _EtatFeuilleDeLigne extends ConsumerState<FeuilleDeLigneDeLivraison> {
     _cout = TextEditingController(text: cout);
     _peremption = TextEditingController(text: peremption);
     _lot = TextEditingController(text: lot);
+    _chargerExpiration();
+  }
+
+  Future<void> _chargerExpiration() async {
+    final reglage = await ref
+        .read(fournisseurReglagesDeVente)
+        .lire(widget.produit.declinaisonId);
+    if (reglage != null && mounted) {
+      setState(() => _expirationObligatoire = reglage.aDateExpiration);
+    }
+  }
+
+  String _libelleExpiration() {
+    if (_expirationObligatoire) {
+      return "Date d'expiration (obligatoire)";
+    }
+    return "Date de péremption (facultatif)";
   }
 
   @override
@@ -114,7 +133,9 @@ class _EtatFeuilleDeLigne extends ConsumerState<FeuilleDeLigneDeLivraison> {
         erreurDeCout = "Saisissez le total payé (0 si offert)";
       }
     }
-    if (texteDate.isNotEmpty && date == null) {
+    if (_expirationObligatoire && texteDate.isEmpty) {
+      erreurDeDate = "Date d'expiration obligatoire pour ce produit";
+    } else if (texteDate.isNotEmpty && date == null) {
       erreurDeDate = "Format attendu : JJ/MM/AAAA";
     } else if (date != null && date.estAvant(aujourdhui)) {
       erreurDeDate = "Cette date est déjà dépassée";
@@ -236,7 +257,7 @@ class _EtatFeuilleDeLigne extends ConsumerState<FeuilleDeLigneDeLivraison> {
               controller: _peremption,
               keyboardType: TextInputType.datetime,
               decoration: InputDecoration(
-                labelText: "Date de péremption (facultatif)",
+                labelText: _libelleExpiration(),
                 hintText: "JJ/MM/AAAA",
                 errorText: _erreurDeDate,
               ),

@@ -10,6 +10,7 @@ import "package:go_mystock/fonctionnalites/catalogue/donnees/depot_de_reglages_d
 import "package:go_mystock/fonctionnalites/catalogue/presentation/champ_categorie.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/choix_des_unites.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/controleur_de_stock.dart";
+import "package:go_mystock/fonctionnalites/catalogue/presentation/liste_des_lots.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/saisies_de_catalogue.dart";
 import "package:go_mystock/fonctionnalites/scan/presentation/bouton_de_scan.dart";
 import "package:go_mystock/noyau/composants/bandeau_erreur.dart";
@@ -41,6 +42,7 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
   Set<UniteDeSaisie> _cochees = {};
   UniteDeSaisie? _unitePrix;
   UniteDeSaisie? _uniteSeuil;
+  bool _aDateExpiration = false;
 
   UniteDeSaisie get _prixPour => _unitePrix ?? _unite.uniteDePrix;
   UniteDeSaisie get _seuilPour => _uniteSeuil ?? _unite.uniteDePrix;
@@ -60,6 +62,7 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
     setState(() {
       _cochees = reglage.unites.toSet();
       _unitePrix = reglage.unitePrix;
+      _aDateExpiration = reglage.aDateExpiration;
       for (final champ in [_prix, _prixMinimum]) {
         final francs = int.tryParse(champ.text);
         if (francs != null) {
@@ -173,7 +176,11 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
     setState(() => _estEnEnvoi = true);
     final controleur = ref.read(fournisseurControleurDeStock.notifier);
     final fiche = widget.fiche;
-    final reglage = ReglageDeVente(unites: _unitesDeVente.toList(), unitePrix: _prixPour);
+    final reglage = ReglageDeVente(
+      unites: _unitesDeVente.toList(),
+      unitePrix: _prixPour,
+      aDateExpiration: _aDateExpiration,
+    );
     String? message;
     if (fiche == null) {
       message = await controleur.creerProduit(
@@ -365,6 +372,14 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
                     errorText: _erreurDeSeuil,
                   ),
                 ),
+                const SizedBox(height: ESPACE_8),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text("Ce produit a une date d'expiration"),
+                  subtitle: const Text("La date sera obligatoire à chaque réception."),
+                  value: _aDateExpiration,
+                  onChanged: (valeur) => setState(() => _aDateExpiration = valeur ?? false),
+                ),
                 const SizedBox(height: ESPACE_16),
                 if (message != null) ...[
                   BandeauErreur(message: message),
@@ -376,6 +391,7 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
                   auClic: _enregistrer,
                 ),
                 if (_estEnModification) ...[
+                  ListeDesLots(fiche: widget.fiche!),
                   const SizedBox(height: ESPACE_12),
                   TextButton(
                     onPressed: _archiver,

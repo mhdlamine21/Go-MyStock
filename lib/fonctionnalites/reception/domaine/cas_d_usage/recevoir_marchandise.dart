@@ -107,6 +107,9 @@ class RecevoirMarchandise {
         return ReceptionInvalide("${ligne.libelle} : diviseur de prix invalide");
       }
       final peremption = ligne.datePeremption;
+      if (ligne.dateExpirationObligatoire && peremption == null) {
+        return ReceptionInvalide("${ligne.libelle} : la date d'expiration est obligatoire");
+      }
       if (peremption != null && peremption.estAvant(aujourdhui)) {
         return LotDejaExpire("${ligne.libelle} : la date de peremption est depassee");
       }

@@ -16,6 +16,8 @@ import "package:go_mystock/noyau/composants/icone_go_mystock.dart";
 import "package:go_mystock/noyau/composants/nom_icone.dart";
 import "package:go_mystock/noyau/composants/pastille_statut.dart";
 import "package:go_mystock/noyau/injection/fournisseurs.dart";
+import "package:go_mystock/noyau/securite/politique_de_permissions.dart";
+import "package:go_mystock/noyau/securite/role.dart";
 import "package:go_mystock/noyau/theme/classe_de_largeur.dart";
 import "package:go_mystock/noyau/theme/jetons_couleurs.dart";
 import "package:go_mystock/noyau/theme/jetons_espacements.dart";
@@ -306,6 +308,14 @@ class _EtatEcranDeCaisse extends ConsumerState<EcranDeCaisse> {
   }
 
   Future<void> _encaisser(ControleurDeCaisse controleur) async {
+    final session = ref.read(fournisseurSession);
+    if (session != null &&
+        PolitiqueDePermissions.autorise(session.role, Permission.accorderRemiseLibre)) {
+      final confirme = await _confirmerSiDepassement();
+      if (!confirme || !mounted) {
+        return;
+      }
+    }
     final doitApprouver = await controleur.encaisser();
     if (!doitApprouver || !mounted) {
       return;
@@ -316,6 +326,50 @@ class _EtatEcranDeCaisse extends ConsumerState<EcranDeCaisse> {
       showDragHandle: true,
       builder: (_) => const FeuilleDApprobationDeRemise(),
     );
+  }
+
+  // un gerant peut vendre au-dela du stock, mais confirme explicitement
+  Future<bool> _confirmerSiDepassement() async {
+    final lignes = ref.read(fournisseurControleurDeCaisse).panier.lignes;
+    final depotStock = ref.read(fournisseurDepotDeStock);
+    final aujourdhui = ref.read(fournisseurHorloge).aujourdhui();
+    final depasses = <String>[];
+    for (final ligne in lignes) {
+      final lots = await depotStock.lotsDisponibles(ligne.declinaisonId);
+      var disponible = 0;
+      for (final lot in lots) {
+        if (!lot.lot.estExpire(aujourdhui) && lot.stock.estPositive) {
+          disponible += lot.stock.unites;
+        }
+      }
+      if (ligne.quantite.unites > disponible) {
+        depasses.add(ligne.libelle);
+      }
+    }
+    if (depasses.isEmpty || !mounted) {
+      return true;
+    }
+    final reponse = await showDialog<bool>(
+      context: context,
+      builder: (dialogue) => AlertDialog(
+        title: const Text("Stock insuffisant"),
+        content: Text(
+          "Ces articles dépassent le stock disponible : ${depasses.join(", ")}. "
+          "Vendre quand même ?",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogue).pop(false),
+            child: const Text("Annuler"),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogue).pop(true),
+            child: const Text("Vendre quand même"),
+          ),
+        ],
+      ),
+    );
+    return reponse ?? false;
   }
 
   String _texteDuTotal(String? total) {

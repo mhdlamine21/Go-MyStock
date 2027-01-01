@@ -229,9 +229,17 @@ class _EtatEcranDeStock extends ConsumerState<EcranDeStock> {
         return _TuileDeStock(
           produit: produit,
           auClic: _actionDeLaTuile(produit, droits),
+          surInventaire: _actionInventaire(produit, droits),
         );
       },
     );
+  }
+
+  VoidCallback? _actionInventaire(LigneDeStockProduit produit, _DroitsDeStock droits) {
+    if (!produit.estEnAnomalie || !droits.peutCompter) {
+      return null;
+    }
+    return () => _ouvrirUneFeuille(FeuilleDInventaire(produit: produit));
   }
 
   VoidCallback? _actionDeLaTuile(LigneDeStockProduit produit, _DroitsDeStock droits) {
@@ -289,10 +297,15 @@ class _DroitsDeStock {
 }
 
 class _TuileDeStock extends StatelessWidget {
-  const _TuileDeStock({required this.produit, required this.auClic});
+  const _TuileDeStock({
+    required this.produit,
+    required this.auClic,
+    this.surInventaire,
+  });
 
   final LigneDeStockProduit produit;
   final VoidCallback? auClic;
+  final VoidCallback? surInventaire;
 
   @override
   Widget build(BuildContext context) {
@@ -352,9 +365,15 @@ class _TuileDeStock extends StatelessWidget {
   // jamais la couleur seule : chaque etat porte un texte et une icone
   List<Widget> _pastille() {
     if (produit.estEnAnomalie) {
-      return const [
-        SizedBox(height: ESPACE_4),
-        PastilleStatut(texte: "Stock négatif", type: TypeDePastille.erreur),
+      return [
+        const SizedBox(height: ESPACE_4),
+        const PastilleStatut(texte: "À vérifier", type: TypeDePastille.erreur),
+        if (surInventaire != null)
+          TextButton.icon(
+            onPressed: surInventaire,
+            icon: const Icon(Icons.fact_check_outlined, size: 18),
+            label: const Text("Inventaire"),
+          ),
       ];
     }
     if (produit.estEnRupture) {

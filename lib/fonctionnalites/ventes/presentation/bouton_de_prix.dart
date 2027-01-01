@@ -21,25 +21,35 @@ class BoutonDePrix extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reference = ligne.uniteDeBase.uniteDePrix;
+    final uniteAffichee = ligne.reglage?.unitePrix ?? reference;
     var parUnite = "";
     if (ligne.diviseurDePrix != 1) {
-      parUnite = " / ${ligne.uniteDeBase.uniteDePrix.symbole}";
+      parUnite = " / ${uniteAffichee.symbole}";
     }
     var libelle = "Saisir le prix$parUnite";
     if (!ligne.prixASaisir) {
-      libelle = "Prix : ${ligne.prixUnitaire.formater()}$parUnite";
+      final converti = reference.convertirPrix(ligne.prixUnitaire.francs, uniteAffichee);
+      final montantAffiche = Montant(converti ?? ligne.prixUnitaire.francs);
+      libelle = "Prix : ${montantAffiche.formater()}$parUnite";
     }
     final convenu = ligne.totalConvenu;
     if (convenu != null) {
       libelle = "Client paie : ${convenu.formater()}";
     }
     final souhaite = ligne.prixSouhaite;
+    String? texteSouhaite;
+    if (souhaite != null) {
+      final converti = reference.convertirPrix(souhaite.francs, uniteAffichee);
+      final montantSouhaite = Montant(converti ?? souhaite.francs);
+      texteSouhaite = "Souhaité : ${montantSouhaite.formater()}$parUnite";
+    }
     return Wrap(
       spacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         OutlinedButton(onPressed: () => _saisir(context), child: Text(libelle)),
-        if (souhaite != null) Text("Souhaité : ${souhaite.formater()}$parUnite"),
+        if (texteSouhaite != null) Text(texteSouhaite),
       ],
     );
   }

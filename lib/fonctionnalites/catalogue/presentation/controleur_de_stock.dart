@@ -128,6 +128,8 @@ class ControleurDeStock extends Notifier<EtatDeStock> {
     if (session == null) {
       return "Session fermée. Reconnectez-vous.";
     }
+    final reglage = await ref.read(fournisseurReglagesDeVente).lire(produit.declinaisonId);
+    final expirationObligatoire = reglage?.aDateExpiration ?? false;
     final demande = DemandeDeReception(
       receptionId: ref.read(fournisseurGenerateurDIdentifiants).suivant(),
       boutiqueId: session.boutiqueId,
@@ -143,6 +145,7 @@ class ControleurDeStock extends Notifier<EtatDeStock> {
           numeroDeLot: numeroDeLot,
           datePeremption: datePeremption,
           diviseurDePrix: produit.unite.diviseurDePrix,
+          dateExpirationObligatoire: expirationObligatoire,
         ),
       ],
     );
