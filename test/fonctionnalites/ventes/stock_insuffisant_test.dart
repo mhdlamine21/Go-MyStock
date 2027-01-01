@@ -69,4 +69,21 @@ void main() {
     await enregistrer.executer(demande(21, role: Role.gerant));
     expect(ventes.ventes, hasLength(1));
   });
+
+  test("le montant convenu est enregistre tel quel", () async {
+    final base = demande(3);
+    await enregistrer.executer(
+      DemandeDeVente(
+        venteId: base.venteId,
+        boutiqueId: base.boutiqueId,
+        emplacementId: base.emplacementId,
+        utilisateurId: base.utilisateurId,
+        role: base.role,
+        lignes: [base.lignes.single.copier(totalConvenu: const Montant(1000))],
+        modeDePaiement: base.modeDePaiement,
+      ),
+    );
+    expect(ventes.ventes.single.total.francs, 1000);
+    expect(ventes.ventes.single.lignes.single.totalLigne.francs, 1000);
+  });
 }

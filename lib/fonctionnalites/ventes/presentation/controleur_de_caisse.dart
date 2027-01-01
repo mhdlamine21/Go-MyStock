@@ -84,6 +84,13 @@ class ControleurDeCaisse extends Notifier<EtatDeCaisse> {
     );
   }
 
+  void changerTotal(String declinaisonId, Quantite quantite, Montant total) {
+    state = state.copier(
+      panier: state.panier.avecTotal(declinaisonId, quantite, total),
+      effacerErreur: true,
+    );
+  }
+
   void appliquerRemise(Remise? remise) {
     state = state.copier(panier: state.panier.avecRemise(remise), effacerErreur: true);
   }
