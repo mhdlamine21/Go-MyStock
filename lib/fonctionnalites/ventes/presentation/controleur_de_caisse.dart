@@ -5,6 +5,7 @@ import "package:go_mystock/fonctionnalites/authentification/domaine/entites/acti
 import "package:go_mystock/fonctionnalites/authentification/domaine/entites/utilisateur.dart";
 import "package:go_mystock/fonctionnalites/authentification/presentation/messages_de_connexion.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/article_de_caisse.dart";
+import "package:go_mystock/fonctionnalites/configuration/presentation/prix_automatique.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/presentation/demandes_de_synchro.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/demande_de_vente.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/erreurs_de_vente.dart";
@@ -62,8 +63,13 @@ class ControleurDeCaisse extends Notifier<EtatDeCaisse> {
   }
 
   void ajouterArticle(ArticleDeCaisse article) {
+    final remplirAuto = ref.read(fournisseurPrixAutomatique);
+    Montant? prixInitial = Montant.zero;
+    if (remplirAuto) {
+      prixInitial = null;
+    }
     state = state.copier(
-      panier: state.panier.avecArticle(article, prix: Montant.zero),
+      panier: state.panier.avecArticle(article, prix: prixInitial),
       effacerErreur: true,
       effacerDerniereVente: true,
     );

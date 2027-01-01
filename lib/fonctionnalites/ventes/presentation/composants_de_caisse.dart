@@ -66,6 +66,7 @@ class LigneDuPanierTuile extends StatelessWidget {
     required this.surSuppression,
     required this.surPrix,
     required this.surTotal,
+    this.surOuverture,
   });
 
   final LigneDePanier ligne;
@@ -74,68 +75,73 @@ class LigneDuPanierTuile extends StatelessWidget {
   final VoidCallback surSuppression;
   final ValueChanged<Montant> surPrix;
   final void Function(Quantite, Montant) surTotal;
+  final VoidCallback? surOuverture;
 
   @override
   Widget build(BuildContext context) {
     final jetons = context.jetons;
-    return Container(
-      padding: const EdgeInsets.all(ESPACE_12),
-      decoration: BoxDecoration(
-        color: jetons.surface,
-        borderRadius: BorderRadius.circular(RAYON_CARTE),
-        border: Border.all(color: jetons.bordure),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  ligne.libelle,
+    return InkWell(
+      onTap: surOuverture,
+      borderRadius: BorderRadius.circular(RAYON_CARTE),
+      child: Container(
+        padding: const EdgeInsets.all(ESPACE_12),
+        decoration: BoxDecoration(
+          color: jetons.surface,
+          borderRadius: BorderRadius.circular(RAYON_CARTE),
+          border: Border.all(color: jetons.bordure),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    ligne.libelle,
+                    style: JetonsTypographie.titre3.copyWith(color: jetons.texte),
+                  ),
+                ),
+                IconButton(
+                  tooltip: "Retirer ${ligne.libelle}",
+                  onPressed: surSuppression,
+                  icon: IconeGoMyStock(NomIcone.retirer, couleur: jetons.erreur),
+                ),
+              ],
+            ),
+            BoutonDePrix(
+              ligne: ligne,
+              surPrix: surPrix,
+              surQuantite: surChangement,
+              surTotal: surTotal,
+            ),
+            Row(
+              children: [
+                IconButton.outlined(
+                  tooltip: "Diminuer la quantité",
+                  onPressed: () => surChangement(Quantite(ligne.quantite.unites - pas.unites)),
+                  icon: Icon(Icons.remove, color: jetons.texte),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: ESPACE_12),
+                  child: Text(
+                    FormatageDeStock.quantite(ligne.quantite, ligne.uniteDeBase),
+                    style: JetonsTypographie.titre3.copyWith(color: jetons.texte),
+                  ),
+                ),
+                IconButton.outlined(
+                  tooltip: "Augmenter la quantité",
+                  onPressed: () => surChangement(Quantite(ligne.quantite.unites + pas.unites)),
+                  icon: IconeGoMyStock(NomIcone.ajouter, couleur: jetons.texte),
+                ),
+                const Spacer(),
+                Text(
+                  ligne.total.formater(),
                   style: JetonsTypographie.titre3.copyWith(color: jetons.texte),
                 ),
-              ),
-              IconButton(
-                tooltip: "Retirer ${ligne.libelle}",
-                onPressed: surSuppression,
-                icon: IconeGoMyStock(NomIcone.retirer, couleur: jetons.erreur),
-              ),
-            ],
-          ),
-          BoutonDePrix(
-            ligne: ligne,
-            surPrix: surPrix,
-            surQuantite: surChangement,
-            surTotal: surTotal,
-          ),
-          Row(
-            children: [
-              IconButton.outlined(
-                tooltip: "Diminuer la quantité",
-                onPressed: () => surChangement(Quantite(ligne.quantite.unites - pas.unites)),
-                icon: Icon(Icons.remove, color: jetons.texte),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: ESPACE_12),
-                child: Text(
-                  FormatageDeStock.quantite(ligne.quantite, ligne.uniteDeBase),
-                  style: JetonsTypographie.titre3.copyWith(color: jetons.texte),
-                ),
-              ),
-              IconButton.outlined(
-                tooltip: "Augmenter la quantité",
-                onPressed: () => surChangement(Quantite(ligne.quantite.unites + pas.unites)),
-                icon: IconeGoMyStock(NomIcone.ajouter, couleur: jetons.texte),
-              ),
-              const Spacer(),
-              Text(
-                ligne.total.formater(),
-                style: JetonsTypographie.titre3.copyWith(color: jetons.texte),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

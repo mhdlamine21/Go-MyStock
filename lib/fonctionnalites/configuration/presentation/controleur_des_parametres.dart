@@ -1,6 +1,7 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
 import "package:go_mystock/fonctionnalites/configuration/presentation/etat_des_parametres.dart";
+import "package:go_mystock/fonctionnalites/configuration/presentation/prix_automatique.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/presentation/demandes_de_synchro.dart";
 import "package:go_mystock/noyau/injection/fournisseurs.dart";
 import "package:go_mystock/noyau/injection/delai_d_inactivite.dart";
@@ -25,6 +26,9 @@ class ControleurDesParametres extends Notifier<EtatDesParametres> {
         );
         return;
       }
+      ref
+          .read(fournisseurPrixAutomatique.notifier)
+          .definir(parametres.remplirPrixAutomatiquement);
       state = state.copier(parametres: parametres, estEnChargement: false);
     } on Exception {
       state = state.copier(
@@ -39,7 +43,11 @@ class ControleurDesParametres extends Notifier<EtatDesParametres> {
   }
 
   // rend null quand tout va bien, sinon le message a afficher sous le formulaire
-  Future<String?> enregistrer({required String nomDeBoutique, required int delaiEnMinutes}) async {
+  Future<String?> enregistrer({
+    required String nomDeBoutique,
+    required int delaiEnMinutes,
+    bool remplirPrixAutomatiquement = true,
+  }) async {
     final session = ref.read(fournisseurSession);
     if (session == null) {
       return "Session fermée. Reconnectez-vous.";
@@ -49,6 +57,7 @@ class ControleurDesParametres extends Notifier<EtatDesParametres> {
       role: session.role,
       nomDeBoutique: nomDeBoutique,
       delaiEnMinutes: delaiEnMinutes,
+      remplirPrixAutomatiquement: remplirPrixAutomatiquement,
     );
     final erreur = resultat.erreurOuNull;
     if (erreur != null) {
@@ -57,6 +66,9 @@ class ControleurDesParametres extends Notifier<EtatDesParametres> {
     final parametres = resultat.valeurOuNull!;
     // le nouveau delai s'applique tout de suite, sans attendre la prochaine connexion
     ref.read(fournisseurDelaiDInactivite.notifier).definir(parametres.delaiDInactivite);
+    ref
+        .read(fournisseurPrixAutomatique.notifier)
+        .definir(parametres.remplirPrixAutomatiquement);
     ref.read(fournisseurDemandesDeSynchro.notifier).demander();
     state = state.copier(
       parametres: parametres,

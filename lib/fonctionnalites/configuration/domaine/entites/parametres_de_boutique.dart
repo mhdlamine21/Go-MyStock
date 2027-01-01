@@ -4,10 +4,15 @@ import "package:go_mystock/noyau/constantes.dart";
 
 @immutable
 final class ParametresDeBoutique {
-  const ParametresDeBoutique({required this.nomDeBoutique, required this.delaiDInactivite});
+  const ParametresDeBoutique({
+    required this.nomDeBoutique,
+    required this.delaiDInactivite,
+    this.remplirPrixAutomatiquement = true,
+  });
 
   final String nomDeBoutique;
   final Duration delaiDInactivite;
+  final bool remplirPrixAutomatiquement;
 
   int get delaiEnMinutes => delaiDInactivite.inMinutes;
 

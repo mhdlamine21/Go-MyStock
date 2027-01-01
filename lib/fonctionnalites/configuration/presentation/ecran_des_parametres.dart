@@ -26,6 +26,7 @@ class EcranDesParametres extends ConsumerStatefulWidget {
 class _EtatEcranDesParametres extends ConsumerState<EcranDesParametres> {
   final TextEditingController _nom = TextEditingController();
   int? _delaiChoisi;
+  bool _remplirPrixAuto = true;
   bool _aRempliLeFormulaire = false;
   String? _erreurDeFormulaire;
   bool _estEnEnvoi = false;
@@ -50,6 +51,7 @@ class _EtatEcranDesParametres extends ConsumerState<EcranDesParametres> {
     _aRempliLeFormulaire = true;
     _nom.text = parametres.nomDeBoutique;
     _delaiChoisi = parametres.delaiEnMinutes;
+    _remplirPrixAuto = parametres.remplirPrixAutomatiquement;
   }
 
   Future<void> _enregistrer() async {
@@ -64,6 +66,7 @@ class _EtatEcranDesParametres extends ConsumerState<EcranDesParametres> {
     final message = await ref.read(fournisseurControleurDesParametres.notifier).enregistrer(
       nomDeBoutique: _nom.text,
       delaiEnMinutes: delai,
+      remplirPrixAutomatiquement: _remplirPrixAuto,
     );
     if (!mounted) {
       return;
@@ -150,6 +153,20 @@ class _EtatEcranDesParametres extends ConsumerState<EcranDesParametres> {
               onSelected: (_) => setState(() => _delaiChoisi = minutes),
             ),
         ],
+      ),
+      const SizedBox(height: ESPACE_24),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(
+          "Remplir le prix automatiquement",
+          style: JetonsTypographie.titre3.copyWith(color: jetons.texte),
+        ),
+        subtitle: Text(
+          "Propose le prix souhaité à l'ajout au panier. Désactivez si vos prix se négocient.",
+          style: JetonsTypographie.corpsPetit.copyWith(color: jetons.texteDoux),
+        ),
+        value: _remplirPrixAuto,
+        onChanged: (valeur) => setState(() => _remplirPrixAuto = valeur),
       ),
       const SizedBox(height: ESPACE_24),
       if (erreur != null) ...[BandeauErreur(message: erreur), const SizedBox(height: ESPACE_12)],

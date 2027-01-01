@@ -69,7 +69,7 @@ final class Panier {
     final nouvelles = <LigneDePanier>[];
     for (final ligne in lignes) {
       if (ligne.declinaisonId == declinaisonId) {
-        nouvelles.add(ligne.copier(prixUnitaire: prix));
+        nouvelles.add(ligne.copier(prixUnitaire: prix, prixModifieManuellement: true));
       } else {
         nouvelles.add(ligne);
       }
@@ -87,6 +87,7 @@ final class Panier {
             // prix a l'unite deduit, pour le minimum et les rapports
             prixUnitaire: total.fois(ligne.diviseurDePrix, diviseur: quantite.unites),
             totalConvenu: total,
+            prixModifieManuellement: true,
           ),
         );
       } else {

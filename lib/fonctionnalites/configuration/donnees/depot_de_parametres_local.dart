@@ -28,10 +28,16 @@ class DepotDeParametresLocal implements DepotDeParametres {
         .getSingleOrNull();
     // sans reglage enregistre, la boutique garde le delai par defaut
     var delai = DELAI_INACTIVITE_PAR_DEFAUT;
+    var remplirPrixAuto = true;
     if (reglages != null) {
       delai = Duration(minutes: reglages.delaiDInactiviteEnMinutes);
+      remplirPrixAuto = reglages.remplirPrixAutomatiquement;
     }
-    return ParametresDeBoutique(nomDeBoutique: boutique.nom, delaiDInactivite: delai);
+    return ParametresDeBoutique(
+      nomDeBoutique: boutique.nom,
+      delaiDInactivite: delai,
+      remplirPrixAutomatiquement: remplirPrixAuto,
+    );
   }
 
   @override
@@ -39,6 +45,7 @@ class DepotDeParametresLocal implements DepotDeParametres {
     required String boutiqueId,
     required String nomDeBoutique,
     required int delaiDInactiviteEnMinutes,
+    bool remplirPrixAutomatiquement = true,
     required DateTime modifieLe,
   }) async {
     await _base.transaction(() async {
@@ -48,6 +55,7 @@ class DepotDeParametresLocal implements DepotDeParametres {
             ReglagesDeBoutiqueCompanion.insert(
               boutiqueId: boutiqueId,
               delaiDInactiviteEnMinutes: delaiDInactiviteEnMinutes,
+              remplirPrixAutomatiquement: Value(remplirPrixAutomatiquement),
               modifieLe: modifieLe.toUtc(),
             ),
           );

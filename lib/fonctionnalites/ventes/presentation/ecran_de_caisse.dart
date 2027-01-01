@@ -51,11 +51,11 @@ class _EtatEcranDeCaisse extends ConsumerState<EcranDeCaisse> {
     }
     final etat = ref.watch(fournisseurControleurDeCaisse);
     final controleur = ref.read(fournisseurControleurDeCaisse.notifier);
-    // un article qui entre dans le panier ouvre sa fenetre, par la recherche ou le scan
+    // la fenetre s'ouvre automatiquement seulement si le prix est encore a saisir
     ref.listen(fournisseurControleurDeCaisse, (avant, apres) {
       final anciens = avant?.panier.lignes.map((ligne) => ligne.declinaisonId).toSet() ?? {};
       for (final ligne in apres.panier.lignes) {
-        if (!anciens.contains(ligne.declinaisonId)) {
+        if (!anciens.contains(ligne.declinaisonId) && ligne.prixASaisir) {
           _ouvrirLArticle(controleur, ligne);
           return;
         }
@@ -205,6 +205,7 @@ class _EtatEcranDeCaisse extends ConsumerState<EcranDeCaisse> {
       surSuppression: () => controleur.retirer(ligne.declinaisonId),
       surPrix: (prix) => controleur.changerPrix(ligne.declinaisonId, prix),
       surTotal: (quantite, total) => controleur.changerTotal(ligne.declinaisonId, quantite, total),
+      surOuverture: () => _ouvrirLArticle(controleur, ligne),
     );
   }
 

@@ -27,6 +27,7 @@ class GererLesParametres {
     required Role role,
     required String nomDeBoutique,
     required int delaiEnMinutes,
+    bool remplirPrixAutomatiquement = true,
   }) async {
     if (!PolitiqueDePermissions.autorise(role, Permission.gererParametres)) {
       return const Echec<ParametresDeBoutique>(
@@ -53,10 +54,15 @@ class GererLesParametres {
       boutiqueId: boutiqueId,
       nomDeBoutique: nom,
       delaiDInactiviteEnMinutes: delaiEnMinutes,
+      remplirPrixAutomatiquement: remplirPrixAutomatiquement,
       modifieLe: _horloge.maintenant(),
     );
     return Succes<ParametresDeBoutique>(
-      ParametresDeBoutique(nomDeBoutique: nom, delaiDInactivite: Duration(minutes: delaiEnMinutes)),
+      ParametresDeBoutique(
+        nomDeBoutique: nom,
+        delaiDInactivite: Duration(minutes: delaiEnMinutes),
+        remplirPrixAutomatiquement: remplirPrixAutomatiquement,
+      ),
     );
   }
 }

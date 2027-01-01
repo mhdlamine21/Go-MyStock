@@ -7,6 +7,8 @@ import "package:go_mystock/noyau/donnees/tables/tables_boutique.dart";
 class ReglagesDeBoutique extends Table {
   TextColumn get boutiqueId => text().references(Boutiques, #id)();
   IntColumn get delaiDInactiviteEnMinutes => integer()();
+  BoolColumn get remplirPrixAutomatiquement =>
+      boolean().withDefault(const Constant(true))();
   DateTimeColumn get modifieLe => dateTime()();
 
   @override

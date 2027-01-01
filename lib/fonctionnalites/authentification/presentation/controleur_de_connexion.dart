@@ -10,6 +10,7 @@ import "package:go_mystock/fonctionnalites/authentification/domaine/entites/pin.
 import "package:go_mystock/fonctionnalites/authentification/domaine/entites/utilisateur.dart";
 import "package:go_mystock/fonctionnalites/authentification/presentation/etat_de_connexion.dart";
 import "package:go_mystock/fonctionnalites/authentification/presentation/messages_de_connexion.dart";
+import "package:go_mystock/fonctionnalites/configuration/presentation/prix_automatique.dart";
 import "package:go_mystock/noyau/constantes.dart";
 import "package:go_mystock/noyau/injection/fournisseurs.dart";
 import "package:go_mystock/noyau/injection/delai_d_inactivite.dart";
@@ -704,6 +705,7 @@ class ControleurDeConnexion extends Notifier<EtatDeConnexion> {
       ),
     );
     await ref.read(fournisseurDelaiDInactivite.notifier).charger(utilisateur.boutiqueId);
+    await ref.read(fournisseurPrixAutomatique.notifier).charger(utilisateur.boutiqueId);
     state = const EtatDeConnexion();
   }
 }

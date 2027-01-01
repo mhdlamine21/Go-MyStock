@@ -18,6 +18,7 @@ final class LigneDePanier {
     this.prixMinimum,
     this.unite,
     this.reglage,
+    this.prixModifieManuellement = false,
   });
 
   final String declinaisonId;
@@ -38,6 +39,7 @@ final class LigneDePanier {
   final Montant? prixMinimum;
   final UniteDeBase? unite;
   final ReglageDeVente? reglage;
+  final bool prixModifieManuellement;
 
   UniteDeBase get uniteDeBase {
     if (unite != null) {
@@ -55,11 +57,21 @@ final class LigneDePanier {
   Montant get total =>
       totalConvenu ?? prixUnitaire.fois(quantite.unites, diviseur: diviseurDePrix);
 
-  LigneDePanier copier({Quantite? quantite, Montant? prixUnitaire, Montant? totalConvenu}) {
+  LigneDePanier copier({
+    Quantite? quantite,
+    Montant? prixUnitaire,
+    Montant? totalConvenu,
+    bool? prixModifieManuellement,
+  }) {
+    final estModifie = prixModifieManuellement ?? this.prixModifieManuellement;
     var convenu = totalConvenu;
-    // changer la quantite ou le prix annule l'ancien montant convenu
-    if (convenu == null && quantite == null && prixUnitaire == null) {
-      convenu = this.totalConvenu;
+    if (convenu == null) {
+      if (quantite == null && prixUnitaire == null) {
+        convenu = this.totalConvenu;
+      } else if (prixUnitaire == null && estModifie) {
+        // si le vendeur a tape un montant total a la main, on le garde
+        convenu = this.totalConvenu;
+      }
     }
     return LigneDePanier(
       declinaisonId: declinaisonId,
@@ -72,6 +84,7 @@ final class LigneDePanier {
       prixMinimum: prixMinimum,
       unite: unite,
       reglage: reglage,
+      prixModifieManuellement: estModifie,
     );
   }
 }
