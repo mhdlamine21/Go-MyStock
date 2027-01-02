@@ -158,7 +158,8 @@ class ServiceDeNotifications {
           if (statut.niveau != NiveauPeremption.aucun &&
               statut.niveau != NiveauPeremption.jours60 &&
               statut.niveau != NiveauPeremption.jours90) {
-            lotsExpirant.add("${d.libelle} (${lot.lot.numeroDeLot})");
+            // inclut le niveau (J-30, J-7, expire) pour re-notifier en cas d'aggravation
+            lotsExpirant.add("${d.libelle} (${lot.lot.numeroDeLot}) [${statut.niveau.name}]");
           }
         }
       }

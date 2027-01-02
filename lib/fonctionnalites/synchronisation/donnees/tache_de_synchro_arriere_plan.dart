@@ -4,6 +4,7 @@ import "package:flutter/foundation.dart";
 import "package:flutter/widgets.dart";
 import "package:workmanager/workmanager.dart";
 
+import "package:go_mystock/fonctionnalites/notifications/donnees/service_de_notifications.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/donnees/chargeur_sauvegarde_locale.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/donnees/sauvegarde_et_restauration_firestore.dart";
 import "package:go_mystock/noyau/configuration/configuration_firebase.dart";
@@ -11,6 +12,7 @@ import "package:go_mystock/noyau/donnees/base_locale.dart";
 import "package:go_mystock/noyau/donnees/ouverture_base.dart";
 import "package:go_mystock/noyau/injection/initialisation_firebase.dart";
 import "package:go_mystock/noyau/securite/role.dart";
+import "package:go_mystock/noyau/temps/horloge.dart";
 
 const String NOM_TACHE_SYNCHRO_FOND = "gomystock.synchro_periodique";
 
@@ -54,6 +56,12 @@ void repartiteurDeSynchro() {
           boutiqueId: boutiqueId,
           role: role,
           donnees: extrait,
+        );
+        // verifie aussi les alertes meme quand l'application est fermee
+        await ServiceDeNotifications(base, HorlogeSysteme()).verifierEtNotifier(
+          boutiqueId: boutiqueId,
+          utilisateurId: utilisateur.uid,
+          role: role,
         );
       } finally {
         await base.close();
