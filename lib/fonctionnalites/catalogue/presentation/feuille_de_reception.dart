@@ -1,7 +1,9 @@
 import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
+import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/conditionnement.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/ligne_de_stock_produit.dart";
+import "package:go_mystock/fonctionnalites/catalogue/donnees/depot_de_conditionnements_local.dart";
 import "package:go_mystock/fonctionnalites/catalogue/donnees/depot_de_reglages_de_vente.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/champ_date_expiration.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/controleur_de_stock.dart";
@@ -34,6 +36,8 @@ class _EtatFeuilleDeReception extends ConsumerState<FeuilleDeReception> {
   final TextEditingController _quantite = TextEditingController();
   final TextEditingController _cout = TextEditingController();
   late UniteDeSaisie _unite;
+  List<Conditionnement> _conditionnements = const [];
+  Conditionnement? _conditionnementChoisi;
   DateCalendaire? _dateExpiration;
   bool _parUnite = false;
   bool _expirationObligatoire = false;
@@ -54,9 +58,18 @@ class _EtatFeuilleDeReception extends ConsumerState<FeuilleDeReception> {
     final reglage = await ref
         .read(fournisseurReglagesDeVente)
         .lire(widget.produit.declinaisonId);
-    if (reglage != null && mounted) {
-      setState(() => _expirationObligatoire = reglage.aDateExpiration);
+    final conds = await ref
+        .read(fournisseurDepotDeConditionnements)
+        .lister(widget.produit.declinaisonId);
+    if (!mounted) {
+      return;
     }
+    setState(() {
+      if (reglage != null) {
+        _expirationObligatoire = reglage.aDateExpiration;
+      }
+      _conditionnements = conds;
+    });
   }
 
   String _libelleExpiration() {
@@ -74,6 +87,14 @@ class _EtatFeuilleDeReception extends ConsumerState<FeuilleDeReception> {
   }
 
   int? _quantiteEnBase() {
+    final cond = _conditionnementChoisi;
+    if (cond != null) {
+      final nombre = int.tryParse(_quantite.text.trim());
+      if (nombre == null || nombre <= 0) {
+        return null;
+      }
+      return cond.versUnitesDeBase(nombre);
+    }
     return _unite.enBase(_quantite.text);
   }
 
@@ -166,6 +187,10 @@ class _EtatFeuilleDeReception extends ConsumerState<FeuilleDeReception> {
       libelleCout = "Prix d'achat par ${uniteDePrix.symbole} (FCFA)";
       basculeCout = "Saisir le total payé";
     }
+    var libelleQuantite = "Quantité reçue (${_unite.symbole})";
+    if (_conditionnementChoisi != null) {
+      libelleQuantite = "Nombre de ${_conditionnementChoisi!.nom} (${_conditionnementChoisi!.libelleComplet(produit.unite)})";
+    }
     return SafeArea(
       child: SingleChildScrollView(
         padding: EdgeInsets.only(
@@ -187,15 +212,25 @@ class _EtatFeuilleDeReception extends ConsumerState<FeuilleDeReception> {
               style: JetonsTypographie.corpsPetit.copyWith(color: jetons.texteDoux),
             ),
             const SizedBox(height: ESPACE_16),
-            if (unites.length > 1) ...[
+            if (unites.length > 1 || _conditionnements.isNotEmpty) ...[
               Wrap(
                 spacing: ESPACE_8,
+                runSpacing: ESPACE_4,
                 children: [
                   for (final option in unites)
                     ChoiceChip(
                       label: Text(option.symbole),
-                      selected: option == _unite,
-                      onSelected: (_) => setState(() => _unite = option),
+                      selected: _conditionnementChoisi == null && option == _unite,
+                      onSelected: (_) => setState(() {
+                        _unite = option;
+                        _conditionnementChoisi = null;
+                      }),
+                    ),
+                  for (final cond in _conditionnements)
+                    ChoiceChip(
+                      label: Text(cond.nom),
+                      selected: _conditionnementChoisi?.id == cond.id,
+                      onSelected: (_) => setState(() => _conditionnementChoisi = cond),
                     ),
                 ],
               ),
@@ -206,7 +241,7 @@ class _EtatFeuilleDeReception extends ConsumerState<FeuilleDeReception> {
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                labelText: "Quantité reçue (${_unite.symbole})",
+                labelText: libelleQuantite,
                 errorText: _erreurDeQuantite,
               ),
             ),

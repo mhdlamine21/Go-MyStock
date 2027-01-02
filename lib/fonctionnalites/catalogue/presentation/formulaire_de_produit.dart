@@ -12,6 +12,7 @@ import "package:go_mystock/fonctionnalites/catalogue/presentation/choix_des_unit
 import "package:go_mystock/fonctionnalites/catalogue/presentation/controleur_de_stock.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/liste_des_lots.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/saisies_de_catalogue.dart";
+import "package:go_mystock/fonctionnalites/catalogue/presentation/section_conditionnements.dart";
 import "package:go_mystock/fonctionnalites/scan/domaine/services/codes_qr.dart";
 import "package:go_mystock/fonctionnalites/scan/donnees/generateur_d_etiquettes_pdf.dart";
 import "package:go_mystock/fonctionnalites/scan/presentation/bouton_de_scan.dart";
@@ -434,6 +435,7 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
                   auClic: _enregistrer,
                 ),
                 if (_estEnModification) ...[
+                  SectionConditionnements(fiche: widget.fiche!),
                   ListeDesLots(fiche: widget.fiche!),
                   const SizedBox(height: ESPACE_12),
                   TextButton(

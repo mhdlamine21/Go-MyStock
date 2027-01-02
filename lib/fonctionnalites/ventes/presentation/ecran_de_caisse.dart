@@ -3,6 +3,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 
 import "package:go_mystock/fonctionnalites/authentification/presentation/libelles_de_role.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/article_de_caisse.dart";
+import "package:go_mystock/fonctionnalites/catalogue/donnees/depot_de_conditionnements_local.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/formatage_de_stock.dart";
 import "package:go_mystock/fonctionnalites/facturation/domaine/entites/facture.dart";
 import "package:go_mystock/fonctionnalites/facturation/presentation/ecran_de_facture.dart";
@@ -282,6 +283,9 @@ class _EtatEcranDeCaisse extends ConsumerState<EcranDeCaisse> {
     final peutDepasser = session != null &&
         PolitiqueDePermissions.autorise(session.role, Permission.accorderRemiseLibre);
     final disponible = await controleur.stockDisponible(ligne.declinaisonId);
+    final conds = await ref
+        .read(fournisseurDepotDeConditionnements)
+        .lister(ligne.declinaisonId);
     if (!mounted) {
       return;
     }
@@ -291,6 +295,7 @@ class _EtatEcranDeCaisse extends ConsumerState<EcranDeCaisse> {
         ligne: ligne,
         stockDisponible: disponible,
         peutDepasserStock: peutDepasser,
+        conditionnements: conds,
       ),
     );
     if (saisie == null) {

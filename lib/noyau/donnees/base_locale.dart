@@ -11,6 +11,7 @@ import "package:go_mystock/noyau/donnees/tables/tables_authentification.dart";
 import "package:go_mystock/noyau/donnees/tables/tables_boutique.dart";
 import "package:go_mystock/noyau/donnees/tables/tables_catalogue.dart";
 import "package:go_mystock/noyau/donnees/tables/tables_cloture.dart";
+import "package:go_mystock/noyau/donnees/tables/tables_conditionnements.dart";
 import "package:go_mystock/noyau/donnees/tables/tables_credit.dart";
 import "package:go_mystock/noyau/donnees/tables/tables_historique_prix.dart";
 import "package:go_mystock/noyau/donnees/tables/tables_inventaires.dart";
@@ -31,6 +32,7 @@ part "base_locale.g.dart";
     Emplacements,
     Produits,
     Declinaisons,
+    Conditionnements,
     HistoriquePrix,
     Lots,
     CoutsLots,
