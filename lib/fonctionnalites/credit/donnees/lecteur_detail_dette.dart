@@ -1,11 +1,9 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
-import "package:go_mystock/fonctionnalites/authentification/presentation/libelles_de_role.dart";
 import "package:go_mystock/fonctionnalites/credit/domaine/entites/client_credit.dart";
 import "package:go_mystock/fonctionnalites/credit/domaine/services/repartition_paiements_dette.dart";
 import "package:go_mystock/fonctionnalites/facturation/domaine/entites/facture.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/vente.dart";
-import "package:go_mystock/fonctionnalites/ventes/presentation/formatage_d_historique.dart";
 import "package:go_mystock/noyau/donnees/base_locale.dart";
 import "package:go_mystock/noyau/injection/fournisseurs.dart";
 import "package:go_mystock/noyau/securite/role.dart";
@@ -27,13 +25,17 @@ final class DetailVenteDette {
   final Role roleVendeur;
   final ResultatRepartitionDette repartition;
 
-  FactureBoutique construireFacture({required String nomClient}) {
+  FactureBoutique construireFacture({
+    required String nomClient,
+    required String roleCaissier,
+    required String Function(Quantite quantite, int diviseurDePrix) formaterUnite,
+  }) {
     return FactureBoutique(
       numero: vente.id,
       nomBoutique: nomBoutique,
       nomClient: nomClient,
       nomCaissier: nomVendeur,
-      roleCaissier: LibellesDeRole.pour(roleVendeur),
+      roleCaissier: roleCaissier,
       dateEmission: vente.creeLe,
       remise: vente.remiseMontant,
       montantPaye: repartition.totalPaye,
@@ -44,7 +46,7 @@ final class DetailVenteDette {
             quantite: etatLigne.ligne.quantite.unites,
             prixUnitaire: etatLigne.ligne.prixUnitaire,
             diviseurDePrix: etatLigne.ligne.diviseurDePrix,
-            unite: FormatageDHistorique.quantite(
+            unite: formaterUnite(
               etatLigne.ligne.quantite,
               etatLigne.ligne.diviseurDePrix,
             ),

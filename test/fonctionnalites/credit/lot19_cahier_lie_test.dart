@@ -252,7 +252,11 @@ void main() {
     final detail = await LecteurDetailDette(base).chargerPourDette(resume);
     expect(detail, isNotNull);
     expect(detail!.nomVendeur, "Moussa");
-    final facture = detail.construireFacture(nomClient: "Fatou");
+    final facture = detail.construireFacture(
+      nomClient: "Fatou",
+      roleCaissier: "Vendeur",
+      formaterUnite: (qte, diviseur) => "${qte.unites}",
+    );
     expect(facture.paye.francs, 1000);
     expect(facture.resteAPayer.francs, 0);
     expect(facture.lignes.single.etat, "Payée");

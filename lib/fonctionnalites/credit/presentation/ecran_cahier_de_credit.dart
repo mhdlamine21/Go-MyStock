@@ -2,6 +2,7 @@ import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
+import "package:go_mystock/fonctionnalites/authentification/presentation/libelles_de_role.dart";
 import "package:go_mystock/fonctionnalites/credit/domaine/entites/client_credit.dart";
 import "package:go_mystock/fonctionnalites/credit/domaine/services/repartition_paiements_dette.dart";
 import "package:go_mystock/fonctionnalites/credit/donnees/lecteur_detail_dette.dart";
@@ -338,7 +339,11 @@ class _EtatEcranCahierDeCredit extends ConsumerState<EcranCahierDeCredit> {
   }
 
   Future<void> _ouvrirFactureDette(ResumeDette resume, DetailVenteDette detail) async {
-    final facture = detail.construireFacture(nomClient: resume.client.nom);
+    final facture = detail.construireFacture(
+      nomClient: resume.client.nom,
+      roleCaissier: LibellesDeRole.pour(detail.roleVendeur),
+      formaterUnite: FormatageDHistorique.quantite,
+    );
     await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => EcranDeFacture(facture: facture)),
     );
