@@ -237,6 +237,7 @@ class LecteurDeCourbes {
   Future<DonneesDeCourbes> lire({
     required String boutiqueId,
     required Role role,
+    DateTime? depuis,
   }) async {
     final ventes = await (_base.select(_base.ventes)
           ..where(
@@ -252,7 +253,12 @@ class LecteurDeCourbes {
 
     final parJour = <String, int>{};
     final parVendeur = <String, int>{};
-    for (final v in ventes) {
+    final ventesTriees = List<LigneVente>.from(ventes)
+      ..sort((a, b) => a.creeLe.compareTo(b.creeLe));
+    for (final v in ventesTriees) {
+      if (depuis != null && v.creeLe.toUtc().isBefore(depuis.toUtc())) {
+        continue;
+      }
       final d = v.creeLe.toLocal();
       final cleJour = "${d.day.toString().padLeft(2, "0")}/${d.month.toString().padLeft(2, "0")}";
       final montant = v.montantRecu ?? v.total;
@@ -266,6 +272,9 @@ class LecteurDeCourbes {
         .get();
     final parPerte = <String, int>{};
     for (final m in mouvements) {
+      if (depuis != null && m.horodatage.toUtc().isBefore(depuis.toUtc())) {
+        continue;
+      }
       if (m.typeDeMouvement == TypeDeMouvement.perte) {
         parPerte["Perte"] = (parPerte["Perte"] ?? 0) + m.variation.abs();
       } else if (m.typeDeMouvement == TypeDeMouvement.casse) {
