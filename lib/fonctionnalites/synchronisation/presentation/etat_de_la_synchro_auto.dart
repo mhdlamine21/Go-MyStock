@@ -4,6 +4,7 @@ import "package:meta/meta.dart";
 final class EtatDeLaSynchroAuto {
   const EtatDeLaSynchroAuto({
     this.estEnCours = false,
+    this.estHorsLigne = false,
     this.nombreEnAttente = 0,
     this.nombreBloquees = 0,
     this.derniereReussiteLe,
@@ -12,6 +13,7 @@ final class EtatDeLaSynchroAuto {
   });
 
   final bool estEnCours;
+  final bool estHorsLigne;
   final int nombreEnAttente;
   final int nombreBloquees;
   final DateTime? derniereReussiteLe;
@@ -20,10 +22,12 @@ final class EtatDeLaSynchroAuto {
   final String? message;
   final bool aBesoinDeReconnexion;
 
-  bool get estAJour => nombreEnAttente == 0 && nombreBloquees == 0 && message == null;
+  bool get estAJour =>
+      nombreEnAttente == 0 && nombreBloquees == 0 && message == null && !estHorsLigne;
 
   EtatDeLaSynchroAuto copier({
     bool? estEnCours,
+    bool? estHorsLigne,
     int? nombreEnAttente,
     int? nombreBloquees,
     DateTime? derniereReussiteLe,
@@ -37,6 +41,7 @@ final class EtatDeLaSynchroAuto {
     }
     return EtatDeLaSynchroAuto(
       estEnCours: estEnCours ?? this.estEnCours,
+      estHorsLigne: estHorsLigne ?? this.estHorsLigne,
       nombreEnAttente: nombreEnAttente ?? this.nombreEnAttente,
       nombreBloquees: nombreBloquees ?? this.nombreBloquees,
       derniereReussiteLe: derniereReussiteLe ?? this.derniereReussiteLe,

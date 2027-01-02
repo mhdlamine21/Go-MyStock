@@ -54,13 +54,22 @@ class ControleurDeStock extends Notifier<EtatDeStock> {
 
   // rend null quand tout va bien, sinon le message a afficher dans le formulaire
   Future<String?> creerProduit(DemandeDeProduit demande, {ReglageDeVente? reglage}) async {
+    final resultat = await creerProduitAvecId(demande, reglage: reglage);
+    return resultat.erreur;
+  }
+
+  Future<({String? erreur, String? declinaisonId})> creerProduitAvecId(
+    DemandeDeProduit demande, {
+    ReglageDeVente? reglage,
+  }) async {
     final resultat = await ref.read(fournisseurCreerProduit).executer(demande);
     final erreur = resultat.erreurOuNull;
     if (erreur != null) {
-      return _messagePourCode(erreur.code);
+      return (erreur: _messagePourCode(erreur.code), declinaisonId: null);
     }
+    final declinaisonId = resultat.valeurOuNull!;
     if (reglage != null) {
-      await ref.read(fournisseurReglagesDeVente).enregistrer(resultat.valeurOuNull!, reglage);
+      await ref.read(fournisseurReglagesDeVente).enregistrer(declinaisonId, reglage);
     }
     state = state.copier(
       effacerMessages: true,
@@ -68,7 +77,7 @@ class ControleurDeStock extends Notifier<EtatDeStock> {
     );
     ref.read(fournisseurDemandesDeSynchro.notifier).demander();
     await charger();
-    return null;
+    return (erreur: null, declinaisonId: declinaisonId);
   }
 
   Future<FicheDeProduit?> ficheDuProduit(String declinaisonId) {
@@ -128,6 +137,8 @@ class ControleurDeStock extends Notifier<EtatDeStock> {
     if (session == null) {
       return "Session fermée. Reconnectez-vous.";
     }
+    final reglage = await ref.read(fournisseurReglagesDeVente).lire(produit.declinaisonId);
+    final expirationObligatoire = reglage?.aDateExpiration ?? false;
     final demande = DemandeDeReception(
       receptionId: ref.read(fournisseurGenerateurDIdentifiants).suivant(),
       boutiqueId: session.boutiqueId,
@@ -143,6 +154,7 @@ class ControleurDeStock extends Notifier<EtatDeStock> {
           numeroDeLot: numeroDeLot,
           datePeremption: datePeremption,
           diviseurDePrix: produit.unite.diviseurDePrix,
+          dateExpirationObligatoire: expirationObligatoire,
         ),
       ],
     );

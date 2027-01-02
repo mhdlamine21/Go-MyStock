@@ -2,6 +2,8 @@ import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/ligne_de_stock_produit.dart";
+import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/unite_de_base.dart";
+import "package:go_mystock/noyau/types/quantite.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/controleur_de_stock.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/ecran_des_archives.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/etat_de_stock.dart";
@@ -11,13 +13,16 @@ import "package:go_mystock/fonctionnalites/catalogue/presentation/feuille_de_per
 import "package:go_mystock/fonctionnalites/catalogue/presentation/feuille_de_reception.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/formatage_de_stock.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/formulaire_de_produit.dart";
+import "package:go_mystock/fonctionnalites/catalogue/presentation/vignette_produit.dart";
 import "package:go_mystock/noyau/composants/bandeau_erreur.dart";
 import "package:go_mystock/noyau/composants/etat_vide.dart";
 import "package:go_mystock/noyau/composants/icone_go_mystock.dart";
 import "package:go_mystock/noyau/composants/nom_icone.dart";
+import "package:go_mystock/fonctionnalites/scan/domaine/services/codes_qr.dart";
 import "package:go_mystock/fonctionnalites/scan/presentation/bouton_de_scan.dart";
 import "package:go_mystock/noyau/composants/pastille_statut.dart";
 import "package:go_mystock/noyau/composants/squelette.dart";
+import "package:go_mystock/noyau/donnees/base_locale.dart";
 import "package:go_mystock/noyau/injection/fournisseurs.dart";
 import "package:go_mystock/noyau/securite/politique_de_permissions.dart";
 import "package:go_mystock/noyau/securite/role.dart";
@@ -42,10 +47,67 @@ class _EtatEcranDeStock extends ConsumerState<EcranDeStock> {
     super.dispose();
   }
 
-  // un code scanne remplit la recherche : le produit correspondant remonte seul
-  void _chercherLeCode(String code) {
+  // un code scanne : si c'est un QR de lot, affiche la fiche du lot ; sinon recherche produit
+  Future<void> _chercherLeCode(String code) async {
+    final lotId = extraireLotIdDepuisQr(code);
+    if (lotId != null) {
+      await _afficherLotScanne(lotId);
+      return;
+    }
     _recherche.text = code;
-    ref.read(fournisseurControleurDeStock.notifier).rechercher(code);
+    await ref.read(fournisseurControleurDeStock.notifier).rechercher(code);
+  }
+
+  Future<void> _afficherLotScanne(String lotId) async {
+    final base = ref.read(fournisseurBaseLocale);
+    final lot = await (base.select(base.lots)..where((t) => t.id.equals(lotId))).getSingleOrNull();
+    if (lot == null || !mounted) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Lot introuvable.")),
+        );
+      }
+      return;
+    }
+    final declinaison = await (base.select(base.declinaisons)
+          ..where((t) => t.id.equals(lot.declinaisonId)))
+        .getSingleOrNull();
+    LigneProduit? produit;
+    if (declinaison != null) {
+      produit = await (base.select(base.produits)
+            ..where((t) => t.id.equals(declinaison.produitId)))
+          .getSingleOrNull();
+    }
+    final mouvements = await (base.select(base.mouvementsDeStock)
+          ..where((t) => t.lotId.equals(lot.id)))
+        .get();
+    var reste = 0;
+    for (final m in mouvements) {
+      reste += m.variation;
+    }
+    if (!mounted) {
+      return;
+    }
+    final nom = produit?.nom ?? "Produit";
+    final unite = produit?.uniteDeBase ?? UniteDeBase.piece;
+    final expiration = lot.datePeremption ?? "Sans date";
+    await showDialog<void>(
+      context: context,
+      builder: (dialogue) => AlertDialog(
+        title: Text(nom),
+        content: Text(
+          "Numéro de lot : ${lot.numeroDeLot}\n"
+          "Expiration : $expiration\n"
+          "Reste en stock : ${FormatageDeStock.quantite(Quantite(reste), unite)}",
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(dialogue).pop(),
+            child: const Text("Fermer"),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -54,10 +116,48 @@ class _EtatEcranDeStock extends ConsumerState<EcranDeStock> {
     Future.microtask(() => ref.read(fournisseurControleurDeStock.notifier).charger());
   }
 
-  void _ouvrirLeFormulaire() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const FormulaireDeProduit()),
+  Future<void> _ouvrirLeFormulaire() async {
+    final nouvelleDeclinaisonId = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(builder: (_) => const FormulaireDeProduit()),
     );
+    if (nouvelleDeclinaisonId == null || !mounted) {
+      return;
+    }
+    final session = ref.read(fournisseurSession);
+    if (session == null ||
+        !PolitiqueDePermissions.autorise(session.role, Permission.receptionner)) {
+      return;
+    }
+    LigneDeStockProduit? produit;
+    for (final ligne in ref.read(fournisseurControleurDeStock).lignes) {
+      if (ligne.declinaisonId == nouvelleDeclinaisonId) {
+        produit = ligne;
+        break;
+      }
+    }
+    if (produit == null || !mounted) {
+      return;
+    }
+    final veutReceptionner = await showDialog<bool>(
+      context: context,
+      builder: (dialogue) => AlertDialog(
+        title: const Text("Réceptionner une quantité maintenant ?"),
+        content: Text("Voulez-vous ajouter du stock pour « ${produit!.libelle} » ?"),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogue).pop(false),
+            child: const Text("Non"),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogue).pop(true),
+            child: const Text("Oui"),
+          ),
+        ],
+      ),
+    );
+    if (veutReceptionner == true && mounted) {
+      _ouvrirUneFeuille(FeuilleDeReception(produit: produit));
+    }
   }
 
   void _ouvrirLesArchives() {
@@ -229,9 +329,17 @@ class _EtatEcranDeStock extends ConsumerState<EcranDeStock> {
         return _TuileDeStock(
           produit: produit,
           auClic: _actionDeLaTuile(produit, droits),
+          surInventaire: _actionInventaire(produit, droits),
         );
       },
     );
+  }
+
+  VoidCallback? _actionInventaire(LigneDeStockProduit produit, _DroitsDeStock droits) {
+    if (!produit.estEnAnomalie || !droits.peutCompter) {
+      return null;
+    }
+    return () => _ouvrirUneFeuille(FeuilleDInventaire(produit: produit));
   }
 
   VoidCallback? _actionDeLaTuile(LigneDeStockProduit produit, _DroitsDeStock droits) {
@@ -289,10 +397,15 @@ class _DroitsDeStock {
 }
 
 class _TuileDeStock extends StatelessWidget {
-  const _TuileDeStock({required this.produit, required this.auClic});
+  const _TuileDeStock({
+    required this.produit,
+    required this.auClic,
+    this.surInventaire,
+  });
 
   final LigneDeStockProduit produit;
   final VoidCallback? auClic;
+  final VoidCallback? surInventaire;
 
   @override
   Widget build(BuildContext context) {
@@ -315,6 +428,13 @@ class _TuileDeStock extends StatelessWidget {
           ),
           child: Row(
             children: [
+              VignetteProduit(
+                cheminPhoto: produit.cheminPhoto,
+                taille: 48,
+                autoriserZoom: true,
+                nomProduit: produit.libelle,
+              ),
+              const SizedBox(width: ESPACE_12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -352,9 +472,15 @@ class _TuileDeStock extends StatelessWidget {
   // jamais la couleur seule : chaque etat porte un texte et une icone
   List<Widget> _pastille() {
     if (produit.estEnAnomalie) {
-      return const [
-        SizedBox(height: ESPACE_4),
-        PastilleStatut(texte: "Stock négatif", type: TypeDePastille.erreur),
+      return [
+        const SizedBox(height: ESPACE_4),
+        const PastilleStatut(texte: "À vérifier", type: TypeDePastille.erreur),
+        if (surInventaire != null)
+          TextButton.icon(
+            onPressed: surInventaire,
+            icon: const Icon(Icons.fact_check_outlined, size: 18),
+            label: const Text("Inventaire"),
+          ),
       ];
     }
     if (produit.estEnRupture) {

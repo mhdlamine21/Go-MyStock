@@ -1,6 +1,8 @@
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 
+import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/conditionnement.dart";
+import "package:go_mystock/fonctionnalites/catalogue/presentation/formatage_de_stock.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/ligne_de_panier.dart";
 import "package:go_mystock/noyau/types/montant.dart";
 import "package:go_mystock/noyau/types/quantite.dart";
@@ -17,9 +19,18 @@ class SaisieDArticle {
 }
 
 class FenetreDArticle extends StatefulWidget {
-  const FenetreDArticle({super.key, required this.ligne});
+  const FenetreDArticle({
+    super.key,
+    required this.ligne,
+    this.stockDisponible,
+    this.peutDepasserStock = true,
+    this.conditionnements = const [],
+  });
 
   final LigneDePanier ligne;
+  final int? stockDisponible;
+  final bool peutDepasserStock;
+  final List<Conditionnement> conditionnements;
 
   @override
   State<FenetreDArticle> createState() => _EtatFenetreDArticle();
@@ -29,6 +40,7 @@ class _EtatFenetreDArticle extends State<FenetreDArticle> {
   final _quantite = TextEditingController();
   final _montant = TextEditingController();
   late UniteDeSaisie _unite;
+  Conditionnement? _conditionnement;
   bool _parUnite = false;
   bool _quantiteModifiee = false;
   String? _erreur;
@@ -86,8 +98,20 @@ class _EtatFenetreDArticle extends State<FenetreDArticle> {
     });
   }
 
+  int? _unitesSaisies() {
+    final cond = _conditionnement;
+    if (cond != null) {
+      final nombre = int.tryParse(_quantite.text.trim());
+      if (nombre == null || nombre <= 0) {
+        return null;
+      }
+      return cond.versUnitesDeBase(nombre);
+    }
+    return _unite.enBase(_quantite.text);
+  }
+
   SaisieDArticle? get _saisie {
-    final unites = _unite.enBase(_quantite.text);
+    final unites = _unitesSaisies();
     final francs = int.tryParse(_montant.text);
     if (unites == null || francs == null || francs <= 0) {
       return null;
@@ -129,6 +153,14 @@ class _EtatFenetreDArticle extends State<FenetreDArticle> {
       setState(() => _erreur = "Vérifiez la quantité et le prix");
       return;
     }
+    final disponible = widget.stockDisponible;
+    if (disponible != null &&
+        !widget.peutDepasserStock &&
+        saisie.quantite.unites > disponible) {
+      final reste = FormatageDeStock.quantite(Quantite(disponible), widget.ligne.uniteDeBase);
+      setState(() => _erreur = "Il reste $reste");
+      return;
+    }
     Navigator.of(context).pop(saisie);
   }
 
@@ -137,7 +169,13 @@ class _EtatFenetreDArticle extends State<FenetreDArticle> {
     final ligne = widget.ligne;
     final unites = ligne.reglage?.unites ?? UniteDeSaisie.pour(_reference.famille);
     final souhaite = ligne.prixSouhaite;
-    final quantite = _unite.enBase(_quantite.text);
+    final souhaiterQuantite = _unitesSaisies();
+    final quantite = souhaiterQuantite;
+    var libelleQuantite = "Quantité (${_unite.symbole})";
+    if (_conditionnement != null) {
+      libelleQuantite =
+          "Nombre de ${_conditionnement!.nom} (${_conditionnement!.libelleComplet(ligne.uniteDeBase)})";
+    }
     var libelle = "Le client paie (FCFA)";
     var bascule = "Taper le prix pour 1 ${_prixPour.symbole}";
     if (_parUnite) {
@@ -151,15 +189,28 @@ class _EtatFenetreDArticle extends State<FenetreDArticle> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (unites.length > 1)
+            if (unites.length > 1 || widget.conditionnements.isNotEmpty)
               Wrap(
                 spacing: 8,
                 children: [
                   for (final unite in unites)
                     ChoiceChip(
                       label: Text(unite.symbole),
-                      selected: unite == _unite,
-                      onSelected: (_) => _changerUnite(unite),
+                      selected: _conditionnement == null && unite == _unite,
+                      onSelected: (_) {
+                        _conditionnement = null;
+                        _changerUnite(unite);
+                      },
+                    ),
+                  for (final cond in widget.conditionnements)
+                    ChoiceChip(
+                      label: Text(cond.nom),
+                      selected: _conditionnement?.id == cond.id,
+                      onSelected: (_) => setState(() {
+                        _conditionnement = cond;
+                        _quantite.text = "1";
+                        _erreur = null;
+                      }),
                     ),
                 ],
               ),
@@ -167,7 +218,7 @@ class _EtatFenetreDArticle extends State<FenetreDArticle> {
               key: const Key("champ_quantite"),
               controller: _quantite,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(labelText: "Quantité (${_unite.symbole})"),
+              decoration: InputDecoration(labelText: libelleQuantite),
               onChanged: (_) => setState(() => _quantiteModifiee = true),
             ),
             TextField(
@@ -194,6 +245,13 @@ class _EtatFenetreDArticle extends State<FenetreDArticle> {
               Text(
                 "Souhaité : ${souhaite.fois(quantite, diviseur: ligne.diviseurDePrix).formater()}",
               ),
+            if (widget.stockDisponible != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                "Stock disponible : ${FormatageDeStock.quantite(Quantite(widget.stockDisponible!), ligne.uniteDeBase)}",
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
             const SizedBox(height: 12),
             Text(_resume, style: Theme.of(context).textTheme.titleMedium),
             if (_erreur != null) Text(_erreur!, style: const TextStyle(color: Colors.red)),

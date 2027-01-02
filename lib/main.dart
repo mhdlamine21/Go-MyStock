@@ -3,7 +3,12 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 
 import "package:go_mystock/fonctionnalites/authentification/presentation/ecran_de_connexion.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/ecran_de_stock.dart";
+import "package:go_mystock/fonctionnalites/credit/presentation/ecran_cahier_de_credit.dart";
+import "package:go_mystock/fonctionnalites/inventaire/presentation/ecran_gestion_inventaires.dart";
 import "package:go_mystock/fonctionnalites/menu/presentation/ecran_menu.dart";
+import "package:go_mystock/fonctionnalites/notifications/domaine/services/resume_de_notifications.dart";
+import "package:go_mystock/fonctionnalites/notifications/donnees/service_de_notifications.dart";
+import "package:go_mystock/fonctionnalites/synchronisation/donnees/tache_de_synchro_arriere_plan.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/presentation/declencheur_de_synchro.dart";
 import "package:go_mystock/fonctionnalites/tableau_de_bord/presentation/ecran_d_accueil.dart";
 import "package:go_mystock/fonctionnalites/tableau_de_bord/presentation/ecran_d_alertes.dart";
@@ -54,8 +59,12 @@ class _EtatDemarrageGoMyStock extends State<_DemarrageGoMyStock> {
     if (!mounted) {
       return;
     }
+    final etat = resultats.first as EtatDeFirebase;
+    if (etat.estPret) {
+      await planifierSynchroArrierePlan();
+    }
     setState(() {
-      _etatFirebase = resultats.first as EtatDeFirebase;
+      _etatFirebase = etat;
     });
   }
 
@@ -100,11 +109,71 @@ class ApplicationGoMyStock extends StatelessWidget {
 }
 
 // les ecrans reels arrivent module par module, chaque onglet affiche pour l'instant un etat vide
-class _PageRacine extends ConsumerWidget {
+class _PageRacine extends ConsumerStatefulWidget {
   const _PageRacine();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_PageRacine> createState() => _EtatPageRacine();
+}
+
+class _EtatPageRacine extends ConsumerState<_PageRacine> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() async {
+      await ref.read(fournisseurServiceDeNotifications).initialiser(
+        surClic: (cible) {
+          ref.read(fournisseurNotificationEnAttente.notifier).state = cible;
+        },
+      );
+      _consommerNotificationSiPret();
+    });
+  }
+
+  void _consommerNotificationSiPret() {
+    if (!mounted) {
+      return;
+    }
+    final session = ref.read(fournisseurSession);
+    final cible = ref.read(fournisseurNotificationEnAttente);
+    if (session == null || cible == null) {
+      return;
+    }
+    ref.read(fournisseurNotificationEnAttente.notifier).state = null;
+    ref.read(fournisseurServiceDeNotifications).effacerNotification(cible);
+    if (cible == CibleNotification.alertes) {
+      ref.read(fournisseurDestination.notifier).choisir(DestinationPrincipale.alertes);
+      return;
+    }
+    final navigateur = CLE_DE_NAVIGATION.currentState;
+    if (navigateur == null) {
+      return;
+    }
+    if (cible == CibleNotification.credit) {
+      navigateur.push(
+        MaterialPageRoute<void>(builder: (_) => const EcranCahierDeCredit()),
+      );
+      return;
+    }
+    if (cible == CibleNotification.inventaires) {
+      navigateur.push(
+        MaterialPageRoute<void>(builder: (_) => const EcranGestionInventaires()),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(fournisseurSession, (_, nouvelle) {
+      if (nouvelle != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _consommerNotificationSiPret());
+      }
+    });
+    ref.listen(fournisseurNotificationEnAttente, (_, cible) {
+      if (cible != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _consommerNotificationSiPret());
+      }
+    });
     final session = ref.watch(fournisseurSession);
     if (session == null) {
       return const EcranDeConnexion();

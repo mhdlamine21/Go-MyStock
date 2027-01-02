@@ -10,6 +10,7 @@ class LongueursDePin extends Table {
   // le sel du code concerne : un nouveau code rend la ligne perimee
   TextColumn get sel => text()();
   IntColumn get longueur => integer()();
+  BoolColumn get biometrieActivee => boolean().withDefault(const Constant(false))();
 
   @override
   Set<Column> get primaryKey => {utilisateurId};

@@ -9,6 +9,8 @@ abstract interface class DepotDeParametres {
     required String boutiqueId,
     required String nomDeBoutique,
     required int delaiDInactiviteEnMinutes,
+    bool remplirPrixAutomatiquement = true,
+    int plafondCreditParDefaut = 0,
     required DateTime modifieLe,
   });
 }

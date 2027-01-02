@@ -72,4 +72,18 @@ class DepotDeReceptionsLocal implements DepotDeReceptions {
           );
     });
   }
+
+  @override
+  Future<int> nombreDeLotsDuJour({required String boutiqueId, required String prefixe}) async {
+    final requete = _base.select(_base.lots).join([
+      innerJoin(_base.declinaisons, _base.declinaisons.id.equalsExp(_base.lots.declinaisonId)),
+      innerJoin(_base.produits, _base.produits.id.equalsExp(_base.declinaisons.produitId)),
+    ])
+      ..where(
+        _base.produits.boutiqueId.equals(boutiqueId) &
+            _base.lots.numeroDeLot.like("$prefixe%"),
+      );
+    final lignes = await requete.get();
+    return lignes.length;
+  }
 }

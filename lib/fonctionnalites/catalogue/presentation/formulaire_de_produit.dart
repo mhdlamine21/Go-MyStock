@@ -1,5 +1,6 @@
 import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:image_picker/image_picker.dart";
 
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/demande_de_modification.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/demande_de_produit.dart";
@@ -10,8 +11,14 @@ import "package:go_mystock/fonctionnalites/catalogue/donnees/depot_de_reglages_d
 import "package:go_mystock/fonctionnalites/catalogue/presentation/champ_categorie.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/choix_des_unites.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/controleur_de_stock.dart";
+import "package:go_mystock/fonctionnalites/catalogue/presentation/liste_des_lots.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/saisies_de_catalogue.dart";
+import "package:go_mystock/fonctionnalites/catalogue/presentation/section_conditionnements.dart";
+import "package:go_mystock/fonctionnalites/catalogue/presentation/vignette_produit.dart";
+import "package:go_mystock/fonctionnalites/scan/domaine/services/codes_qr.dart";
+import "package:go_mystock/fonctionnalites/scan/donnees/generateur_d_etiquettes_pdf.dart";
 import "package:go_mystock/fonctionnalites/scan/presentation/bouton_de_scan.dart";
+import "package:printing/printing.dart";
 import "package:go_mystock/noyau/composants/bandeau_erreur.dart";
 import "package:go_mystock/noyau/composants/bouton_principal.dart";
 import "package:go_mystock/noyau/injection/fournisseurs.dart";
@@ -40,8 +47,41 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
   UniteDeBase _unite = UniteDeBase.piece;
   Set<UniteDeSaisie> _cochees = {};
   UniteDeSaisie? _unitePrix;
+  UniteDeSaisie? _uniteSeuil;
+  bool _aDateExpiration = false;
+  String? _cheminPhoto;
+
+  Future<void> _choisirPhoto(ImageSource source) async {
+    try {
+      final image = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 800,
+        maxHeight: 800,
+        imageQuality: 80,
+      );
+      if (image == null) {
+        return;
+      }
+      final id = ref.read(fournisseurGenerateurDIdentifiants).suivant();
+      final copie = await copierPhotoProduitLocalement(image.path, id);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _cheminPhoto = copie;
+      });
+    } on Object {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Impossible d'ajouter la photo. Réessayez.")),
+      );
+    }
+  }
 
   UniteDeSaisie get _prixPour => _unitePrix ?? _unite.uniteDePrix;
+  UniteDeSaisie get _seuilPour => _uniteSeuil ?? _unite.uniteDePrix;
 
   Set<UniteDeSaisie> get _unitesDeVente {
     if (_cochees.isEmpty) {
@@ -58,6 +98,7 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
     setState(() {
       _cochees = reglage.unites.toSet();
       _unitePrix = reglage.unitePrix;
+      _aDateExpiration = reglage.aDateExpiration;
       for (final champ in [_prix, _prixMinimum]) {
         final francs = int.tryParse(champ.text);
         if (francs != null) {
@@ -104,6 +145,7 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
     }
     _codeBarres.text = fiche.codeBarres ?? "";
     _unite = fiche.unite;
+    _cheminPhoto = fiche.cheminPhoto;
     final seuil = fiche.seuilDAlerte;
     if (seuil != null) {
       _seuil.text = SaisiesDeCatalogue.texteDeQuantite(seuil, fiche.unite);
@@ -136,7 +178,14 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
     final texteMinimum = _prixMinimum.text.trim();
     final minimum = _versReference(SaisiesDeCatalogue.montant(texteMinimum));
     final texteSeuil = _seuil.text.trim();
-    final seuil = SaisiesDeCatalogue.quantite(texteSeuil, _unite);
+    int? seuilEnBase;
+    if (texteSeuil.isNotEmpty) {
+      if (RegExp(r"^0+$").hasMatch(texteSeuil)) {
+        seuilEnBase = 0;
+      } else {
+        seuilEnBase = _seuilPour.enBase(texteSeuil);
+      }
+    }
     setState(() {
       _erreurDeNom = null;
       _erreurDePrix = null;
@@ -154,7 +203,7 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
       if (texteMinimum.isNotEmpty && minimum == null) {
         _erreurDePrix = "Prix minimum invalide";
       }
-      if (texteSeuil.isNotEmpty && seuil == null) {
+      if (texteSeuil.isNotEmpty && seuilEnBase == null) {
         _erreurDeSeuil = "Saisissez un nombre valide";
       }
     });
@@ -164,10 +213,15 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
     setState(() => _estEnEnvoi = true);
     final controleur = ref.read(fournisseurControleurDeStock.notifier);
     final fiche = widget.fiche;
-    final reglage = ReglageDeVente(unites: _unitesDeVente.toList(), unitePrix: _prixPour);
+    final reglage = ReglageDeVente(
+      unites: _unitesDeVente.toList(),
+      unitePrix: _prixPour,
+      aDateExpiration: _aDateExpiration,
+    );
     String? message;
+    String? nouvelleDeclinaisonId;
     if (fiche == null) {
-      message = await controleur.creerProduit(
+      final res = await controleur.creerProduitAvecId(
         DemandeDeProduit(
           boutiqueId: session.boutiqueId,
           role: session.role,
@@ -176,10 +230,14 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
           prixDeVente: prix!,
           categorie: _categorie.text,
           codeBarres: _codeBarres.text,
-          seuilDAlerte: seuil?.unites,
+          seuilDAlerte: seuilEnBase,
+          auteurId: session.utilisateurId,
+          cheminPhoto: _cheminPhoto,
         ),
         reglage: reglage,
       );
+      message = res.erreur;
+      nouvelleDeclinaisonId = res.declinaisonId;
     } else {
       message = await controleur.modifierProduit(
         DemandeDeModification(
@@ -191,7 +249,9 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
           prixMinimum: minimum,
           categorie: _categorie.text,
           codeBarres: _codeBarres.text,
-          seuilDAlerte: seuil?.unites,
+          seuilDAlerte: seuilEnBase,
+          auteurId: session.utilisateurId,
+          cheminPhoto: _cheminPhoto,
         ),
         reglage: reglage,
       );
@@ -200,7 +260,7 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
       return;
     }
     if (message == null) {
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(nouvelleDeclinaisonId);
       return;
     }
     setState(() {
@@ -273,6 +333,42 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
             child: ListView(
               padding: const EdgeInsets.all(ESPACE_16),
               children: [
+                Row(
+                  children: [
+                    VignetteProduit(
+                      cheminPhoto: _cheminPhoto,
+                      taille: 72,
+                      autoriserZoom: true,
+                      nomProduit: _nom.text.trim(),
+                    ),
+                    const SizedBox(width: ESPACE_12),
+                    Expanded(
+                      child: Wrap(
+                        spacing: ESPACE_8,
+                        runSpacing: ESPACE_4,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: () => _choisirPhoto(ImageSource.camera),
+                            icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                            label: const Text("Prendre une photo"),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => _choisirPhoto(ImageSource.gallery),
+                            icon: const Icon(Icons.photo_library_outlined, size: 18),
+                            label: const Text("Galerie"),
+                          ),
+                          if (_cheminPhoto != null)
+                            TextButton.icon(
+                              onPressed: () => setState(() => _cheminPhoto = null),
+                              icon: const Icon(Icons.delete_outline, size: 18),
+                              label: const Text("Retirer"),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: ESPACE_12),
                 TextField(
                   controller: _nom,
                   textCapitalization: TextCapitalization.sentences,
@@ -326,13 +422,62 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
                 const SizedBox(height: ESPACE_12),
                 TextField(
                   controller: _codeBarres,
-                  keyboardType: TextInputType.number,
                   decoration: InputDecoration(
-                    labelText: "Code-barres (facultatif)",
+                    labelText: "Code-barres ou QR (facultatif)",
                     suffixIcon: BoutonDeScan(surCode: (code) => _codeBarres.text = code),
                   ),
                 ),
+                const SizedBox(height: ESPACE_4),
+                Wrap(
+                  spacing: ESPACE_8,
+                  children: [
+                    if (_codeBarres.text.trim().isEmpty)
+                      TextButton.icon(
+                        onPressed: () {
+                          final id = ref.read(fournisseurGenerateurDIdentifiants).suivant();
+                          setState(() => _codeBarres.text = creerCodeProduitQr(id));
+                        },
+                        icon: const Icon(Icons.qr_code_2),
+                        label: const Text("Créer un QR code"),
+                      ),
+                    if (_codeBarres.text.trim().isNotEmpty)
+                      TextButton.icon(
+                        onPressed: () async {
+                          var nomEtiquette = _nom.text.trim();
+                          if (nomEtiquette.isEmpty) {
+                            nomEtiquette = "Produit";
+                          }
+                          final octets = await genererPdfEtiquettes([
+                            EtiquetteQr(
+                              nom: nomEtiquette,
+                              code: _codeBarres.text.trim(),
+                            ),
+                          ]);
+                          await Printing.layoutPdf(
+                            onLayout: (_) async => octets,
+                            name: "etiquette_produit.pdf",
+                          );
+                        },
+                        icon: const Icon(Icons.print_outlined),
+                        label: const Text("Imprimer l'étiquette"),
+                      ),
+                  ],
+                ),
                 const SizedBox(height: ESPACE_12),
+                if (UniteDeSaisie.pour(_unite.uniteDePrix.famille).length > 1) ...[
+                  Wrap(
+                    spacing: ESPACE_8,
+                    children: [
+                      for (final option in UniteDeSaisie.pour(_unite.uniteDePrix.famille))
+                        ChoiceChip(
+                          label: Text(option.symbole),
+                          selected: option == _seuilPour,
+                          onSelected: (_) => setState(() => _uniteSeuil = option),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: ESPACE_8),
+                ],
                 TextField(
                   controller: _seuil,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -341,6 +486,14 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
                     helperText: _aideDuSeuil(),
                     errorText: _erreurDeSeuil,
                   ),
+                ),
+                const SizedBox(height: ESPACE_8),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text("Ce produit a une date d'expiration"),
+                  subtitle: const Text("La date sera obligatoire à chaque réception."),
+                  value: _aDateExpiration,
+                  onChanged: (valeur) => setState(() => _aDateExpiration = valeur ?? false),
                 ),
                 const SizedBox(height: ESPACE_16),
                 if (message != null) ...[
@@ -353,6 +506,8 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
                   auClic: _enregistrer,
                 ),
                 if (_estEnModification) ...[
+                  SectionConditionnements(fiche: widget.fiche!),
+                  ListeDesLots(fiche: widget.fiche!),
                   const SizedBox(height: ESPACE_12),
                   TextButton(
                     onPressed: _archiver,
@@ -378,12 +533,13 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
           _unite = choix;
           _cochees = {};
           _unitePrix = null;
+          _uniteSeuil = null;
         });
       }
     };
   }
 
   String _aideDuSeuil() {
-    return "En ${_unite.uniteDePrix.symbole}";
+    return "En ${_seuilPour.symbole}";
   }
 }

@@ -4,6 +4,8 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 
 import "package:go_mystock/fonctionnalites/authentification/donnees/service_d_authentification_firebase.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/donnees/passerelle_firestore.dart";
+import "package:go_mystock/fonctionnalites/synchronisation/donnees/fournisseur_sauvegarde.dart";
+import "package:go_mystock/fonctionnalites/synchronisation/donnees/sauvegarde_et_restauration_firestore.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/donnees/source_de_catalogue_firestore.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/donnees/source_de_journal_firestore.dart";
 import "package:go_mystock/noyau/injection/fournisseurs.dart";
@@ -30,6 +32,9 @@ List<Override> surchargesFirebase(EtatDeFirebase etat) {
     ),
     fournisseurSourceDeJournal.overrideWithValue(
       SourceDeJournalFirestore(firestore: firestore, auth: auth),
+    ),
+    fournisseurServiceSauvegarde.overrideWithValue(
+      ServiceSauvegardeEtRestaurationFirestore(StockageCloudFirestore(firestore)),
     ),
     fournisseurConnexionServeur.overrideWith(
       (ref) => auth.authStateChanges().map((utilisateur) => utilisateur != null),

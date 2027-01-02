@@ -16,6 +16,8 @@ final class DemandeDeProduit {
     this.categorie,
     this.codeBarres,
     this.seuilDAlerte,
+    this.auteurId,
+    this.cheminPhoto,
   });
 
   final String boutiqueId;
@@ -30,4 +32,8 @@ final class DemandeDeProduit {
 
   // en unites de base : sous ce stock le produit apparait dans les alertes
   final int? seuilDAlerte;
+
+  // utilisateur qui cree le produit
+  final String? auteurId;
+  final String? cheminPhoto;
 }

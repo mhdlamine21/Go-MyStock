@@ -5,6 +5,7 @@ import "package:flutter_test/flutter_test.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/depots/depot_de_catalogue.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/article_de_caisse.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/unite_de_base.dart";
+import "package:go_mystock/fonctionnalites/configuration/presentation/prix_automatique.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/cas_d_usage/enregistrer_vente.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/ligne_de_panier.dart";
 import "package:go_mystock/fonctionnalites/ventes/presentation/bouton_de_prix.dart";
@@ -67,6 +68,7 @@ void main() {
     ventes = DepotDeVentesEnMemoire();
     conteneur = ProviderContainer(
       overrides: [
+        fournisseurPrixAutomatique.overrideWith(_PrixAutoDesactive.new),
         fournisseurDepotDeCatalogue.overrideWithValue(_CatalogueRiz()),
         fournisseurGenerateurDIdentifiants.overrideWithValue(GenerateurSequentiel()),
         fournisseurEnregistrerVente.overrideWith((ref) {
@@ -171,4 +173,11 @@ void main() {
     expect(find.textContaining("/ kg"), findsNothing);
     expect(find.textContaining("Prix : "), findsOneWidget);
   });
+}
+
+class _PrixAutoDesactive extends ReglagePrixAutomatique {
+  @override
+  bool build() {
+    return false;
+  }
 }

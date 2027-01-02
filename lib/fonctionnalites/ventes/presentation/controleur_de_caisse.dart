@@ -5,6 +5,7 @@ import "package:go_mystock/fonctionnalites/authentification/domaine/entites/acti
 import "package:go_mystock/fonctionnalites/authentification/domaine/entites/utilisateur.dart";
 import "package:go_mystock/fonctionnalites/authentification/presentation/messages_de_connexion.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/article_de_caisse.dart";
+import "package:go_mystock/fonctionnalites/configuration/presentation/prix_automatique.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/presentation/demandes_de_synchro.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/demande_de_vente.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/erreurs_de_vente.dart";
@@ -62,8 +63,13 @@ class ControleurDeCaisse extends Notifier<EtatDeCaisse> {
   }
 
   void ajouterArticle(ArticleDeCaisse article) {
+    final remplirAuto = ref.read(fournisseurPrixAutomatique);
+    Montant? prixInitial = Montant.zero;
+    if (remplirAuto) {
+      prixInitial = null;
+    }
     state = state.copier(
-      panier: state.panier.avecArticle(article, prix: Montant.zero),
+      panier: state.panier.avecArticle(article, prix: prixInitial),
       effacerErreur: true,
       effacerDerniereVente: true,
     );
@@ -71,6 +77,19 @@ class ControleurDeCaisse extends Notifier<EtatDeCaisse> {
 
   void changerQuantite(String declinaisonId, Quantite quantite) {
     state = state.copier(panier: state.panier.avecQuantite(declinaisonId, quantite));
+  }
+
+  // stock vendable (lots positifs non expires)
+  Future<int> stockDisponible(String declinaisonId) async {
+    final lots = await ref.read(fournisseurDepotDeStock).lotsDisponibles(declinaisonId);
+    final aujourdhui = ref.read(fournisseurHorloge).aujourdhui();
+    var disponible = 0;
+    for (final lot in lots) {
+      if (!lot.lot.estExpire(aujourdhui) && lot.stock.estPositive) {
+        disponible += lot.stock.unites;
+      }
+    }
+    return disponible;
   }
 
   void retirer(String declinaisonId) {

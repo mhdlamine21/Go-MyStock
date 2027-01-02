@@ -1,13 +1,17 @@
 import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
+import "package:go_mystock/fonctionnalites/authentification/donnees/service_biometrie.dart";
 import "package:go_mystock/fonctionnalites/authentification/presentation/libelles_de_role.dart";
 import "package:go_mystock/fonctionnalites/cloture/presentation/ecran_de_cloture.dart";
 import "package:go_mystock/fonctionnalites/cloture/presentation/ecran_de_l_historique_des_clotures.dart";
 import "package:go_mystock/fonctionnalites/credit/presentation/ecran_cahier_de_credit.dart";
 import "package:go_mystock/fonctionnalites/configuration/presentation/ecran_des_parametres.dart";
 import "package:go_mystock/fonctionnalites/importation/presentation/ecran_d_import.dart";
+import "package:go_mystock/fonctionnalites/inventaire/presentation/ecran_gestion_inventaires.dart";
+import "package:go_mystock/fonctionnalites/journal/presentation/ecran_du_journal.dart";
 import "package:go_mystock/fonctionnalites/rapports/presentation/ecran_de_l_historique_des_pertes.dart";
+import "package:go_mystock/fonctionnalites/rapports/presentation/ecran_des_courbes.dart";
 import "package:go_mystock/fonctionnalites/reception/presentation/ecran_de_livraison.dart";
 import "package:go_mystock/fonctionnalites/rapports/presentation/ecran_de_rapports.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/presentation/carte_de_synchro.dart";
@@ -103,6 +107,22 @@ class EcranMenu extends ConsumerWidget {
           onTap: () => _ouvrirLesRapports(context),
         ),
         const SizedBox(height: ESPACE_16),
+        ListTile(
+          leading: IconeGoMyStock(NomIcone.courbe, couleur: jetons.texteDoux),
+          title: const Text("Courbes et démonstration"),
+          subtitle: const Text("Ventes, prix, pertes et mode démo séparé"),
+          trailing: IconeGoMyStock(NomIcone.flecheDroite, couleur: jetons.texteDoux),
+          onTap: () => _ouvrirLesCourbes(context),
+        ),
+        const SizedBox(height: ESPACE_16),
+        ListTile(
+          leading: IconeGoMyStock(NomIcone.inventaire, couleur: jetons.texteDoux),
+          title: const Text("Gestion des inventaires"),
+          subtitle: const Text("Vérifications programmées et écarts"),
+          trailing: IconeGoMyStock(NomIcone.flecheDroite, couleur: jetons.texteDoux),
+          onTap: () => _ouvrirLesInventaires(context),
+        ),
+        const SizedBox(height: ESPACE_16),
         if (PolitiqueDePermissions.autorise(session.role, Permission.receptionner)) ...[
           ListTile(
             leading: IconeGoMyStock(NomIcone.reception, couleur: jetons.texteDoux),
@@ -142,6 +162,14 @@ class EcranMenu extends ConsumerWidget {
             onTap: () => _ouvrirLHistoriqueDesClotures(context),
           ),
           const SizedBox(height: ESPACE_16),
+          ListTile(
+            leading: IconeGoMyStock(NomIcone.horloge, couleur: jetons.texteDoux),
+            title: const Text("Journal d'activité"),
+            subtitle: const Text("Qui a fait quoi et quand"),
+            trailing: IconeGoMyStock(NomIcone.flecheDroite, couleur: jetons.texteDoux),
+            onTap: () => _ouvrirLeJournal(context),
+          ),
+          const SizedBox(height: ESPACE_16),
         ],
         if (PolitiqueDePermissions.autorise(session.role, Permission.gererSynchronisation)) ...[
           ListTile(
@@ -173,6 +201,8 @@ class EcranMenu extends ConsumerWidget {
           ),
           const SizedBox(height: ESPACE_16),
         ],
+        _InterrupteurBiometrie(utilisateurId: session.utilisateurId),
+        const SizedBox(height: ESPACE_8),
         ListTile(
           leading: IconeGoMyStock(NomIcone.codePin, couleur: jetons.texteDoux),
           title: const Text("Changer mon code"),
@@ -184,13 +214,6 @@ class EcranMenu extends ConsumerWidget {
           onPressed: () => _verrouiller(ref),
           child: const Text("Verrouiller la caisse"),
         ),
-        if (ref.watch(fournisseurSynchroActivee)) ...[
-          const SizedBox(height: ESPACE_8),
-          TextButton(
-            onPressed: () => _deconnecterCloud(ref),
-            child: const Text("Se déconnecter du compte en ligne"),
-          ),
-        ],
       ],
     );
   }
@@ -204,6 +227,12 @@ class EcranMenu extends ConsumerWidget {
   void _ouvrirLHistoriqueDesClotures(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const EcranDeLHistoriqueDesClotures()),
+    );
+  }
+
+  void _ouvrirLeJournal(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const EcranDuJournal()),
     );
   }
 
@@ -228,6 +257,18 @@ class EcranMenu extends ConsumerWidget {
   void _ouvrirLesRapports(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const EcranDeRapports()),
+    );
+  }
+
+  void _ouvrirLesCourbes(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const EcranDesCourbes()),
+    );
+  }
+
+  void _ouvrirLesInventaires(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const EcranGestionInventaires()),
     );
   }
 
@@ -274,9 +315,75 @@ class EcranMenu extends ConsumerWidget {
   void _verrouiller(WidgetRef ref) {
     VerrouilleurDeSession.verrouiller(ref);
   }
+}
 
-  Future<void> _deconnecterCloud(WidgetRef ref) async {
-    await ref.read(fournisseurServiceAuthentificationCloud).deconnecter();
-    VerrouilleurDeSession.verrouiller(ref);
+class _InterrupteurBiometrie extends ConsumerStatefulWidget {
+  const _InterrupteurBiometrie({required this.utilisateurId});
+
+  final String utilisateurId;
+
+  @override
+  ConsumerState<_InterrupteurBiometrie> createState() => _EtatInterrupteurBiometrie();
+}
+
+class _EtatInterrupteurBiometrie extends ConsumerState<_InterrupteurBiometrie> {
+  bool _active = false;
+  bool _charge = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_charger);
+  }
+
+  Future<void> _charger() async {
+    final active = await ref
+        .read(fournisseurServiceBiometrie)
+        .estActiveePour(widget.utilisateurId);
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _active = active;
+      _charge = true;
+    });
+  }
+
+  Future<void> _basculer(bool valeur) async {
+    final service = ref.read(fournisseurServiceBiometrie);
+    if (valeur) {
+      final disponible = await service.estDisponible();
+      if (!disponible) {
+        if (!mounted) {
+          return;
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Empreinte ou visage indisponible sur cet appareil."),
+          ),
+        );
+        return;
+      }
+    }
+    await service.definirPour(widget.utilisateurId, valeur);
+    if (!mounted) {
+      return;
+    }
+    setState(() => _active = valeur);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_charge) {
+      return const SizedBox.shrink();
+    }
+    return SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      secondary: const Icon(Icons.fingerprint),
+      title: const Text("Empreinte ou visage"),
+      subtitle: const Text("Le code secret reste toujours possible."),
+      value: _active,
+      onChanged: _basculer,
+    );
   }
 }

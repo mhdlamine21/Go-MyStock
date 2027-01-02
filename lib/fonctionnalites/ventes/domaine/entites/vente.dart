@@ -19,6 +19,7 @@ final class LigneDeVente {
     required this.diviseurDePrix,
     required this.totalLigne,
     required this.allocations,
+    this.montantPaye,
   });
 
   final String id;
@@ -29,6 +30,9 @@ final class LigneDeVente {
   final Montant? prixSouhaite;
   final int diviseurDePrix;
   final Montant totalLigne;
+  final Montant? montantPaye;
+
+  Montant get paye => montantPaye ?? totalLigne;
 
   // lots reellement debites, depassement compris
   final List<LigneDAllocation> allocations;
@@ -48,6 +52,7 @@ final class Vente {
     required this.total,
     required this.modeDePaiement,
     required this.statut,
+    this.montantRecu,
     this.remisePourcentage,
     this.clientNom,
     this.motifDerogation,
@@ -64,6 +69,10 @@ final class Vente {
   final Montant remiseMontant;
   final int? remisePourcentage;
   final Montant total;
+  final Montant? montantRecu;
+
+  // argent reellement entre en caisse (egal au total si tout est paye comptant)
+  Montant get argentRecu => montantRecu ?? total;
   final ModeDePaiement modeDePaiement;
   final StatutDeVente statut;
   final String? clientNom;

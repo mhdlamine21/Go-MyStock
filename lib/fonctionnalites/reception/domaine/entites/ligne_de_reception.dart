@@ -15,6 +15,7 @@ final class LigneDeReception {
     this.numeroDeLot,
     this.datePeremption,
     this.diviseurDePrix = 1,
+    this.dateExpirationObligatoire = false,
   });
 
   final String declinaisonId;
@@ -29,6 +30,7 @@ final class LigneDeReception {
   final int diviseurDePrix;
   final String? numeroDeLot;
   final DateCalendaire? datePeremption;
+  final bool dateExpirationObligatoire;
 
   // le stock est toujours compte en unites de base : pieces ou grammes
   Quantite get quantiteEnUnitesDeBase {

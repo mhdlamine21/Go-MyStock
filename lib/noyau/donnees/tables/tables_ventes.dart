@@ -18,6 +18,8 @@ class Ventes extends Table {
   IntColumn get remiseMontant => integer()();
   IntColumn get remisePourcentage => integer().nullable()();
   IntColumn get total => integer()();
+  // argent reellement garde en caisse (plafonne au total apres monnaie rendue)
+  IntColumn get montantRecu => integer().nullable()();
   TextColumn get modeDePaiement => textEnum<ModeDePaiement>()();
   TextColumn get clientNom => text().nullable()();
   TextColumn get statut => textEnum<StatutDeVente>()();
@@ -49,6 +51,8 @@ class LignesDeVente extends Table {
   IntColumn get prixSouhaite => integer().nullable()();
   IntColumn get diviseurDePrix => integer().withDefault(const Constant(1))();
   IntColumn get totalLigne => integer()();
+  // montant deja regle sur cette ligne (egal a totalLigne si comptant)
+  IntColumn get montantPaye => integer().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};

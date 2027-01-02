@@ -68,6 +68,8 @@ class ModifierProduit {
       categorie: categorie,
       codeBarres: codeBarres,
       seuilDAlerte: demande.seuilDAlerte,
+      auteurId: demande.auteurId,
+      cheminPhoto: ValidationDeProduit.nettoyer(demande.cheminPhoto),
     );
     return const Succes<void>(null);
   }

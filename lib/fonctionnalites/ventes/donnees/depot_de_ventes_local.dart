@@ -58,6 +58,7 @@ class DepotDeVentesLocal implements DepotDeVentes {
               remiseMontant: vente.remiseMontant.francs,
               remisePourcentage: Value(vente.remisePourcentage),
               total: vente.total.francs,
+              montantRecu: Value(vente.montantRecu?.francs),
               modeDePaiement: vente.modeDePaiement,
               clientNom: Value(vente.clientNom),
               statut: vente.statut,
@@ -79,6 +80,7 @@ class DepotDeVentesLocal implements DepotDeVentes {
                 prixSouhaite: Value(ligne.prixSouhaite?.francs),
                 diviseurDePrix: Value(ligne.diviseurDePrix),
                 totalLigne: ligne.totalLigne.francs,
+                montantPaye: Value(ligne.montantPaye?.francs),
               ),
               mode: InsertMode.insertOrIgnore,
             );
@@ -242,21 +244,31 @@ class DepotDeVentesLocal implements DepotDeVentes {
   }
 
   LigneConsultee _versLigneConsultee(LigneDeVenteLocale ligne, Map<String, UniteDeBase> unites) {
+    Montant? paye;
+    if (ligne.montantPaye != null) {
+      paye = Montant(ligne.montantPaye!);
+    }
     return LigneConsultee(
       libelle: ligne.libelle,
       quantite: Quantite(ligne.quantite),
       diviseurDePrix: ligne.diviseurDePrix,
       totalLigne: Montant(ligne.totalLigne),
       unite: unites[ligne.declinaisonId],
+      montantPaye: paye,
     );
   }
 
   VenteConsultee _versVenteConsultee(LigneVente vente, List<LigneConsultee> lignes) {
+    Montant? recu;
+    if (vente.montantRecu != null) {
+      recu = Montant(vente.montantRecu!);
+    }
     return VenteConsultee(
       id: vente.id,
       creeLe: vente.creeLe.toUtc(),
       utilisateurId: vente.utilisateurId,
       total: Montant(vente.total),
+      montantRecu: recu,
       modeDePaiement: vente.modeDePaiement,
       statut: vente.statut,
       lignes: lignes,

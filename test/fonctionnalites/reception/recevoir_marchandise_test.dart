@@ -89,7 +89,7 @@ void main() {
       final avec = (await cas.executer(demande([ligne(numero: " LOT-42 ")]))).valeurOuNull!;
       final sans = (await cas.executer(demande([ligne()]))).valeurOuNull!;
       expect(avec.lots.single.numeroDeLot, "LOT-42");
-      expect(sans.lots.single.numeroDeLot, startsWith("2026-10-18-"));
+      expect(sans.lots.single.numeroDeLot, "L-20261018-01");
     });
 
     test("produit au poids : 10 sacs de 25 kg, cout par kilo", () async {

@@ -12,6 +12,8 @@ class Produits extends Table {
   TextColumn get categorie => text().nullable()();
   TextColumn get uniteDeBase => textEnum<UniteDeBase>()();
   BoolColumn get estArchive => boolean().withDefault(const Constant(false))();
+  TextColumn get creePar => text().nullable()();
+  TextColumn get cheminPhoto => text().nullable()();
   DateTimeColumn get creeLe => dateTime()();
   DateTimeColumn get modifieLe => dateTime()();
 

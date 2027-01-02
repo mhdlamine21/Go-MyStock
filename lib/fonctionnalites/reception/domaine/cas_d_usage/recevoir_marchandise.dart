@@ -42,10 +42,18 @@ class RecevoirMarchandise {
     final coutsParLot = <String, Montant>{};
     final mouvements = <MouvementDeStock>[];
     var valeurTotale = Montant.zero;
+    final prefixeJour = _prefixeDuJour(aujourdhui);
+    var compteur = await _depotDeReceptions.nombreDeLotsDuJour(
+      boutiqueId: demande.boutiqueId,
+      prefixe: prefixeJour,
+    );
 
     for (final ligne in demande.lignes) {
       final lotId = _generateur.suivant();
-      final numero = _numeroDeLot(ligne.numeroDeLot, lotId, aujourdhui.formaterIso());
+      final numero = _numeroDeLot(ligne.numeroDeLot, prefixeJour, () {
+        compteur += 1;
+        return compteur;
+      });
       lots.add(
         Lot(
           id: lotId,
@@ -107,6 +115,9 @@ class RecevoirMarchandise {
         return ReceptionInvalide("${ligne.libelle} : diviseur de prix invalide");
       }
       final peremption = ligne.datePeremption;
+      if (ligne.dateExpirationObligatoire && peremption == null) {
+        return ReceptionInvalide("${ligne.libelle} : la date d'expiration est obligatoire");
+      }
       if (peremption != null && peremption.estAvant(aujourdhui)) {
         return LotDejaExpire("${ligne.libelle} : la date de peremption est depassee");
       }
@@ -114,15 +125,20 @@ class RecevoirMarchandise {
     return null;
   }
 
-  String _numeroDeLot(String? saisi, String lotId, String dateDuJour) {
+  String _prefixeDuJour(DateCalendaire jour) {
+    final annee = jour.annee.toString().padLeft(4, "0");
+    final mois = jour.mois.toString().padLeft(2, "0");
+    final numeroJour = jour.jour.toString().padLeft(2, "0");
+    return "L-$annee$mois$numeroJour-";
+  }
+
+  String _numeroDeLot(String? saisi, String prefixe, int Function() prochainNumero) {
     final nettoye = _nettoyer(saisi);
     if (nettoye != null) {
       return nettoye;
     }
-    if (lotId.length <= 6) {
-      return "$dateDuJour-$lotId";
-    }
-    return "$dateDuJour-${lotId.substring(lotId.length - 6)}";
+    final numero = prochainNumero().toString().padLeft(2, "0");
+    return "$prefixe$numero";
   }
 
   String? _nettoyer(String? texte) {

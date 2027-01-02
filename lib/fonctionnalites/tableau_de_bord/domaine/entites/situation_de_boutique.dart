@@ -1,5 +1,6 @@
 import "package:meta/meta.dart";
 
+import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/unite_de_base.dart";
 import "package:go_mystock/fonctionnalites/stock/domaine/entites/lot.dart";
 import "package:go_mystock/noyau/types/montant.dart";
 import "package:go_mystock/noyau/types/quantite.dart";
@@ -23,6 +24,7 @@ final class SituationDeDeclinaison {
     required this.stockTotal,
     required this.lots,
     this.diviseurDePrix = 1,
+    this.unite = UniteDeBase.piece,
     this.seuilDAlerte,
     this.codeBarres,
   });
@@ -34,6 +36,7 @@ final class SituationDeDeclinaison {
   final Quantite stockTotal;
   final List<SituationDeLot> lots;
   final int diviseurDePrix;
+  final UniteDeBase unite;
   final Quantite? seuilDAlerte;
 
   // deux produits qui portent le meme code ne peuvent pas etre scannes sans ambiguite

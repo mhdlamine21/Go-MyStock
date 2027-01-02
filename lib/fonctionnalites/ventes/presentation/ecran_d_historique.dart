@@ -1,6 +1,9 @@
 import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
+import "package:go_mystock/fonctionnalites/authentification/presentation/libelles_de_role.dart";
+import "package:go_mystock/fonctionnalites/facturation/domaine/entites/facture.dart";
+import "package:go_mystock/fonctionnalites/facturation/presentation/ecran_de_facture.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/vente_consultee.dart";
 import "package:go_mystock/fonctionnalites/ventes/presentation/composants_de_caisse.dart";
 import "package:go_mystock/fonctionnalites/ventes/presentation/controleur_d_historique.dart";
@@ -33,6 +36,53 @@ class _EtatEcranDHistorique extends ConsumerState<EcranDHistorique> {
   void initState() {
     super.initState();
     Future.microtask(() => ref.read(fournisseurControleurDHistorique.notifier).charger());
+  }
+
+  Future<void> _ouvrirFacture(VenteConsultee vente, String boutiqueId) async {
+    final base = ref.read(fournisseurBaseLocale);
+    final boutique = await (base.select(base.boutiques)
+          ..where((table) => table.id.equals(boutiqueId)))
+        .getSingleOrNull();
+    final utilisateur = await (base.select(base.utilisateurs)
+          ..where((table) => table.id.equals(vente.utilisateurId)))
+        .getSingleOrNull();
+    final session = ref.read(fournisseurSession);
+    final nomBoutique = boutique?.nom ?? "Go MyStock";
+    final nomCaissier = utilisateur?.nom ?? session?.nomAffiche;
+    final roleCaissier = LibellesDeRole.pour(utilisateur?.role ?? session?.role ?? Role.vendeur);
+    final facture = FactureBoutique(
+      numero: vente.id,
+      nomBoutique: nomBoutique,
+      nomClient: "Client comptoir",
+      nomCaissier: nomCaissier,
+      roleCaissier: roleCaissier,
+      dateEmission: vente.creeLe,
+      montantPaye: vente.total,
+      lignes: [
+        for (final ligne in vente.lignes)
+          LigneDeFacture(
+            libelle: ligne.libelle,
+            quantite: ligne.quantite.unites,
+            prixUnitaire: ligne.totalLigne.fois(
+              ligne.diviseurDePrix,
+              diviseur: ligne.quantite.unites,
+            ),
+            diviseurDePrix: ligne.diviseurDePrix,
+            unite: FormatageDHistorique.quantite(
+              ligne.quantite,
+              ligne.diviseurDePrix,
+              ligne.unite,
+            ),
+            totalConvenu: ligne.totalLigne,
+          ),
+      ],
+    );
+    if (!mounted) {
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => EcranDeFacture(facture: facture)),
+    );
   }
 
   void _ouvrirLAnnulation(VenteConsultee vente) {
@@ -79,7 +129,7 @@ class _EtatEcranDHistorique extends ConsumerState<EcranDHistorique> {
               BandeauErreur(message: etat.messageDErreur!),
               const SizedBox(height: ESPACE_8),
             ],
-            Expanded(child: _liste(etat, peutAnnuler)),
+            Expanded(child: _liste(etat, peutAnnuler, session.boutiqueId)),
           ],
         ),
       ),
@@ -108,7 +158,7 @@ class _EtatEcranDHistorique extends ConsumerState<EcranDHistorique> {
     );
   }
 
-  Widget _liste(EtatDHistorique etat, bool peutAnnuler) {
+  Widget _liste(EtatDHistorique etat, bool peutAnnuler, String boutiqueId) {
     if (etat.estEnChargement) {
       return ListView(
         children: const [
@@ -134,6 +184,7 @@ class _EtatEcranDHistorique extends ConsumerState<EcranDHistorique> {
         final vente = etat.ventes[index];
         return _TuileDeVente(
           vente: vente,
+          surFacture: () => _ouvrirFacture(vente, boutiqueId),
           surAnnulation: _actionPour(vente, peutAnnuler),
         );
       },
@@ -149,9 +200,14 @@ class _EtatEcranDHistorique extends ConsumerState<EcranDHistorique> {
 }
 
 class _TuileDeVente extends StatelessWidget {
-  const _TuileDeVente({required this.vente, required this.surAnnulation});
+  const _TuileDeVente({
+    required this.vente,
+    required this.surFacture,
+    required this.surAnnulation,
+  });
 
   final VenteConsultee vente;
+  final VoidCallback surFacture;
   final VoidCallback? surAnnulation;
 
   @override
@@ -208,13 +264,21 @@ class _TuileDeVente extends StatelessWidget {
               ],
             ),
           ],
-          if (surAnnulation != null) ...[
-            const SizedBox(height: ESPACE_8),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(onPressed: surAnnulation, child: const Text("Annuler la vente")),
-            ),
-          ],
+          const SizedBox(height: ESPACE_8),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: ESPACE_8,
+            children: [
+              if (!vente.estAnnulee)
+                TextButton.icon(
+                  onPressed: surFacture,
+                  icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                  label: const Text("Facture"),
+                ),
+              if (surAnnulation != null)
+                TextButton(onPressed: surAnnulation, child: const Text("Annuler la vente")),
+            ],
+          ),
         ],
       ),
     );

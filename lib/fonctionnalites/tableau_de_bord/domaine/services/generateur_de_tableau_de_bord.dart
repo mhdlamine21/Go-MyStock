@@ -64,6 +64,7 @@ abstract final class GenerateurDeTableauDeBord {
         TacheDuJour(
           type: type,
           declinaisonIds: List<String>.unmodifiable(groupe.declinaisonIds),
+          lots: List<AlerteDeLot>.unmodifiable(groupe.lots),
           perteEstimee: perte,
         ),
       );
@@ -146,6 +147,20 @@ abstract final class GenerateurDeTableauDeBord {
 
       final groupe = groupes[type]!;
       groupe.ajouter(declinaison.declinaisonId);
+      final peremption = situationDeLot.lot.datePeremption;
+      if (peremption != null) {
+        groupe.lots.add(
+          AlerteDeLot(
+            declinaisonId: declinaison.declinaisonId,
+            lotId: situationDeLot.lot.id,
+            produit: declinaison.libelle,
+            numeroDeLot: situationDeLot.lot.numeroDeLot,
+            reste: situationDeLot.stock,
+            unite: declinaison.unite,
+            datePeremption: peremption,
+          ),
+        );
+      }
       if (valeur != null) {
         groupe.perte = (groupe.perte ?? Montant.zero) + valeur;
       }
@@ -200,6 +215,7 @@ abstract final class GenerateurDeTableauDeBord {
 
 class _Groupe {
   final List<String> declinaisonIds = [];
+  final List<AlerteDeLot> lots = [];
   Montant? perte;
 
   void ajouter(String declinaisonId) {

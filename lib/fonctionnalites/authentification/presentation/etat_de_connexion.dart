@@ -2,7 +2,15 @@ import "package:meta/meta.dart";
 
 import "package:go_mystock/fonctionnalites/authentification/domaine/entites/utilisateur.dart";
 
-enum PhaseDeConnexion { chargement, configuration, choixUtilisateur, saisieDuPin, nouveauCode }
+enum PhaseDeConnexion {
+  chargement,
+  configuration,
+  verificationEmail,
+  detailsBoutique,
+  choixUtilisateur,
+  saisieDuPin,
+  nouveauCode,
+}
 
 @immutable
 final class EtatDeConnexion {
@@ -13,6 +21,9 @@ final class EtatDeConnexion {
     this.utilisateurChoisi,
     this.chiffresSaisis = "",
     this.messageDErreur,
+    this.messageDInfo,
+    this.emailEnAttente,
+    this.nomPropose,
     this.estEnVerification = false,
   });
 
@@ -26,6 +37,9 @@ final class EtatDeConnexion {
   // le code n'est jamais journalise ni affiche : l'ecran ne montre que des points
   final String chiffresSaisis;
   final String? messageDErreur;
+  final String? messageDInfo;
+  final String? emailEnAttente;
+  final String? nomPropose;
   final bool estEnVerification;
 
   EtatDeConnexion copier({
@@ -37,6 +51,10 @@ final class EtatDeConnexion {
     String? chiffresSaisis,
     String? messageDErreur,
     bool effacerErreur = false,
+    String? messageDInfo,
+    bool effacerInfo = false,
+    String? emailEnAttente,
+    String? nomPropose,
     bool? estEnVerification,
   }) {
     var choisi = utilisateurChoisi ?? this.utilisateurChoisi;
@@ -47,6 +65,10 @@ final class EtatDeConnexion {
     if (effacerErreur) {
       erreur = null;
     }
+    var info = messageDInfo ?? this.messageDInfo;
+    if (effacerInfo) {
+      info = null;
+    }
     return EtatDeConnexion(
       phase: phase ?? this.phase,
       utilisateurs: utilisateurs ?? this.utilisateurs,
@@ -54,6 +76,9 @@ final class EtatDeConnexion {
       utilisateurChoisi: choisi,
       chiffresSaisis: chiffresSaisis ?? this.chiffresSaisis,
       messageDErreur: erreur,
+      messageDInfo: info,
+      emailEnAttente: emailEnAttente ?? this.emailEnAttente,
+      nomPropose: nomPropose ?? this.nomPropose,
       estEnVerification: estEnVerification ?? this.estEnVerification,
     );
   }

@@ -3,6 +3,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_svg/flutter_svg.dart";
 
 import "package:go_mystock/fonctionnalites/authentification/domaine/entites/utilisateur.dart";
+import "package:go_mystock/fonctionnalites/authentification/donnees/service_biometrie.dart";
 import "package:go_mystock/fonctionnalites/authentification/presentation/controleur_de_connexion.dart";
 import "package:go_mystock/fonctionnalites/authentification/presentation/etat_de_connexion.dart";
 import "package:go_mystock/fonctionnalites/authentification/presentation/libelles_de_role.dart";
@@ -26,7 +27,8 @@ class EcranDeConnexion extends ConsumerStatefulWidget {
   ConsumerState<EcranDeConnexion> createState() => _EtatEcranDeConnexion();
 }
 
-class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
+class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion>
+    with WidgetsBindingObserver {
   final TextEditingController _nomDeBoutique = TextEditingController();
   final TextEditingController _nomDuGerant = TextEditingController();
   final TextEditingController _pinDeConfiguration = TextEditingController();
@@ -34,15 +36,19 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
   final TextEditingController _motDePasseCloud = TextEditingController();
   bool _creation = false;
   bool _codeOublie = false;
+  String? _biometrieAutoTenteePour;
+  bool _biometrieEnCours = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     Future.microtask(() => ref.read(fournisseurControleurDeConnexion.notifier).demarrer());
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _nomDeBoutique.dispose();
     _nomDuGerant.dispose();
     _pinDeConfiguration.dispose();
@@ -52,8 +58,63 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState etatApp) {
+    // au retour au premier plan sur l'ecran PIN, on repropose la biometrie automatiquement
+    if (etatApp == AppLifecycleState.paused) {
+      _biometrieAutoTenteePour = null;
+    } else if (etatApp == AppLifecycleState.resumed) {
+      final etat = ref.read(fournisseurControleurDeConnexion);
+      final utilisateur = etat.utilisateurChoisi;
+      if (etat.phase == PhaseDeConnexion.saisieDuPin && utilisateur != null && !_codeOublie) {
+        _biometrieAutoTenteePour = null;
+        _tenterBiometrieAuto(utilisateur.id);
+      }
+    }
+  }
+
+  Future<void> _tenterBiometrieAuto(String utilisateurId) async {
+    if (_biometrieEnCours || _biometrieAutoTenteePour == utilisateurId) {
+      return;
+    }
+    _biometrieAutoTenteePour = utilisateurId;
+    _biometrieEnCours = true;
+    try {
+      final possible = await _peutBiometrie(utilisateurId);
+      if (!possible || !mounted) {
+        return;
+      }
+      final etat = ref.read(fournisseurControleurDeConnexion);
+      if (etat.phase != PhaseDeConnexion.saisieDuPin ||
+          etat.utilisateurChoisi?.id != utilisateurId ||
+          _codeOublie) {
+        return;
+      }
+      await ref
+          .read(fournisseurControleurDeConnexion.notifier)
+          .ouvrirParBiometrie(silencieuxSiEchec: true);
+    } finally {
+      _biometrieEnCours = false;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final etat = ref.watch(fournisseurControleurDeConnexion);
+    ref.listen<EtatDeConnexion>(fournisseurControleurDeConnexion, (avant, apres) {
+      if (apres.phase != PhaseDeConnexion.saisieDuPin) {
+        _biometrieAutoTenteePour = null;
+        return;
+      }
+      final utilisateur = apres.utilisateurChoisi;
+      if (utilisateur == null || _codeOublie) {
+        return;
+      }
+      final vientDArriver = avant?.phase != PhaseDeConnexion.saisieDuPin ||
+          avant?.utilisateurChoisi?.id != utilisateur.id;
+      if (vientDArriver) {
+        Future.microtask(() => _tenterBiometrieAuto(utilisateur.id));
+      }
+    });
     final largeur = MediaQuery.sizeOf(context).width;
     final marge = ClasseDeLargeur.depuisLargeur(largeur).margeEcran;
     return Scaffold(
@@ -87,6 +148,10 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
         return _avecLogo(VueDeCompte.connexion(
           surCreation: () => setState(() => _creation = true),
         ));
+      case PhaseDeConnexion.verificationEmail:
+        return _avecLogo(const VueVerificationEmail());
+      case PhaseDeConnexion.detailsBoutique:
+        return _avecLogo(const VueDetailsBoutique());
       case PhaseDeConnexion.choixUtilisateur:
         return _choixUtilisateur(etat);
       case PhaseDeConnexion.saisieDuPin:
@@ -340,6 +405,27 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
           surValidation: controleur.valider,
           estDesactive: etat.estEnVerification,
         ),
+        if (utilisateur != null)
+          FutureBuilder<bool>(
+            future: _peutBiometrie(utilisateur.id),
+            builder: (contexte, capture) {
+              if (capture.data != true) {
+                return const SizedBox.shrink();
+              }
+              VoidCallback? actionBiometrie;
+              if (!etat.estEnVerification) {
+                actionBiometrie = controleur.ouvrirParBiometrie;
+              }
+              return Padding(
+                padding: const EdgeInsets.only(top: ESPACE_8),
+                child: OutlinedButton.icon(
+                  onPressed: actionBiometrie,
+                  icon: const Icon(Icons.fingerprint),
+                  label: const Text("Utiliser l'empreinte ou le visage"),
+                ),
+              );
+            },
+          ),
         if (ref.watch(fournisseurFirebaseActif))
           TextButton(
             onPressed: () => setState(() => _codeOublie = true),
@@ -349,5 +435,14 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
           TextButton(onPressed: controleur.changerDeCompte, child: const Text("Changer de compte")),
       ],
     );
+  }
+
+  Future<bool> _peutBiometrie(String utilisateurId) async {
+    final service = ref.read(fournisseurServiceBiometrie);
+    final active = await service.estActiveePour(utilisateurId);
+    if (!active) {
+      return false;
+    }
+    return service.estDisponible();
   }
 }
