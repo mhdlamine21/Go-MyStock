@@ -12,7 +12,10 @@ import "package:go_mystock/fonctionnalites/catalogue/presentation/choix_des_unit
 import "package:go_mystock/fonctionnalites/catalogue/presentation/controleur_de_stock.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/liste_des_lots.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/saisies_de_catalogue.dart";
+import "package:go_mystock/fonctionnalites/scan/domaine/services/codes_qr.dart";
+import "package:go_mystock/fonctionnalites/scan/donnees/generateur_d_etiquettes_pdf.dart";
 import "package:go_mystock/fonctionnalites/scan/presentation/bouton_de_scan.dart";
+import "package:printing/printing.dart";
 import "package:go_mystock/noyau/composants/bandeau_erreur.dart";
 import "package:go_mystock/noyau/composants/bouton_principal.dart";
 import "package:go_mystock/noyau/injection/fournisseurs.dart";
@@ -347,11 +350,46 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
                 const SizedBox(height: ESPACE_12),
                 TextField(
                   controller: _codeBarres,
-                  keyboardType: TextInputType.number,
                   decoration: InputDecoration(
-                    labelText: "Code-barres (facultatif)",
+                    labelText: "Code-barres ou QR (facultatif)",
                     suffixIcon: BoutonDeScan(surCode: (code) => _codeBarres.text = code),
                   ),
+                ),
+                const SizedBox(height: ESPACE_4),
+                Wrap(
+                  spacing: ESPACE_8,
+                  children: [
+                    if (_codeBarres.text.trim().isEmpty)
+                      TextButton.icon(
+                        onPressed: () {
+                          final id = ref.read(fournisseurGenerateurDIdentifiants).suivant();
+                          setState(() => _codeBarres.text = creerCodeProduitQr(id));
+                        },
+                        icon: const Icon(Icons.qr_code_2),
+                        label: const Text("Créer un QR code"),
+                      ),
+                    if (_codeBarres.text.trim().isNotEmpty)
+                      TextButton.icon(
+                        onPressed: () async {
+                          var nomEtiquette = _nom.text.trim();
+                          if (nomEtiquette.isEmpty) {
+                            nomEtiquette = "Produit";
+                          }
+                          final octets = await genererPdfEtiquettes([
+                            EtiquetteQr(
+                              nom: nomEtiquette,
+                              code: _codeBarres.text.trim(),
+                            ),
+                          ]);
+                          await Printing.layoutPdf(
+                            onLayout: (_) async => octets,
+                            name: "etiquette_produit.pdf",
+                          );
+                        },
+                        icon: const Icon(Icons.print_outlined),
+                        label: const Text("Imprimer l'étiquette"),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: ESPACE_12),
                 if (UniteDeSaisie.pour(_unite.uniteDePrix.famille).length > 1) ...[

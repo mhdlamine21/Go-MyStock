@@ -5,7 +5,10 @@ import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/fiche_de_pr
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/ligne_de_stock_produit.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/controleur_de_stock.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/formatage_de_stock.dart";
+import "package:go_mystock/fonctionnalites/scan/domaine/services/codes_qr.dart";
+import "package:go_mystock/fonctionnalites/scan/donnees/generateur_d_etiquettes_pdf.dart";
 import "package:go_mystock/fonctionnalites/stock/domaine/entites/lot.dart";
+import "package:printing/printing.dart";
 import "package:go_mystock/fonctionnalites/stock/domaine/entites/type_de_mouvement.dart";
 import "package:go_mystock/fonctionnalites/stock/domaine/services/tri_des_lots.dart";
 import "package:go_mystock/noyau/composants/pastille_statut.dart";
@@ -219,12 +222,35 @@ class _EtatListeDesLots extends ConsumerState<ListeDesLots> {
               ],
             ),
           ),
-          if (estExpire && peutRetirer)
-            TextButton.icon(
-              onPressed: actionRetirer,
-              icon: Icon(Icons.delete_outline, color: jetons.erreur),
-              label: const Text("Retirer"),
-            ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              TextButton.icon(
+                onPressed: () async {
+                  final octets = await genererPdfEtiquettes([
+                    EtiquetteQr(
+                      nom: widget.fiche.nom,
+                      code: creerQrDeLot(lot.lot.id),
+                      numeroDeLot: lot.lot.numeroDeLot,
+                    ),
+                  ]);
+                  await Printing.layoutPdf(
+                    onLayout: (_) async => octets,
+                    name: "etiquette_${lot.lot.numeroDeLot}.pdf",
+                  );
+                },
+                icon: const Icon(Icons.qr_code_2, size: 18),
+                label: const Text("Étiquette QR"),
+              ),
+              if (estExpire && peutRetirer)
+                TextButton.icon(
+                  onPressed: actionRetirer,
+                  icon: Icon(Icons.delete_outline, color: jetons.erreur),
+                  label: const Text("Retirer"),
+                ),
+            ],
+          ),
         ],
       ),
     );
