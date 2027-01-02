@@ -1,0 +1,6 @@
+# Copier ce fichier vers android/key.properties et remplir avec vos vraies valeurs.
+# Ne JAMAIS committer android/key.properties ni le fichier .jks / .keystore.
+storePassword=REMPLACER_MOT_DE_PASSE_MAGASIN
+keyPassword=REMPLACER_MOT_DE_PASSE_CLE
+keyAlias=gomystock
+storeFile=../../prive/gomystock-release.jks
