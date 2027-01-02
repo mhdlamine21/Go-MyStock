@@ -5,6 +5,7 @@ import "package:local_auth/local_auth.dart";
 
 import "package:go_mystock/noyau/donnees/base_locale.dart";
 import "package:go_mystock/noyau/injection/fournisseurs.dart";
+import "package:go_mystock/noyau/securite/garde_verrouillage.dart";
 
 // empreinte ou visage par utilisateur : propre a cet appareil, le code secret reste le secours
 abstract interface class CapteurBiometrique {
@@ -34,9 +35,11 @@ class CapteurBiometriqueLocal implements CapteurBiometrique {
   @override
   Future<bool> authentifier() async {
     try {
-      return await _auth.authenticate(
-        localizedReason: "Déverrouiller Go MyStock avec votre empreinte ou votre visage",
-        biometricOnly: true,
+      return await GardeVerrouillage.executer(
+        () => _auth.authenticate(
+          localizedReason: "Déverrouiller Go MyStock avec votre empreinte ou votre visage",
+          biometricOnly: true,
+        ),
       );
     } on Object {
       return false;

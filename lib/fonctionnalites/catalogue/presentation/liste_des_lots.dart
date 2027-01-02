@@ -13,6 +13,7 @@ import "package:go_mystock/fonctionnalites/stock/domaine/entites/type_de_mouveme
 import "package:go_mystock/fonctionnalites/stock/domaine/services/tri_des_lots.dart";
 import "package:go_mystock/noyau/composants/pastille_statut.dart";
 import "package:go_mystock/noyau/injection/fournisseurs.dart";
+import "package:go_mystock/noyau/securite/garde_verrouillage.dart";
 import "package:go_mystock/noyau/securite/politique_de_permissions.dart";
 import "package:go_mystock/noyau/securite/role.dart";
 import "package:go_mystock/noyau/theme/jetons_couleurs.dart";
@@ -235,9 +236,11 @@ class _EtatListeDesLots extends ConsumerState<ListeDesLots> {
                       numeroDeLot: lot.lot.numeroDeLot,
                     ),
                   ]);
-                  await Printing.layoutPdf(
-                    onLayout: (_) async => octets,
-                    name: "etiquette_${lot.lot.numeroDeLot}.pdf",
+                  await GardeVerrouillage.executer(
+                    () => Printing.layoutPdf(
+                      onLayout: (_) async => octets,
+                      name: "etiquette_${lot.lot.numeroDeLot}.pdf",
+                    ),
                   );
                 },
                 icon: const Icon(Icons.qr_code_2, size: 18),
