@@ -224,9 +224,17 @@ class _EtatEcranDesCourbes extends ConsumerState<EcranDesCourbes> {
   }
 
   Widget _barresPrix(List<ComparaisonDePrix> items, JetonsCouleurs jetons) {
-    return SizedBox(
-      height: 200,
-      child: BarChart(
+    var largeur = MediaQuery.sizeOf(context).width - 48;
+    final minLargeur = items.length * 56.0;
+    if (minLargeur > largeur) {
+      largeur = minLargeur;
+    }
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: SizedBox(
+        width: largeur,
+        height: 200,
+        child: BarChart(
         BarChartData(
           barGroups: [
             for (var i = 0; i < items.length; i++)
@@ -261,13 +269,22 @@ class _EtatEcranDesCourbes extends ConsumerState<EcranDesCourbes> {
           ),
         ),
       ),
+      ),
     );
   }
 
   Widget _barresSimples(List<PointDeCourbe> points, Color couleur) {
-    return SizedBox(
-      height: 180,
-      child: BarChart(
+    var largeur = MediaQuery.sizeOf(context).width - 48;
+    final minLargeur = points.length * 64.0;
+    if (minLargeur > largeur) {
+      largeur = minLargeur;
+    }
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: SizedBox(
+        width: largeur,
+        height: 180,
+        child: BarChart(
         BarChartData(
           barGroups: [
             for (var i = 0; i < points.length; i++)
@@ -295,6 +312,7 @@ class _EtatEcranDesCourbes extends ConsumerState<EcranDesCourbes> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

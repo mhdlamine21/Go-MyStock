@@ -211,6 +211,26 @@ class _EtatSectionConditionnements extends ConsumerState<SectionConditionnements
                 tooltip: "Supprimer",
                 icon: Icon(Icons.delete_outline, color: jetons.erreur),
                 onPressed: () async {
+                  final confirme = await showDialog<bool>(
+                    context: context,
+                    builder: (dialogue) => AlertDialog(
+                      title: const Text("Supprimer cet emballage ?"),
+                      content: Text(cond.libelleComplet(widget.fiche.unite)),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.of(dialogue).pop(false),
+                          child: const Text("Annuler"),
+                        ),
+                        FilledButton(
+                          onPressed: () => Navigator.of(dialogue).pop(true),
+                          child: const Text("Supprimer"),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirme != true) {
+                    return;
+                  }
                   await ref.read(fournisseurDepotDeConditionnements).supprimer(cond.id);
                   await _charger();
                 },

@@ -282,7 +282,11 @@ class _EtatEcranDeStock extends ConsumerState<EcranDeStock> {
           _entete(controleur, peutCreer),
           const SizedBox(height: ESPACE_12),
           if (etat.messageDErreur != null) ...[
-            BandeauErreur(message: etat.messageDErreur!),
+            BandeauErreur(
+              message: etat.messageDErreur!,
+              libelleAction: "Réessayer",
+              surAction: () => controleur.charger(),
+            ),
             const SizedBox(height: ESPACE_8),
           ],
           Expanded(child: _liste(etat, droits)),
