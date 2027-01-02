@@ -26,6 +26,8 @@ class _EtatEcranDesCourbes extends ConsumerState<EcranDesCourbes> {
   DonneesDeCourbes? _donnees;
   bool _chargement = true;
   bool _demoActive = false;
+  // 7 = sept jours, 30 = trente jours, 0 = tout
+  int _joursFiltre = 30;
 
   @override
   void initState() {
@@ -44,9 +46,14 @@ class _EtatEcranDesCourbes extends ConsumerState<EcranDesCourbes> {
     if (_demoActive && demoExiste) {
       cibleId = BOUTIQUE_DEMO_ID;
     }
+    DateTime? depuis;
+    if (_joursFiltre > 0) {
+      depuis = ref.read(fournisseurHorloge).maintenant().subtract(Duration(days: _joursFiltre));
+    }
     final donnees = await LecteurDeCourbes(base).lire(
       boutiqueId: cibleId,
       role: session.role,
+      depuis: depuis,
     );
     if (!mounted) {
       return;
@@ -91,6 +98,30 @@ class _EtatEcranDesCourbes extends ConsumerState<EcranDesCourbes> {
           spacing: ESPACE_8,
           runSpacing: ESPACE_8,
           children: [
+            ChoiceChip(
+              label: const Text("7 jours"),
+              selected: _joursFiltre == 7,
+              onSelected: (_) {
+                setState(() => _joursFiltre = 7);
+                _charger();
+              },
+            ),
+            ChoiceChip(
+              label: const Text("30 jours"),
+              selected: _joursFiltre == 30,
+              onSelected: (_) {
+                setState(() => _joursFiltre = 30);
+                _charger();
+              },
+            ),
+            ChoiceChip(
+              label: const Text("Tout"),
+              selected: _joursFiltre == 0,
+              onSelected: (_) {
+                setState(() => _joursFiltre = 0);
+                _charger();
+              },
+            ),
             if (!_demoActive)
               OutlinedButton.icon(
                 onPressed: () => _basculerDemo(true),
@@ -147,9 +178,17 @@ class _EtatEcranDesCourbes extends ConsumerState<EcranDesCourbes> {
   }
 
   Widget _courbeVentes(List<PointDeCourbe> points, JetonsCouleurs jetons) {
-    return SizedBox(
-      height: 200,
-      child: LineChart(
+    var largeur = MediaQuery.sizeOf(context).width - 48;
+    final minLargeur = points.length * 48.0;
+    if (minLargeur > largeur) {
+      largeur = minLargeur;
+    }
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: SizedBox(
+        width: largeur,
+        height: 210,
+        child: LineChart(
         LineChartData(
           lineBarsData: [
             LineChartBarData(
@@ -180,13 +219,22 @@ class _EtatEcranDesCourbes extends ConsumerState<EcranDesCourbes> {
           ),
         ),
       ),
+      ),
     );
   }
 
   Widget _barresPrix(List<ComparaisonDePrix> items, JetonsCouleurs jetons) {
-    return SizedBox(
-      height: 200,
-      child: BarChart(
+    var largeur = MediaQuery.sizeOf(context).width - 48;
+    final minLargeur = items.length * 56.0;
+    if (minLargeur > largeur) {
+      largeur = minLargeur;
+    }
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: SizedBox(
+        width: largeur,
+        height: 200,
+        child: BarChart(
         BarChartData(
           barGroups: [
             for (var i = 0; i < items.length; i++)
@@ -221,13 +269,22 @@ class _EtatEcranDesCourbes extends ConsumerState<EcranDesCourbes> {
           ),
         ),
       ),
+      ),
     );
   }
 
   Widget _barresSimples(List<PointDeCourbe> points, Color couleur) {
-    return SizedBox(
-      height: 180,
-      child: BarChart(
+    var largeur = MediaQuery.sizeOf(context).width - 48;
+    final minLargeur = points.length * 64.0;
+    if (minLargeur > largeur) {
+      largeur = minLargeur;
+    }
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: SizedBox(
+        width: largeur,
+        height: 180,
+        child: BarChart(
         BarChartData(
           barGroups: [
             for (var i = 0; i < points.length; i++)
@@ -255,6 +312,7 @@ class _EtatEcranDesCourbes extends ConsumerState<EcranDesCourbes> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

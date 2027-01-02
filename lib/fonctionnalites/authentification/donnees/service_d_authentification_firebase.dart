@@ -6,6 +6,7 @@ import "package:google_sign_in/google_sign_in.dart";
 
 import "package:go_mystock/fonctionnalites/authentification/domaine/depots/service_d_authentification_cloud.dart";
 import "package:go_mystock/fonctionnalites/authentification/domaine/entites/erreurs_d_authentification.dart";
+import "package:go_mystock/noyau/securite/garde_verrouillage.dart";
 import "package:go_mystock/noyau/securite/role.dart";
 import "package:go_mystock/noyau/types/erreur_metier.dart";
 import "package:go_mystock/noyau/types/resultat.dart";
@@ -140,7 +141,7 @@ class _StockageAuthentificationFirebase implements StockageAuthentificationCloud
       return _versIdentite(utilisateur);
     }
 
-    final compteGoogle = await _googleSignIn.signIn();
+    final compteGoogle = await GardeVerrouillage.executer(() => _googleSignIn.signIn());
     if (compteGoogle == null) {
       return null;
     }

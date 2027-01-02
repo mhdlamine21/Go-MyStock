@@ -1,3 +1,4 @@
+import "package:drift/drift.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/conditionnement.dart";
@@ -22,14 +23,45 @@ class DepotDeConditionnementsLocal {
           declinaisonId: l.declinaisonId,
           nom: l.nom,
           quantiteEnBase: l.quantiteEnBase,
+          prixDeVente: l.prixDeVente,
         ),
     ];
+  }
+
+  Future<Map<String, List<Conditionnement>>> listerParBoutique(String boutiqueId) async {
+    final produits = await (_base.select(_base.produits)
+          ..where((table) => table.boutiqueId.equals(boutiqueId)))
+        .get();
+    final idsProduits = {for (final p in produits) p.id};
+    final declinaisons = await _base.select(_base.declinaisons).get();
+    final idsDecl = {
+      for (final d in declinaisons)
+        if (idsProduits.contains(d.produitId)) d.id,
+    };
+    final lignes = await _base.select(_base.conditionnements).get();
+    final parDecl = <String, List<Conditionnement>>{};
+    for (final l in lignes) {
+      if (!idsDecl.contains(l.declinaisonId)) {
+        continue;
+      }
+      parDecl.putIfAbsent(l.declinaisonId, () => []).add(
+            Conditionnement(
+              id: l.id,
+              declinaisonId: l.declinaisonId,
+              nom: l.nom,
+              quantiteEnBase: l.quantiteEnBase,
+              prixDeVente: l.prixDeVente,
+            ),
+          );
+    }
+    return parDecl;
   }
 
   Future<String?> ajouter({
     required String declinaisonId,
     required String nom,
     required int quantiteEnBase,
+    int? prixDeVente,
   }) async {
     final propre = nom.trim();
     if (propre.isEmpty || quantiteEnBase <= 0) {
@@ -42,6 +74,7 @@ class DepotDeConditionnementsLocal {
             declinaisonId: declinaisonId,
             nom: propre,
             quantiteEnBase: quantiteEnBase,
+            prixDeVente: Value(prixDeVente),
           ),
         );
     return id;

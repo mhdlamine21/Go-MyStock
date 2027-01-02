@@ -10,6 +10,8 @@ class Conditionnements extends Table {
   TextColumn get declinaisonId => text().references(Declinaisons, #id)();
   TextColumn get nom => text()();
   IntColumn get quantiteEnBase => integer()();
+  // prix de vente propre a cet emballage (ex. sac 50 kg != 50 x prix au kg)
+  IntColumn get prixDeVente => integer().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};

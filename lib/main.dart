@@ -24,6 +24,7 @@ import "package:go_mystock/noyau/navigation/cle_de_navigation.dart";
 import "package:go_mystock/noyau/navigation/coque_de_navigation.dart";
 import "package:go_mystock/noyau/navigation/destination_courante.dart";
 import "package:go_mystock/noyau/navigation/destination_principale.dart";
+import "package:go_mystock/noyau/navigation/verrouilleur_de_session.dart";
 import "package:go_mystock/noyau/theme/theme_go_mystock.dart";
 
 void main() {
@@ -130,6 +131,8 @@ class _EtatPageRacine extends ConsumerState<_PageRacine> {
     });
   }
 
+  // Quand l'utilisateur touche une notification alors que l'app est verrouillee,
+  // on memorise la destination ici et on l'ouvre des que la session s'ouvre.
   void _consommerNotificationSiPret() {
     if (!mounted) {
       return;
@@ -164,8 +167,9 @@ class _EtatPageRacine extends ConsumerState<_PageRacine> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(fournisseurSession, (_, nouvelle) {
-      if (nouvelle != null) {
+    ref.listen(fournisseurSession, (precedente, nouvelle) {
+      if (precedente == null && nouvelle != null) {
+        VerrouilleurDeSession.preparerPourNouvelleSession(ref, nouvelle.utilisateurId);
         WidgetsBinding.instance.addPostFrameCallback((_) => _consommerNotificationSiPret());
       }
     });

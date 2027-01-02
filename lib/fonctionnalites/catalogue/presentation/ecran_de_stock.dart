@@ -1,8 +1,10 @@
 import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
+import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/conditionnement.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/ligne_de_stock_produit.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/unite_de_base.dart";
+import "package:go_mystock/fonctionnalites/catalogue/donnees/depot_de_conditionnements_local.dart";
 import "package:go_mystock/noyau/types/quantite.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/controleur_de_stock.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/ecran_des_archives.dart";
@@ -40,6 +42,21 @@ class EcranDeStock extends ConsumerStatefulWidget {
 
 class _EtatEcranDeStock extends ConsumerState<EcranDeStock> {
   final TextEditingController _recherche = TextEditingController();
+  Map<String, List<Conditionnement>> _emballagesParDecl = const {};
+
+  Future<void> _chargerEmballages() async {
+    final session = ref.read(fournisseurSession);
+    if (session == null) {
+      return;
+    }
+    final carte = await ref
+        .read(fournisseurDepotDeConditionnements)
+        .listerParBoutique(session.boutiqueId);
+    if (!mounted) {
+      return;
+    }
+    setState(() => _emballagesParDecl = carte);
+  }
 
   @override
   void dispose() {
@@ -113,7 +130,10 @@ class _EtatEcranDeStock extends ConsumerState<EcranDeStock> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(() => ref.read(fournisseurControleurDeStock.notifier).charger());
+    Future.microtask(() async {
+      await ref.read(fournisseurControleurDeStock.notifier).charger();
+      await _chargerEmballages();
+    });
   }
 
   Future<void> _ouvrirLeFormulaire() async {
@@ -185,6 +205,7 @@ class _EtatEcranDeStock extends ConsumerState<EcranDeStock> {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => FormulaireDeProduit(fiche: fiche)),
     );
+    await _chargerEmballages();
   }
 
   void _ouvrirLesActions(
@@ -261,7 +282,11 @@ class _EtatEcranDeStock extends ConsumerState<EcranDeStock> {
           _entete(controleur, peutCreer),
           const SizedBox(height: ESPACE_12),
           if (etat.messageDErreur != null) ...[
-            BandeauErreur(message: etat.messageDErreur!),
+            BandeauErreur(
+              message: etat.messageDErreur!,
+              libelleAction: "Réessayer",
+              surAction: () => controleur.charger(),
+            ),
             const SizedBox(height: ESPACE_8),
           ],
           Expanded(child: _liste(etat, droits)),
@@ -328,6 +353,7 @@ class _EtatEcranDeStock extends ConsumerState<EcranDeStock> {
         final produit = etat.lignes[indice];
         return _TuileDeStock(
           produit: produit,
+          emballages: _emballagesParDecl[produit.declinaisonId] ?? const [],
           auClic: _actionDeLaTuile(produit, droits),
           surInventaire: _actionInventaire(produit, droits),
         );
@@ -400,17 +426,26 @@ class _TuileDeStock extends StatelessWidget {
   const _TuileDeStock({
     required this.produit,
     required this.auClic,
+    this.emballages = const [],
     this.surInventaire,
   });
 
   final LigneDeStockProduit produit;
+  final List<Conditionnement> emballages;
   final VoidCallback? auClic;
   final VoidCallback? surInventaire;
 
   @override
   Widget build(BuildContext context) {
     final jetons = context.jetons;
-    final stock = FormatageDeStock.quantite(produit.stock, produit.unite);
+    String stock = FormatageDeStock.quantite(produit.stock, produit.unite);
+    if (emballages.isNotEmpty) {
+      stock = Conditionnement.formaterStock(
+        stockEnBase: produit.stock.unites,
+        unite: produit.unite,
+        emballages: emballages,
+      );
+    }
     return Semantics(
       container: true,
       label: "${produit.libelle}, ${produit.prixDeVente.formater()}, stock $stock",

@@ -7,6 +7,7 @@ import "package:printing/printing.dart";
 import "package:go_mystock/fonctionnalites/facturation/domaine/entites/facture.dart";
 import "package:go_mystock/fonctionnalites/facturation/donnees/generateur_de_facture_pdf.dart";
 import "package:go_mystock/noyau/composants/pastille_statut.dart";
+import "package:go_mystock/noyau/securite/garde_verrouillage.dart";
 import "package:go_mystock/noyau/theme/jetons_couleurs.dart";
 import "package:go_mystock/noyau/theme/jetons_espacements.dart";
 import "package:go_mystock/noyau/theme/jetons_typographie.dart";
@@ -84,7 +85,9 @@ class _EtatEcranDeFacture extends State<EcranDeFacture> {
     if (octets == null) {
       return;
     }
-    await Printing.sharePdf(bytes: octets, filename: _nomFichier);
+    await GardeVerrouillage.executer(
+      () => Printing.sharePdf(bytes: octets, filename: _nomFichier),
+    );
   }
 
   Future<void> _enregistrer() async {
@@ -101,12 +104,14 @@ class _EtatEcranDeFacture extends State<EcranDeFacture> {
       return;
     }
     try {
-      final chemin = await FilePicker.platform.saveFile(
-        dialogTitle: "Enregistrer la facture",
-        fileName: _nomFichier,
-        type: FileType.custom,
-        allowedExtensions: const ["pdf"],
-        bytes: octets,
+      final chemin = await GardeVerrouillage.executer(
+        () => FilePicker.platform.saveFile(
+          dialogTitle: "Enregistrer la facture",
+          fileName: _nomFichier,
+          type: FileType.custom,
+          allowedExtensions: const ["pdf"],
+          bytes: octets,
+        ),
       );
       if (!mounted) {
         return;
@@ -139,9 +144,11 @@ class _EtatEcranDeFacture extends State<EcranDeFacture> {
     if (octets == null) {
       return;
     }
-    await Printing.layoutPdf(
-      onLayout: (_) async => octets,
-      name: _nomFichier,
+    await GardeVerrouillage.executer(
+      () => Printing.layoutPdf(
+        onLayout: (_) async => octets,
+        name: _nomFichier,
+      ),
     );
   }
 

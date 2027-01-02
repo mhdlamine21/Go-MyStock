@@ -6,6 +6,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:go_mystock/noyau/injection/fournisseurs.dart";
 import "package:go_mystock/noyau/navigation/verrouilleur_de_session.dart";
 import "package:go_mystock/noyau/injection/delai_d_inactivite.dart";
+import "package:go_mystock/noyau/securite/garde_verrouillage.dart";
 import "package:go_mystock/noyau/securite/politique_d_inactivite.dart";
 
 // observe chaque toucher de l'application : sans activite, la session se verrouille
@@ -50,6 +51,14 @@ class _EtatSurveillantDInactivite extends ConsumerState<SurveillantDInactivite>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState etat) {
+    if (etat == AppLifecycleState.paused) {
+      // verrouille des que l'app quitte l'ecran, sauf fenetre systeme autorisee
+      // (camera, galerie, scanner, partage, impression, Google, empreinte)
+      if (ref.read(fournisseurSession) != null && GardeVerrouillage.doitVerrouiller) {
+        VerrouilleurDeSession.verrouillerEnArrierePlan(ref);
+      }
+      return;
+    }
     if (etat == AppLifecycleState.resumed) {
       _verifier();
     }

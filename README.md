@@ -1,121 +1,78 @@
 # Go MyStock
 
-Application Android (avec aperçu Web) de gestion de stock et de ventes pour une petite boutique, pensée pour fonctionner **sans connexion internet**.
+Application mobile **Flutter** de gestion de stock et de caisse **hors ligne d'abord** (*offline-first*), pensée pour les boutiques et commerces du Sénégal (FCFA entiers, prix négocié, vente à crédit **Lebalma**, suivi des lots et des dates d'expiration, rôles **gérant / magasinier / vendeur**).
 
-**Aperçu Web en ligne (déploiement continu depuis `develop`) :** https://go-mystock.vercel.app
+## Fonctionnalités principales
+- **Connexion & sécurité** : création de boutique (hors ligne ou Firebase e-mail / Google), vérification par lien e-mail, code PIN chiffré localement (PBKDF2), **empreinte ou visage automatique**, verrouillage instantané à la sortie de l'écran (avec exemptions pour caméra, galerie, scanner, PDF, fichier, Google et empreinte) tout en **conservant le panier et l'écran** pour le même utilisateur.
+- **Catalogue & stock** : produits à la pièce, au poids (`g`/`kg`/`t`), au liquide (`ml`/`cl`/`L`) ou en longueur (`cm`/`m`), catégories en liste, **photos locales facultatives** avec zoom, **emballages gros/détail** (`sac 25/50 kg`, `carton 6/12/24`, `bidon 5/20 L`, `rouleau 50 m`) avec **prix propre par emballage** et affichage type *« 12 sacs et 15 kg »*.
+- **Lots, réception & QR codes** : numéro de lot automatique (`L-AAAAMMJJ-01`), dates d'expiration choisies au calendrier (complète ou mois/année), allocation FEFO, codes QR produit et par lot, étiquettes PDF **sans prix**.
+- **Vente Normal & Lebalma** : grille de produits jamais vide (`Récents`, `Tous`, catégories), bascule **Normal / Lebalma** gardant le panier, prix libre avec code gérant sous le minimum, transaction **atomique** (vente + stock + client + dette), détection des doublons de téléphone (`+221` / espaces), paiement partiel par article, échéance au calendrier.
+- **Cahier de crédit lié** : suivi du solde recalculé à partir des paiements immuables, **Facture PDF** mise à jour après chaque paiement (accents français embarqués), bouton **Vendre en Lebalma** depuis la fiche client, rappel poli prêt à coller dans **WhatsApp**.
+- **Alertes & notifications** : notifications Android ciblées (Alertes / Crédit / Inventaires) même app fermée (`workmanager`), ouverture directe après déverrouillage, détection d'aggravation (`J-30 → J-7 → Expiré`), suivi **lu / non lu**.
+- **Rapports, courbes & export Excel** : clôture de caisse, journal d'activité, boutique de démonstration séparée, courbes `fl_chart` avec filtres de période (`7 j`, `30 j`, `Tout`), **export Excel `.xlsx` filtré** multi-feuilles réservé au gérant (avec neutralisation des formules `=`, `+`, `-`, `@`).
+- **Sauvegarde & synchronisation** : 21 collections métier sauvegardées/restaurées dans Firestore (sans PIN, sans biométrie, sans photo locale ; `couts_lots` strictement interdit au vendeur ; aucune donnée locale plus récente ou non envoyée n'est écrasée).
 
-Projet académique réalisé pour le cours de **développement mobile (Flutter)**, L3 Génie Logiciel, Université Iba Der Thiam de Thiès.
+## Architecture
+Clean Architecture simplifiée par fonctionnalité, vérifiée automatiquement par `outils/verifier_couches.sh` :
+- **`domaine/`** : règles métier pures (zéro import Flutter, Drift ou Firebase).
+- **`donnees/`** : base locale SQLite/Drift, dépôts, sauvegarde Firestore, générateurs PDF/XLSX.
+- **`presentation/`** : écrans Flutter, contrôleurs Riverpod, composants accessibles.
 
-|            |                                             |
-| ---------- | ------------------------------------------- |
-| Binôme     | Mouhamadou Lamine Niang, El Hadji Malick Sy |
-| Enseignant | M. Fallou Ndiaye                            |
+## Lancement et compilation
+### Prérequis
+- Flutter SDK ≥ 3.29 (testé avec Flutter 3.47.6 / Dart 3.13.5)
+- Android SDK 37 (pour `flutter_local_notifications`)
+- Fichiers secrets locaux (ignorés par Git) :
+  - `config/firebase/dev.json` (copié depuis `config/firebase/dev.exemple.json`)
+  - `android/app/google-services.json` (pour activer Firebase Auth / Firestore sur Android)
+  - `android/key.properties` (optionnel, copié depuis `android/key.properties.exemple`, pour signer la release)
 
-## Contexte
-
-Une boutique de quartier vend à des prix négociés, achète sa marchandise par lots dont le prix change, fait crédit à ses clients et n'a pas toujours du réseau. L'application permet au gérant de suivre son stock, ses ventes, ses dettes clients et son bénéfice, et à ses vendeurs de vendre vite sans voir les prix d'achat.
-
-## Exigences du cours
-
-| Exigence                                          | Comment le projet la couvre (ou la couvrira)                                               |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Flutter, Android                                  | Flutter 3 / Dart, cible Android                                                            |
-| SQLite, 2 tables liées minimum, CRUD, persistance | Drift (SQLite) : produits, déclinaisons, lots, ventes, lignes de vente, clients, dettes... |
-| Firebase ou REST                                  | Firestore : sauvegarde et restauration des données de la boutique                          |
-| Authentification                                  | Firebase Auth, session gardée, écrans privés, rôles gérant et vendeur                      |
-| Fonction native                                   | Caméra : scan de code-barres (`mobile_scanner`)                                            |
-| Tableau de bord et recherche                      | Accueil « quoi faire aujourd'hui », recherche de produits                                  |
-| Fonctionne hors ligne                             | Toutes les ventes sont écrites d'abord dans SQLite                                         |
-| Bonus                                             | Courbes avec `fl_chart`                                                                    |
-
-## Fonctionnalités
-
-État réel à la date du dernier commit. Les éléments marqués « à faire » ne sont **pas** terminés.
-
-- [x] Produits, lots, date de péremption, sortie FEFO
-- [x] Vente rapide, modes de paiement, annulation par le gérant
-- [x] Connexion par code PIN, rôles gérant, vendeur, magasinier
-- [x] Alertes de stock bas et de péremption, accueil du jour
-- [x] Rapports de ventes et de pertes, clôture de caisse
-- [x] Import CSV des produits, scan de code-barres
-- [x] Base locale SQLite (Drift) avec clés étrangères SQL actives et transactions atomiques vérifiées
-- [x] Page de chargement responsive avec logo SVG, icônes Android (classique + adaptative) et splash natif
-- [x] Prix de vente saisi librement, prix souhaité et prix minimum + historique des changements de prix
-- [x] Synchronisation directe Firestore sans Cloud Functions (passerelle idempotente, règles de sécurité par boutique et par rôle)
-- [x] Connexion Firebase Auth (e-mail / mot de passe, Google Sign-In, `WriteBatch` atomique gérant, seconde instance `FirebaseApp` pour créer un vendeur sans déconnecter le gérant)
-- [x] Aperçu Web Chrome (Drift SQLite Wasm) et déploiement continu sur Vercel (GitHub Actions)
-- [ ] Sauvegarde et restauration complète des collections Firestore (à faire)
-- [ ] Achats, fournisseurs et prix de revient (à faire)
-- [ ] Cahier de crédit des clients (à faire)
-- [ ] Facture PDF (à faire)
-- [ ] Courbes de prix et de bénéfices (à faire)
-- [ ] Dépenses simples (à faire)
-
-## Permissions Android
-
-| Permission | Pourquoi                         | Si refusée                                 |
-| ---------- | -------------------------------- | ------------------------------------------ |
-| Caméra     | scanner un code-barres           | message clair, saisie du code au clavier   |
-| Internet   | Firebase (connexion, sauvegarde) | l'application marche quand même hors ligne |
-
-## Lancer le projet
-
-Prérequis : Flutter stable (Dart 3.7 ou plus), Android Studio ou un téléphone Android en mode développeur.
-
-```bash
+### Commandes
+```powershell
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 flutter analyze --no-fatal-infos
 flutter test
-flutter run
+# APK release découpé par architecture (production)
+flutter build apk --split-per-abi --dart-define-from-file=config/firebase/dev.json
 ```
 
-Pour lancer l'application avec Firebase activé en local :
-
+### Vérification des couches (CI)
 ```bash
-flutter run --dart-define-from-file=config/firebase/dev.json
+bash outils/verifier_couches.sh
 ```
 
-Après un changement du schéma de base de données, désinstaller l'application du téléphone puis relancer.
+## Permissions Android (`AndroidManifest.xml`)
+| Permission | Raison |
+|---|---|
+| `INTERNET` | Synchronisation et sauvegarde cloud Firebase (l'application reste utilisable hors ligne). |
+| `CAMERA` | Scan des codes-barres / QR codes produits et lots, et prise de photo produit facultative. |
+| `USE_BIOMETRIC` | Déverrouillage rapide par empreinte digitale ou visage (le code PIN reste toujours possible). |
+| `POST_NOTIFICATIONS` | Alertes quotidiennes groupées (stock bas, expirations, inventaires, échéances Lebalma) sur Android 13+. |
 
-### Configuration Firebase
+## Captures d'écran
+*(À ajouter avant le rendu final : Écran de connexion, Vente Normal / Lebalma, Grille produit, Cahier de crédit, Facture PDF, Courbes, Export Excel.)*
 
-Les vrais fichiers de configuration ne sont **pas** dans le dépôt (mots de passe et clés sensibles).
+## Parties volontairement inachevées
+- **Écrans `achats` et `depenses`** : les règles et calculs de domaine (`gestionnaire_d_achats.dart`, `gestionnaire_de_depenses.dart`) sont présents et testés, mais les tables SQLite et les écrans sont reportés après l'examen pour préserver la stabilité du schéma.
+- **Sauvegarde en ligne des photos produits** : les photos restent stockées localement sur le téléphone (redimensionnées `800 × 800`) pour garder l'app légère, hors ligne et sans coût de stockage cloud.
+- **Migrations de schéma Drift** : `schemaVersion` vaut `1` tant que l'application n'est pas publiée sur le store (réinstallation recommandée en cas de changement de schéma).
 
-1. Créer un projet Firebase de test.
-2. Copier `config/firebase/dev.exemple.json` en `config/firebase/dev.json` et le remplir.
-3. Ajouter `google-services.json` dans `android/app/` (ignoré par Git).
+## Sécurité
+- **Aucun secret dans Git** : `config/firebase/dev.json`, `android/app/google-services.json`, `android/key.properties`, `*.jks`, `*.keystore` sont ignorés dans `.gitignore`.
+- **Codes secrets** : jamais envoyés sur Firestore, stockés localement sous forme d'empreinte PBKDF2 salée.
+- **Rôles et coûts** : droits vérifiés dans le **domaine** et dans `firestore.rules`. Le **vendeur** ne voit ni ne reçoit jamais `couts_lots` ni les courbes/rapports de marge.
+- **Sauvegarde Android désactivée** : `android:allowBackup="false"`.
+- **Protection Excel** : les textes commençant par `=`, `+`, `-` ou `@` sont neutralisés en texte (`'`).
 
-Voir `config/firebase/LISEZMOI.md`.
+## Bibliothèques réutilisées
+`flutter_riverpod`, `drift` / `drift_flutter`, `uuid`, `crypto`, `firebase_core`, `firebase_auth`, `cloud_firestore`, `google_sign_in`, `connectivity_plus`, `flutter_svg`, `file_picker`, `mobile_scanner`, `workmanager`, `pdf`, `printing`, `local_auth`, `flutter_local_notifications`, `fl_chart`, `image_picker`, `path_provider`, `archive`.
 
-### Construire l'APK
+*(Note sur l'export Excel : le paquet `excel` entre en conflit avec `pdf ^3.14.0` à cause de la version de `xml` ; le fichier `.xlsx` multi-feuilles est donc généré au format OOXML standard à l'aide de `archive` déjà présent dans le projet.)*
 
-```bash
-flutter build apk --split-per-abi
-```
+## Aide utilisée
+Ce projet a été développé avec l'appui d'un assistant IA pour accélérer la rédaction de code, la vérification des tests et la documentation. Chaque lot a été découpé, relu, testé automatiquement et documenté dans `docs/explications/lot-*.md` pour être expliqué à l'oral.
 
-La clé de signature (`key.properties`, `*.jks`) reste hors du dépôt.
-
-## Structure du code
-
-```
-lib/
-  noyau/             types de base, base locale, sécurité, thème, composants
-  fonctionnalites/   un dossier par fonction : domaine, donnees, presentation
-test/                tests unitaires et de widgets
-docs/decisions/      décisions d'architecture
-```
-
-Règle de couches : `presentation` → `domaine` ← `donnees`. Elle est vérifiée par `bash outils/verifier_couches.sh`.
-
-## Bibliothèques
-
-Riverpod (état), Drift (SQLite / Wasm sur Web), Firebase Auth, Google Sign-In et Cloud Firestore, mobile_scanner (caméra), file_picker (import CSV), fl_chart (courbes, à venir), pdf (factures, à venir).
-
-## Tests et déploiement continu
-
-`flutter test` lance les tests unitaires (calculs de stock, de coût, de vente, synchronisation Firestore, authentification) et les tests de widgets. L'intégration continue (GitHub Actions) exécute `outils/verifier_couches.sh`, `build_runner`, `flutter analyze --no-fatal-infos` et `flutter test` à chaque push et Pull Request.
-
-Chaque fusion dans `develop` déclenche automatiquement le workflow `deploiement-vercel` qui compile la version Web (`flutter build web --release`) et met à jour https://go-mystock.vercel.app.
-
-État actuel : **634 tests réussis**, 1 ignoré, **0 échec**.
+## Contributions (`git shortlog -sn --all`)
+- **Mouhamadou Lamine Niang** : 110 commits (catalogue, caisse prix libre, unités/emballages, Lebalma, cahier lié, PDF, QR, biométrie, notifications, courbes, photos, sauvegarde complète, verrouillage, export Excel, finitions et rendu).
+- **El Hadji (`elmalick25`)** : 36 commits (authentification Firebase, règles Firestore, crédit initial, synchronisation, CI et relectures de pull requests).

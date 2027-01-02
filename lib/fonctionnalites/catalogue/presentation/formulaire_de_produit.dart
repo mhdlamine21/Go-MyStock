@@ -22,6 +22,7 @@ import "package:printing/printing.dart";
 import "package:go_mystock/noyau/composants/bandeau_erreur.dart";
 import "package:go_mystock/noyau/composants/bouton_principal.dart";
 import "package:go_mystock/noyau/injection/fournisseurs.dart";
+import "package:go_mystock/noyau/securite/garde_verrouillage.dart";
 import "package:go_mystock/noyau/theme/jetons_espacements.dart";
 import "package:go_mystock/noyau/types/montant.dart";
 import "package:go_mystock/noyau/types/unite_de_saisie.dart";
@@ -53,11 +54,13 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
 
   Future<void> _choisirPhoto(ImageSource source) async {
     try {
-      final image = await ImagePicker().pickImage(
-        source: source,
-        maxWidth: 800,
-        maxHeight: 800,
-        imageQuality: 80,
+      final image = await GardeVerrouillage.executer(
+        () => ImagePicker().pickImage(
+          source: source,
+          maxWidth: 800,
+          maxHeight: 800,
+          imageQuality: 80,
+        ),
       );
       if (image == null) {
         return;
@@ -453,9 +456,11 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
                               code: _codeBarres.text.trim(),
                             ),
                           ]);
-                          await Printing.layoutPdf(
-                            onLayout: (_) async => octets,
-                            name: "etiquette_produit.pdf",
+                          await GardeVerrouillage.executer(
+                            () => Printing.layoutPdf(
+                              onLayout: (_) async => octets,
+                              name: "etiquette_produit.pdf",
+                            ),
                           );
                         },
                         icon: const Icon(Icons.print_outlined),

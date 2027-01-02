@@ -6,7 +6,8 @@ import "package:path_provider/path_provider.dart";
 import "package:go_mystock/noyau/theme/jetons_couleurs.dart";
 import "package:go_mystock/noyau/theme/jetons_espacements.dart";
 
-// copie une photo choisie dans le stockage prive de l'application (jamais sauvegardee en ligne)
+// On copie la photo dans le dossier prive de l'application pour qu'elle reste disponible
+// meme si l'utilisateur la supprime de sa galerie. Elle n'est pas envoyee sur le cloud.
 Future<String> copierPhotoProduitLocalement(String cheminSource, String identifiant) async {
   final dossierBase = await getApplicationDocumentsDirectory();
   final dossierPhotos = Directory("${dossierBase.path}${Platform.pathSeparator}photos_produits");
