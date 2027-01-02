@@ -43,6 +43,8 @@ final class FactureBoutique {
     required this.lignes,
     required this.dateEmission,
     this.telephoneBoutique,
+    this.nomCaissier,
+    this.roleCaissier,
     this.remise = const Montant(0),
     this.montantPaye,
   });
@@ -51,6 +53,8 @@ final class FactureBoutique {
   final String nomBoutique;
   final String? telephoneBoutique;
   final String nomClient;
+  final String? nomCaissier;
+  final String? roleCaissier;
   final List<LigneDeFacture> lignes;
   final DateTime dateEmission;
   final Montant remise;

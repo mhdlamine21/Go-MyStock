@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
+import "package:go_mystock/fonctionnalites/authentification/presentation/libelles_de_role.dart";
 import "package:go_mystock/fonctionnalites/facturation/domaine/entites/facture.dart";
 import "package:go_mystock/fonctionnalites/facturation/presentation/ecran_de_facture.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/vente_consultee.dart";
@@ -42,11 +43,19 @@ class _EtatEcranDHistorique extends ConsumerState<EcranDHistorique> {
     final boutique = await (base.select(base.boutiques)
           ..where((table) => table.id.equals(boutiqueId)))
         .getSingleOrNull();
+    final utilisateur = await (base.select(base.utilisateurs)
+          ..where((table) => table.id.equals(vente.utilisateurId)))
+        .getSingleOrNull();
+    final session = ref.read(fournisseurSession);
     final nomBoutique = boutique?.nom ?? "Go MyStock";
+    final nomCaissier = utilisateur?.nom ?? session?.nomAffiche;
+    final roleCaissier = LibellesDeRole.pour(utilisateur?.role ?? session?.role ?? Role.vendeur);
     final facture = FactureBoutique(
       numero: vente.id,
       nomBoutique: nomBoutique,
       nomClient: "Client comptoir",
+      nomCaissier: nomCaissier,
+      roleCaissier: roleCaissier,
       dateEmission: vente.creeLe,
       montantPaye: vente.total,
       lignes: [

@@ -1,42 +1,165 @@
+import "dart:typed_data";
+
+import "package:file_picker/file_picker.dart";
 import "package:flutter/material.dart";
-import "package:flutter/services.dart";
+import "package:printing/printing.dart";
 
 import "package:go_mystock/fonctionnalites/facturation/domaine/entites/facture.dart";
-import "package:go_mystock/fonctionnalites/facturation/domaine/services/generateur_de_facture.dart";
+import "package:go_mystock/fonctionnalites/facturation/donnees/generateur_de_facture_pdf.dart";
 import "package:go_mystock/noyau/composants/pastille_statut.dart";
 import "package:go_mystock/noyau/theme/jetons_couleurs.dart";
 import "package:go_mystock/noyau/theme/jetons_espacements.dart";
 import "package:go_mystock/noyau/theme/jetons_typographie.dart";
 
-// apercu et partage de la facture : aucun cout ni marge n'apparait ici
-class EcranDeFacture extends StatelessWidget {
+// apercu et actions PDF (voir, partager, enregistrer, imprimer) : aucun cout ni marge
+class EcranDeFacture extends StatefulWidget {
   const EcranDeFacture({super.key, required this.facture});
 
   final FactureBoutique facture;
 
-  Future<void> _copier(BuildContext context, String? contenu, String messageOk) async {
-    if (contenu == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Impossible de générer la facture.")),
-      );
-      return;
-    }
-    await Clipboard.setData(ClipboardData(text: contenu));
-    if (!context.mounted) {
-      return;
-    }
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(messageOk)));
+  @override
+  State<EcranDeFacture> createState() => _EtatEcranDeFacture();
+}
+
+class _EtatEcranDeFacture extends State<EcranDeFacture> {
+  bool _actionEnCours = false;
+
+  String get _nomFichier {
+    final propre = widget.facture.numero.replaceAll(RegExp(r"[^a-zA-Z0-9_-]"), "_");
+    return "facture_$propre.pdf";
   }
 
-  String _date(DateTime date) {
-    final jour = date.day.toString().padLeft(2, "0");
-    final mois = date.month.toString().padLeft(2, "0");
-    return "$jour/$mois/${date.year}";
+  Future<Uint8List?> _generer() async {
+    try {
+      return await genererPdfFacture(widget.facture);
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Impossible de générer le PDF.")),
+        );
+      }
+      return null;
+    }
+  }
+
+  Future<void> _voir() async {
+    if (_actionEnCours) {
+      return;
+    }
+    setState(() => _actionEnCours = true);
+    final octets = await _generer();
+    if (!mounted) {
+      return;
+    }
+    setState(() => _actionEnCours = false);
+    if (octets == null) {
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: Text("PDF ${widget.facture.numero}")),
+          body: PdfPreview(
+            build: (_) async => octets,
+            pdfFileName: _nomFichier,
+            canChangeOrientation: false,
+            canChangePageFormat: false,
+            canDebug: false,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _partager() async {
+    if (_actionEnCours) {
+      return;
+    }
+    setState(() => _actionEnCours = true);
+    final octets = await _generer();
+    if (!mounted) {
+      return;
+    }
+    setState(() => _actionEnCours = false);
+    if (octets == null) {
+      return;
+    }
+    await Printing.sharePdf(bytes: octets, filename: _nomFichier);
+  }
+
+  Future<void> _enregistrer() async {
+    if (_actionEnCours) {
+      return;
+    }
+    setState(() => _actionEnCours = true);
+    final octets = await _generer();
+    if (!mounted) {
+      return;
+    }
+    setState(() => _actionEnCours = false);
+    if (octets == null) {
+      return;
+    }
+    try {
+      final chemin = await FilePicker.platform.saveFile(
+        dialogTitle: "Enregistrer la facture",
+        fileName: _nomFichier,
+        type: FileType.custom,
+        allowedExtensions: const ["pdf"],
+        bytes: octets,
+      );
+      if (!mounted) {
+        return;
+      }
+      if (chemin != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Facture enregistrée : $_nomFichier")),
+        );
+      }
+    } on Object {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Impossible d'enregistrer le fichier PDF.")),
+      );
+    }
+  }
+
+  Future<void> _imprimer() async {
+    if (_actionEnCours) {
+      return;
+    }
+    setState(() => _actionEnCours = true);
+    final octets = await _generer();
+    if (!mounted) {
+      return;
+    }
+    setState(() => _actionEnCours = false);
+    if (octets == null) {
+      return;
+    }
+    await Printing.layoutPdf(
+      onLayout: (_) async => octets,
+      name: _nomFichier,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final facture = widget.facture;
     final jetons = context.jetons;
+    final caissier = libelleCaissier(facture);
+    VoidCallback? surVoir;
+    VoidCallback? surPartager;
+    VoidCallback? surEnregistrer;
+    VoidCallback? surImprimer;
+    if (!_actionEnCours) {
+      surVoir = _voir;
+      surPartager = _partager;
+      surEnregistrer = _enregistrer;
+      surImprimer = _imprimer;
+    }
     return Scaffold(
       appBar: AppBar(title: Text("Facture ${facture.numero}")),
       body: SafeArea(
@@ -59,13 +182,22 @@ class EcranDeFacture extends StatelessWidget {
                   ),
                   const SizedBox(height: ESPACE_4),
                   Text(
-                    "Facture n° ${facture.numero} · ${_date(facture.dateEmission)}",
+                    "Facture n° ${facture.numero}",
+                    style: JetonsTypographie.corpsPetit.copyWith(color: jetons.texteDoux),
+                  ),
+                  Text(
+                    "Date : ${formaterDateHeureFacture(facture.dateEmission)}",
                     style: JetonsTypographie.corpsPetit.copyWith(color: jetons.texteDoux),
                   ),
                   Text(
                     "Client : ${facture.nomClient}",
                     style: JetonsTypographie.corps.copyWith(color: jetons.texte),
                   ),
+                  if (caissier != null)
+                    Text(
+                      "Encaissé par : $caissier",
+                      style: JetonsTypographie.corpsPetit.copyWith(color: jetons.texteDoux),
+                    ),
                   const Divider(height: ESPACE_24),
                   for (final ligne in facture.lignes) ...[
                     Row(
@@ -115,22 +247,31 @@ class EcranDeFacture extends StatelessWidget {
               ),
             ),
             const SizedBox(height: ESPACE_16),
-            FilledButton.icon(
-              onPressed: () {
-                final texte = GenerateurDeFacture.genererTextePartage(facture).valeurOuNull;
-                _copier(context, texte, "Facture copiée pour partage");
-              },
-              icon: const Icon(Icons.share_outlined),
-              label: const Text("Copier pour partager"),
-            ),
-            const SizedBox(height: ESPACE_8),
-            OutlinedButton.icon(
-              onPressed: () {
-                final html = GenerateurDeFacture.genererHtmlImprimable(facture).valeurOuNull;
-                _copier(context, html, "Facture HTML copiée (impression / PDF)");
-              },
-              icon: const Icon(Icons.print_outlined),
-              label: const Text("Copier pour imprimer / PDF"),
+            Wrap(
+              spacing: ESPACE_8,
+              runSpacing: ESPACE_8,
+              children: [
+                FilledButton.icon(
+                  onPressed: surVoir,
+                  icon: const Icon(Icons.visibility_outlined),
+                  label: const Text("Voir"),
+                ),
+                OutlinedButton.icon(
+                  onPressed: surPartager,
+                  icon: const Icon(Icons.share_outlined),
+                  label: const Text("Partager"),
+                ),
+                OutlinedButton.icon(
+                  onPressed: surEnregistrer,
+                  icon: const Icon(Icons.save_alt_outlined),
+                  label: const Text("Enregistrer"),
+                ),
+                OutlinedButton.icon(
+                  onPressed: surImprimer,
+                  icon: const Icon(Icons.print_outlined),
+                  label: const Text("Imprimer"),
+                ),
+              ],
             ),
           ],
         ),

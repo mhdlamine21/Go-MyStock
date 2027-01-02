@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
+import "package:go_mystock/fonctionnalites/authentification/presentation/libelles_de_role.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/article_de_caisse.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/formatage_de_stock.dart";
 import "package:go_mystock/fonctionnalites/facturation/domaine/entites/facture.dart";
@@ -321,12 +322,20 @@ class _EtatEcranDeCaisse extends ConsumerState<EcranDeCaisse> {
     final boutique = await (base.select(base.boutiques)
           ..where((table) => table.id.equals(vente.boutiqueId)))
         .getSingleOrNull();
+    final utilisateur = await (base.select(base.utilisateurs)
+          ..where((table) => table.id.equals(vente.utilisateurId)))
+        .getSingleOrNull();
+    final session = ref.read(fournisseurSession);
     final nomBoutique = boutique?.nom ?? "Go MyStock";
     final client = vente.clientNom ?? "Client comptoir";
+    final nomCaissier = utilisateur?.nom ?? session?.nomAffiche;
+    final roleCaissier = LibellesDeRole.pour(utilisateur?.role ?? session?.role ?? Role.vendeur);
     final facture = FactureBoutique(
       numero: vente.id,
       nomBoutique: nomBoutique,
       nomClient: client,
+      nomCaissier: nomCaissier,
+      roleCaissier: roleCaissier,
       dateEmission: vente.creeLe,
       remise: vente.remiseMontant,
       montantPaye: vente.total,

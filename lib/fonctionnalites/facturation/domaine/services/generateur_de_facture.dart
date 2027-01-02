@@ -19,6 +19,10 @@ abstract final class GenerateurDeFacture {
     if (telephone != null && telephone.isNotEmpty) {
       tampon.writeln("Tél. boutique : $telephone");
     }
+    final caissier = _ligneCaissier(facture);
+    if (caissier != null) {
+      tampon.writeln("Encaissé par : $caissier");
+    }
 
     tampon
       ..writeln("---")
@@ -115,10 +119,25 @@ abstract final class GenerateurDeFacture {
     return null;
   }
 
+  static String? _ligneCaissier(FactureBoutique facture) {
+    final nom = facture.nomCaissier?.trim() ?? "";
+    final role = facture.roleCaissier?.trim() ?? "";
+    if (nom.isEmpty) {
+      return null;
+    }
+    if (role.isNotEmpty) {
+      return "$nom ($role)";
+    }
+    return nom;
+  }
+
   static String _formaterDate(DateTime date) {
-    final jour = date.day.toString().padLeft(2, "0");
-    final mois = date.month.toString().padLeft(2, "0");
-    return "$jour/$mois/${date.year}";
+    final local = date.toLocal();
+    final jour = local.day.toString().padLeft(2, "0");
+    final mois = local.month.toString().padLeft(2, "0");
+    final heure = local.hour.toString().padLeft(2, "0");
+    final minute = local.minute.toString().padLeft(2, "0");
+    return "$jour/$mois/${local.year} à $heure h $minute";
   }
 
   static String _echapperHtml(String texte) {

@@ -25,6 +25,8 @@ dependencies:
   file_picker: ^8.1.6
   mobile_scanner: ^6.0.2
   workmanager: ^0.10.11
+  pdf: ^3.14.0
+  printing: ^6.0.0
 
 dev_dependencies:
   flutter_test:
