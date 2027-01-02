@@ -4,6 +4,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:go_mystock/fonctionnalites/authentification/presentation/ecran_de_connexion.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/ecran_de_stock.dart";
 import "package:go_mystock/fonctionnalites/menu/presentation/ecran_menu.dart";
+import "package:go_mystock/fonctionnalites/synchronisation/donnees/tache_de_synchro_arriere_plan.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/presentation/declencheur_de_synchro.dart";
 import "package:go_mystock/fonctionnalites/tableau_de_bord/presentation/ecran_d_accueil.dart";
 import "package:go_mystock/fonctionnalites/tableau_de_bord/presentation/ecran_d_alertes.dart";
@@ -54,8 +55,12 @@ class _EtatDemarrageGoMyStock extends State<_DemarrageGoMyStock> {
     if (!mounted) {
       return;
     }
+    final etat = resultats.first as EtatDeFirebase;
+    if (etat.estPret) {
+      await planifierSynchroArrierePlan();
+    }
     setState(() {
-      _etatFirebase = resultats.first as EtatDeFirebase;
+      _etatFirebase = etat;
     });
   }
 

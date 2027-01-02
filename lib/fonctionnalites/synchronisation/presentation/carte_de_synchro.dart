@@ -5,16 +5,46 @@ import "package:go_mystock/fonctionnalites/synchronisation/presentation/controle
 import "package:go_mystock/fonctionnalites/synchronisation/presentation/etat_de_la_synchro_auto.dart";
 import "package:go_mystock/noyau/composants/icone_go_mystock.dart";
 import "package:go_mystock/noyau/composants/nom_icone.dart";
+import "package:go_mystock/noyau/injection/fournisseurs.dart";
 import "package:go_mystock/noyau/theme/jetons_couleurs.dart";
 import "package:go_mystock/noyau/theme/jetons_espacements.dart";
 import "package:go_mystock/noyau/theme/jetons_typographie.dart";
 
-// l'etat de la synchronisation dit toujours combien d'operations attendent, jamais un simple « ok »
+// affiche clairement l'etat de sauvegarde (« Sauvegardé à 14 h 05 » ou « En attente de connexion »)
 class CarteDeSynchro extends ConsumerStatefulWidget {
   const CarteDeSynchro({super.key});
 
   @override
   ConsumerState<CarteDeSynchro> createState() => _EtatCarteDeSynchro();
+
+  static String libelleDeLEtat(EtatDeLaSynchroAuto etat) {
+    if (etat.estEnCours) {
+      return "Synchronisation en cours";
+    }
+    if (etat.estHorsLigne) {
+      return "En attente de connexion";
+    }
+    if (etat.nombreBloquees > 0) {
+      return "${etat.nombreBloquees} opération(s) bloquée(s), voyez le gérant";
+    }
+    if (etat.nombreEnAttente > 0) {
+      return "${etat.nombreEnAttente} opération(s) en attente d'envoi";
+    }
+    return "Tout est sauvegardé";
+  }
+
+  static String libelleDeLHeure(DateTime? instant, {bool horsLigne = false}) {
+    if (horsLigne) {
+      return "En attente de connexion";
+    }
+    if (instant == null) {
+      return "Pas encore sauvegardé depuis l'ouverture";
+    }
+    // le senegal est en utc sans heure d'ete : l'heure utc est l'heure locale
+    final heure = instant.toUtc().hour.toString().padLeft(2, "0");
+    final minute = instant.toUtc().minute.toString().padLeft(2, "0");
+    return "Sauvegardé à $heure h $minute";
+  }
 }
 
 class _EtatCarteDeSynchro extends ConsumerState<CarteDeSynchro> {
@@ -26,27 +56,40 @@ class _EtatCarteDeSynchro extends ConsumerState<CarteDeSynchro> {
     );
   }
 
-  static String libelleDeLEtat(EtatDeLaSynchroAuto etat) {
-    if (etat.estEnCours) {
-      return "Synchronisation en cours…";
+  Future<void> _restaurer() async {
+    final confirme = await showDialog<bool>(
+      context: context,
+      builder: (dialogue) => AlertDialog(
+        title: const Text("Restaurer la boutique ?"),
+        content: const Text(
+          "Les produits, lots, ventes et crédits sauvegardés en ligne seront récupérés sur ce téléphone.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogue).pop(false),
+            child: const Text("Annuler"),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogue).pop(true),
+            child: const Text("Restaurer"),
+          ),
+        ],
+      ),
+    );
+    if (confirme != true || !mounted) {
+      return;
     }
-    if (etat.nombreBloquees > 0) {
-      return "${etat.nombreBloquees} opération(s) bloquée(s), voyez le gérant";
+    final erreur = await ref
+        .read(fournisseurControleurDeLaSynchroAuto.notifier)
+        .restaurerDepuisCloud();
+    if (!mounted) {
+      return;
     }
-    if (etat.nombreEnAttente > 0) {
-      return "${etat.nombreEnAttente} opération(s) en attente d'envoi";
+    var texte = "Boutique restaurée depuis la sauvegarde en ligne.";
+    if (erreur != null) {
+      texte = erreur;
     }
-    return "Tout est envoyé";
-  }
-
-  static String libelleDeLHeure(DateTime? instant) {
-    if (instant == null) {
-      return "Pas encore synchronisé depuis l'ouverture";
-    }
-    // le senegal est en utc sans heure d'ete : l'heure utc est l'heure locale
-    final heure = instant.toUtc().hour.toString().padLeft(2, "0");
-    final minute = instant.toUtc().minute.toString().padLeft(2, "0");
-    return "Dernière réussite à $heure:$minute";
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texte)));
   }
 
   @override
@@ -55,9 +98,12 @@ class _EtatCarteDeSynchro extends ConsumerState<CarteDeSynchro> {
     final etat = ref.watch(fournisseurControleurDeLaSynchroAuto);
     final controleur = ref.read(fournisseurControleurDeLaSynchroAuto.notifier);
     final message = etat.message;
+    final synchroActive = ref.watch(fournisseurSynchroActivee);
     VoidCallback? surClic;
+    VoidCallback? surRestauration;
     if (!etat.estEnCours) {
       surClic = () => controleur.declencher(estManuel: true);
+      surRestauration = _restaurer;
     }
     return Container(
       padding: const EdgeInsets.all(ESPACE_12),
@@ -75,7 +121,7 @@ class _EtatCarteDeSynchro extends ConsumerState<CarteDeSynchro> {
               const SizedBox(width: ESPACE_8),
               Expanded(
                 child: Text(
-                  libelleDeLEtat(etat),
+                  CarteDeSynchro.libelleDeLEtat(etat),
                   style: JetonsTypographie.titre3.copyWith(color: jetons.texte),
                 ),
               ),
@@ -83,10 +129,10 @@ class _EtatCarteDeSynchro extends ConsumerState<CarteDeSynchro> {
           ),
           const SizedBox(height: ESPACE_4),
           Text(
-            libelleDeLHeure(etat.derniereReussiteLe),
+            CarteDeSynchro.libelleDeLHeure(etat.derniereReussiteLe, horsLigne: etat.estHorsLigne),
             style: JetonsTypographie.corpsPetit.copyWith(color: jetons.texteDoux),
           ),
-          if (message != null) ...[
+          if (message != null && message != "En attente de connexion") ...[
             const SizedBox(height: ESPACE_4),
             Text(
               message,
@@ -94,9 +140,20 @@ class _EtatCarteDeSynchro extends ConsumerState<CarteDeSynchro> {
             ),
           ],
           const SizedBox(height: ESPACE_8),
-          OutlinedButton(
-            onPressed: surClic,
-            child: const Text("Synchroniser maintenant"),
+          Wrap(
+            spacing: ESPACE_8,
+            runSpacing: ESPACE_8,
+            children: [
+              OutlinedButton(
+                onPressed: surClic,
+                child: const Text("Synchroniser"),
+              ),
+              if (synchroActive)
+                TextButton(
+                  onPressed: surRestauration,
+                  child: const Text("Restaurer"),
+                ),
+            ],
           ),
         ],
       ),

@@ -24,6 +24,7 @@ dependencies:
   flutter_svg: ^2.0.16
   file_picker: ^8.1.6
   mobile_scanner: ^6.0.2
+  workmanager: ^0.10.11
 
 dev_dependencies:
   flutter_test:

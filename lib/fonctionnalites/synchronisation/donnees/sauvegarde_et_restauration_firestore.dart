@@ -69,12 +69,22 @@ class StockageCloudFirestore implements StockageSauvegardeFirestore {
         .collection("boutiques")
         .doc(boutiqueId)
         .collection(collection);
+    final immuable = collection == "paiements_dette";
     for (final document in documents) {
       final id = document["id"] as String?;
       if (id == null || id.isEmpty) {
         continue;
       }
-      lot.set(refCollection.doc(id), document, SetOptions(merge: true));
+      final refDoc = refCollection.doc(id);
+      if (immuable) {
+        final existant = await refDoc.get();
+        if (existant.exists) {
+          continue;
+        }
+        lot.set(refDoc, document);
+      } else {
+        lot.set(refDoc, document, SetOptions(merge: true));
+      }
     }
     await lot.commit();
   }
@@ -105,44 +115,49 @@ class ServiceSauvegardeEtRestaurationFirestore {
     required Role role,
     required SauvegardeBoutique donnees,
   }) async {
-    await _stockage.ecrireDansCollection(
-      boutiqueId: boutiqueId,
-      collection: "produits",
-      documents: donnees.produits,
-    );
-    await _stockage.ecrireDansCollection(
-      boutiqueId: boutiqueId,
-      collection: "declinaisons",
-      documents: donnees.declinaisons,
-    );
-    await _stockage.ecrireDansCollection(
-      boutiqueId: boutiqueId,
-      collection: "lots",
-      documents: donnees.lots,
-    );
-    // prix d'achat strictement reserve au gerant et au magasinier
-    if (role != Role.vendeur) {
+    // les regles Firestore reservent l'ecriture du catalogue, des lots et des couts
+    // au gerant et au magasinier
+    if (role == Role.gerant || role == Role.magasinier) {
+      await _stockage.ecrireDansCollection(
+        boutiqueId: boutiqueId,
+        collection: "produits",
+        documents: donnees.produits,
+      );
+      await _stockage.ecrireDansCollection(
+        boutiqueId: boutiqueId,
+        collection: "declinaisons",
+        documents: donnees.declinaisons,
+      );
+      await _stockage.ecrireDansCollection(
+        boutiqueId: boutiqueId,
+        collection: "lots",
+        documents: donnees.lots,
+      );
       await _stockage.ecrireDansCollection(
         boutiqueId: boutiqueId,
         collection: "couts_lots",
         documents: donnees.coutsLots,
       );
     }
-    await _stockage.ecrireDansCollection(
-      boutiqueId: boutiqueId,
-      collection: "ventes",
-      documents: donnees.ventes,
-    );
-    await _stockage.ecrireDansCollection(
-      boutiqueId: boutiqueId,
-      collection: "clients",
-      documents: donnees.clients,
-    );
-    await _stockage.ecrireDansCollection(
-      boutiqueId: boutiqueId,
-      collection: "dettes",
-      documents: donnees.dettes,
-    );
+    if (role == Role.gerant) {
+      await _stockage.ecrireDansCollection(
+        boutiqueId: boutiqueId,
+        collection: "ventes",
+        documents: donnees.ventes,
+      );
+      await _stockage.ecrireDansCollection(
+        boutiqueId: boutiqueId,
+        collection: "dettes",
+        documents: donnees.dettes,
+      );
+    }
+    if (role == Role.gerant || role == Role.vendeur) {
+      await _stockage.ecrireDansCollection(
+        boutiqueId: boutiqueId,
+        collection: "clients",
+        documents: donnees.clients,
+      );
+    }
     await _stockage.ecrireDansCollection(
       boutiqueId: boutiqueId,
       collection: "paiements_dette",

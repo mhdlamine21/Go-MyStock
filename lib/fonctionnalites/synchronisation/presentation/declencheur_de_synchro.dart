@@ -33,6 +33,10 @@ class _EtatDeclencheurDeSynchro extends ConsumerState<DeclencheurDeSynchro>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    Future.microtask(() async {
+      _etaitEnLigne = await ref.read(fournisseurEtatDuReseau).estEnLigne();
+      _declencher();
+    });
     _minuteur = Timer.periodic(widget.intervalle, (_) => _declencher());
     _abonnementReseau = ref.read(fournisseurFluxDuReseau).listen((estEnLigne) {
       // seul le retour du reseau compte : une coupure n'a rien a envoyer
