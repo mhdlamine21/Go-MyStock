@@ -9,6 +9,9 @@ class ReglagesDeBoutique extends Table {
   IntColumn get delaiDInactiviteEnMinutes => integer()();
   BoolColumn get remplirPrixAutomatiquement =>
       boolean().withDefault(const Constant(true))();
+  BoolColumn get notificationsActivees =>
+      boolean().withDefault(const Constant(true))();
+  TextColumn get derniereNotificationJour => text().nullable()();
   DateTimeColumn get modifieLe => dateTime()();
 
   @override

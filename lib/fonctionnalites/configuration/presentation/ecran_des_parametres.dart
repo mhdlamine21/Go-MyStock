@@ -5,6 +5,7 @@ import "package:go_mystock/fonctionnalites/authentification/domaine/depots/servi
 import "package:go_mystock/fonctionnalites/configuration/domaine/entites/parametres_de_boutique.dart";
 import "package:go_mystock/fonctionnalites/configuration/presentation/controleur_des_parametres.dart";
 import "package:go_mystock/fonctionnalites/configuration/presentation/etat_des_parametres.dart";
+import "package:go_mystock/fonctionnalites/notifications/donnees/service_de_notifications.dart";
 import "package:go_mystock/noyau/composants/bandeau_erreur.dart";
 import "package:go_mystock/noyau/composants/bouton_principal.dart";
 import "package:go_mystock/noyau/composants/etat_vide.dart";
@@ -28,6 +29,7 @@ class _EtatEcranDesParametres extends ConsumerState<EcranDesParametres> {
   final TextEditingController _nom = TextEditingController();
   int? _delaiChoisi;
   bool _remplirPrixAuto = true;
+  bool _notificationsActivees = true;
   bool _aRempliLeFormulaire = false;
   String? _erreurDeFormulaire;
   bool _estEnEnvoi = false;
@@ -40,7 +42,22 @@ class _EtatEcranDesParametres extends ConsumerState<EcranDesParametres> {
     Future.microtask(() {
       ref.read(fournisseurControleurDesParametres.notifier).charger();
       _chargerCompteEnLigne();
+      _chargerNotifications();
     });
+  }
+
+  Future<void> _chargerNotifications() async {
+    final session = ref.read(fournisseurSession);
+    if (session == null) {
+      return;
+    }
+    final active = await ref
+        .read(fournisseurServiceDeNotifications)
+        .estActivee(session.boutiqueId);
+    if (!mounted) {
+      return;
+    }
+    setState(() => _notificationsActivees = active);
   }
 
   Future<void> _chargerCompteEnLigne() async {
@@ -349,6 +366,28 @@ class _EtatEcranDesParametres extends ConsumerState<EcranDesParametres> {
         ),
         value: _remplirPrixAuto,
         onChanged: (valeur) => setState(() => _remplirPrixAuto = valeur),
+      ),
+      const SizedBox(height: ESPACE_12),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(
+          "Notifications quotidiennes",
+          style: JetonsTypographie.titre3.copyWith(color: jetons.texte),
+        ),
+        subtitle: Text(
+          "Un résumé par jour au maximum (expirations, stock bas, inventaire).",
+          style: JetonsTypographie.corpsPetit.copyWith(color: jetons.texteDoux),
+        ),
+        value: _notificationsActivees,
+        onChanged: (valeur) async {
+          setState(() => _notificationsActivees = valeur);
+          final session = ref.read(fournisseurSession);
+          if (session != null) {
+            await ref
+                .read(fournisseurServiceDeNotifications)
+                .definirActivee(session.boutiqueId, valeur);
+          }
+        },
       ),
       const SizedBox(height: ESPACE_24),
       if (erreur != null) ...[BandeauErreur(message: erreur), const SizedBox(height: ESPACE_12)],

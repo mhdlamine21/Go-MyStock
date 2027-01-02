@@ -28,6 +28,7 @@ dependencies:
   pdf: ^3.14.0
   printing: ^6.0.0
   local_auth: ^3.0.4
+  flutter_local_notifications: ^23.2.0
 
 dev_dependencies:
   flutter_test:

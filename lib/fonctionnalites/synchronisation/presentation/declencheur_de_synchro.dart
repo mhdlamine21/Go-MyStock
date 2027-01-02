@@ -3,6 +3,7 @@ import "dart:async";
 import "package:flutter/widgets.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
+import "package:go_mystock/fonctionnalites/notifications/donnees/service_de_notifications.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/presentation/controleur_de_la_synchro_auto.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/presentation/demandes_de_synchro.dart";
 import "package:go_mystock/noyau/injection/fournisseurs.dart";
@@ -64,6 +65,16 @@ class _EtatDeclencheurDeSynchro extends ConsumerState<DeclencheurDeSynchro>
 
   void _declencher() {
     unawaited(ref.read(fournisseurControleurDeLaSynchroAuto.notifier).declencher());
+    final session = ref.read(fournisseurSession);
+    if (session != null) {
+      unawaited(
+        ref.read(fournisseurServiceDeNotifications).verifierEtNotifier(
+              boutiqueId: session.boutiqueId,
+              utilisateurId: session.utilisateurId,
+              role: session.role,
+            ),
+      );
+    }
   }
 
   @override
