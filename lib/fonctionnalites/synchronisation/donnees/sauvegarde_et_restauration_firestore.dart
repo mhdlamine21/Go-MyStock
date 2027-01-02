@@ -3,37 +3,77 @@ import "package:meta/meta.dart";
 
 import "package:go_mystock/noyau/securite/role.dart";
 
+// sauvegarde complete d'une boutique : aucune donnee secrete (PIN, biometrie) ni photo locale
 @immutable
 final class SauvegardeBoutique {
   const SauvegardeBoutique({
+    this.boutiques = const [],
+    this.emplacements = const [],
+    this.reglages = const [],
+    this.utilisateurs = const [],
     this.produits = const [],
     this.declinaisons = const [],
+    this.reglagesVente = const [],
+    this.conditionnements = const [],
+    this.historiquePrix = const [],
     this.lots = const [],
     this.coutsLots = const [],
+    this.mouvements = const [],
     this.ventes = const [],
+    this.lignesDeVente = const [],
+    this.clotures = const [],
     this.clients = const [],
     this.dettes = const [],
     this.paiementsDette = const [],
+    this.planningsInventaire = const [],
+    this.sessionsInventaire = const [],
+    this.lignesInventaire = const [],
   });
 
+  final List<Map<String, Object?>> boutiques;
+  final List<Map<String, Object?>> emplacements;
+  final List<Map<String, Object?>> reglages;
+  final List<Map<String, Object?>> utilisateurs;
   final List<Map<String, Object?>> produits;
   final List<Map<String, Object?>> declinaisons;
+  final List<Map<String, Object?>> reglagesVente;
+  final List<Map<String, Object?>> conditionnements;
+  final List<Map<String, Object?>> historiquePrix;
   final List<Map<String, Object?>> lots;
   final List<Map<String, Object?>> coutsLots;
+  final List<Map<String, Object?>> mouvements;
   final List<Map<String, Object?>> ventes;
+  final List<Map<String, Object?>> lignesDeVente;
+  final List<Map<String, Object?>> clotures;
   final List<Map<String, Object?>> clients;
   final List<Map<String, Object?>> dettes;
   final List<Map<String, Object?>> paiementsDette;
+  final List<Map<String, Object?>> planningsInventaire;
+  final List<Map<String, Object?>> sessionsInventaire;
+  final List<Map<String, Object?>> lignesInventaire;
 
   int get totalDocuments =>
+      boutiques.length +
+      emplacements.length +
+      reglages.length +
+      utilisateurs.length +
       produits.length +
       declinaisons.length +
+      reglagesVente.length +
+      conditionnements.length +
+      historiquePrix.length +
       lots.length +
       coutsLots.length +
+      mouvements.length +
       ventes.length +
+      lignesDeVente.length +
+      clotures.length +
       clients.length +
       dettes.length +
-      paiementsDette.length;
+      paiementsDette.length +
+      planningsInventaire.length +
+      sessionsInventaire.length +
+      lignesInventaire.length;
 }
 
 // abstraction testable sans reseau pour sauvegarder et restaurer les collections de la boutique
@@ -55,6 +95,13 @@ class StockageCloudFirestore implements StockageSauvegardeFirestore {
 
   final FirebaseFirestore _firestore;
 
+  static const Set<String> _collectionsImmuables = {
+    "paiements_dette",
+    "mouvements",
+    "lignes_de_vente",
+    "historique_prix",
+  };
+
   @override
   Future<void> ecrireDansCollection({
     required String boutiqueId,
@@ -64,29 +111,41 @@ class StockageCloudFirestore implements StockageSauvegardeFirestore {
     if (documents.isEmpty) {
       return;
     }
-    final lot = _firestore.batch();
     final refCollection = _firestore
         .collection("boutiques")
         .doc(boutiqueId)
         .collection(collection);
-    final immuable = collection == "paiements_dette";
-    for (final document in documents) {
-      final id = document["id"] as String?;
-      if (id == null || id.isEmpty) {
-        continue;
+    final immuable = _collectionsImmuables.contains(collection);
+    // Firestore limite les lots a 500 operations : on decoupe par paquets de 400
+    const taillePaquet = 400;
+    for (var debut = 0; debut < documents.length; debut += taillePaquet) {
+      var fin = debut + taillePaquet;
+      if (fin > documents.length) {
+        fin = documents.length;
       }
-      final refDoc = refCollection.doc(id);
-      if (immuable) {
-        final existant = await refDoc.get();
-        if (existant.exists) {
+      final lot = _firestore.batch();
+      var aDesEcritures = false;
+      for (final document in documents.sublist(debut, fin)) {
+        final id = document["id"] as String?;
+        if (id == null || id.isEmpty) {
           continue;
         }
-        lot.set(refDoc, document);
-      } else {
-        lot.set(refDoc, document, SetOptions(merge: true));
+        final refDoc = refCollection.doc(id);
+        if (immuable) {
+          final existant = await refDoc.get();
+          if (existant.exists) {
+            continue;
+          }
+          lot.set(refDoc, document);
+        } else {
+          lot.set(refDoc, document, SetOptions(merge: true));
+        }
+        aDesEcritures = true;
+      }
+      if (aDesEcritures) {
+        await lot.commit();
       }
     }
-    await lot.commit();
   }
 
   @override
@@ -103,8 +162,7 @@ class StockageCloudFirestore implements StockageSauvegardeFirestore {
   }
 }
 
-// ecrit directement dans boutiques/{id}/<collection> (corrige le point releve en relecture PR #5)
-// et permet de restaurer toute la boutique sur un telephone neuf selon le role
+// sauvegarde et restauration completes dans boutiques/{id}/<collection>, en respectant les roles
 class ServiceSauvegardeEtRestaurationFirestore {
   ServiceSauvegardeEtRestaurationFirestore(this._stockage);
 
@@ -115,7 +173,35 @@ class ServiceSauvegardeEtRestaurationFirestore {
     required Role role,
     required SauvegardeBoutique donnees,
   }) async {
-    // les regles Firestore reservent l'ecriture du catalogue, des lots et des couts
+    if (role == Role.gerant) {
+      await _stockage.ecrireDansCollection(
+        boutiqueId: boutiqueId,
+        collection: "boutique_info",
+        documents: donnees.boutiques,
+      );
+      await _stockage.ecrireDansCollection(
+        boutiqueId: boutiqueId,
+        collection: "emplacements",
+        documents: donnees.emplacements,
+      );
+      await _stockage.ecrireDansCollection(
+        boutiqueId: boutiqueId,
+        collection: "reglages",
+        documents: donnees.reglages,
+      );
+      await _stockage.ecrireDansCollection(
+        boutiqueId: boutiqueId,
+        collection: "utilisateurs",
+        documents: donnees.utilisateurs,
+      );
+      await _stockage.ecrireDansCollection(
+        boutiqueId: boutiqueId,
+        collection: "plannings_inventaire",
+        documents: donnees.planningsInventaire,
+      );
+    }
+
+    // les regles Firestore reservent le catalogue, les lots, les couts et conditionnements
     // au gerant et au magasinier
     if (role == Role.gerant || role == Role.magasinier) {
       await _stockage.ecrireDansCollection(
@@ -130,6 +216,21 @@ class ServiceSauvegardeEtRestaurationFirestore {
       );
       await _stockage.ecrireDansCollection(
         boutiqueId: boutiqueId,
+        collection: "reglages_vente",
+        documents: donnees.reglagesVente,
+      );
+      await _stockage.ecrireDansCollection(
+        boutiqueId: boutiqueId,
+        collection: "conditionnements",
+        documents: donnees.conditionnements,
+      );
+      await _stockage.ecrireDansCollection(
+        boutiqueId: boutiqueId,
+        collection: "historique_prix",
+        documents: donnees.historiquePrix,
+      );
+      await _stockage.ecrireDansCollection(
+        boutiqueId: boutiqueId,
         collection: "lots",
         documents: donnees.lots,
       );
@@ -139,6 +240,33 @@ class ServiceSauvegardeEtRestaurationFirestore {
         documents: donnees.coutsLots,
       );
     }
+
+    await _stockage.ecrireDansCollection(
+      boutiqueId: boutiqueId,
+      collection: "mouvements",
+      documents: donnees.mouvements,
+    );
+    await _stockage.ecrireDansCollection(
+      boutiqueId: boutiqueId,
+      collection: "lignes_de_vente",
+      documents: donnees.lignesDeVente,
+    );
+    await _stockage.ecrireDansCollection(
+      boutiqueId: boutiqueId,
+      collection: "clotures",
+      documents: donnees.clotures,
+    );
+    await _stockage.ecrireDansCollection(
+      boutiqueId: boutiqueId,
+      collection: "sessions_inventaire",
+      documents: donnees.sessionsInventaire,
+    );
+    await _stockage.ecrireDansCollection(
+      boutiqueId: boutiqueId,
+      collection: "lignes_inventaire",
+      documents: donnees.lignesInventaire,
+    );
+
     if (role == Role.gerant) {
       await _stockage.ecrireDansCollection(
         boutiqueId: boutiqueId,
@@ -169,51 +297,37 @@ class ServiceSauvegardeEtRestaurationFirestore {
     required String boutiqueId,
     required Role role,
   }) async {
-    final produits = await _stockage.lireCollection(
-      boutiqueId: boutiqueId,
-      collection: "produits",
-    );
-    final declinaisons = await _stockage.lireCollection(
-      boutiqueId: boutiqueId,
-      collection: "declinaisons",
-    );
-    final lots = await _stockage.lireCollection(
-      boutiqueId: boutiqueId,
-      collection: "lots",
-    );
+    Future<List<Map<String, Object?>>> lire(String collection) {
+      return _stockage.lireCollection(boutiqueId: boutiqueId, collection: collection);
+    }
+
     var coutsLots = const <Map<String, Object?>>[];
     if (role != Role.vendeur) {
-      coutsLots = await _stockage.lireCollection(
-        boutiqueId: boutiqueId,
-        collection: "couts_lots",
-      );
+      coutsLots = await lire("couts_lots");
     }
-    final ventes = await _stockage.lireCollection(
-      boutiqueId: boutiqueId,
-      collection: "ventes",
-    );
-    final clients = await _stockage.lireCollection(
-      boutiqueId: boutiqueId,
-      collection: "clients",
-    );
-    final dettes = await _stockage.lireCollection(
-      boutiqueId: boutiqueId,
-      collection: "dettes",
-    );
-    final paiementsDette = await _stockage.lireCollection(
-      boutiqueId: boutiqueId,
-      collection: "paiements_dette",
-    );
 
     return SauvegardeBoutique(
-      produits: produits,
-      declinaisons: declinaisons,
-      lots: lots,
+      boutiques: await lire("boutique_info"),
+      emplacements: await lire("emplacements"),
+      reglages: await lire("reglages"),
+      utilisateurs: await lire("utilisateurs"),
+      produits: await lire("produits"),
+      declinaisons: await lire("declinaisons"),
+      reglagesVente: await lire("reglages_vente"),
+      conditionnements: await lire("conditionnements"),
+      historiquePrix: await lire("historique_prix"),
+      lots: await lire("lots"),
       coutsLots: coutsLots,
-      ventes: ventes,
-      clients: clients,
-      dettes: dettes,
-      paiementsDette: paiementsDette,
+      mouvements: await lire("mouvements"),
+      ventes: await lire("ventes"),
+      lignesDeVente: await lire("lignes_de_vente"),
+      clotures: await lire("clotures"),
+      clients: await lire("clients"),
+      dettes: await lire("dettes"),
+      paiementsDette: await lire("paiements_dette"),
+      planningsInventaire: await lire("plannings_inventaire"),
+      sessionsInventaire: await lire("sessions_inventaire"),
+      lignesInventaire: await lire("lignes_inventaire"),
     );
   }
 }

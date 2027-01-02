@@ -104,7 +104,66 @@ service cloud.firestore {
         allow delete: if false;
       }
 
-      // Journal immuable des mouvements de stock.
+      match /boutique_info/{id} {
+        allow read: if estMembre(boutiqueId);
+        allow create, update: if aLeRole(boutiqueId, ['gerant']);
+        allow delete: if false;
+      }
+
+      match /emplacements/{id} {
+        allow read: if estMembre(boutiqueId);
+        allow create, update: if aLeRole(boutiqueId, ['gerant']);
+        allow delete: if false;
+      }
+
+      match /reglages_vente/{id} {
+        allow read: if estMembre(boutiqueId);
+        allow create, update: if aLeRole(boutiqueId, ['gerant', 'magasinier']);
+        allow delete: if false;
+      }
+
+      match /conditionnements/{id} {
+        allow read: if estMembre(boutiqueId);
+        allow create, update: if aLeRole(boutiqueId, ['gerant', 'magasinier']);
+        allow delete: if false;
+      }
+
+      match /historique_prix/{id} {
+        allow read: if estMembre(boutiqueId);
+        allow create: if aLeRole(boutiqueId, ['gerant', 'magasinier']);
+        allow update, delete: if false;
+      }
+
+      match /lignes_de_vente/{id} {
+        allow read, create: if estMembre(boutiqueId);
+        allow update, delete: if false;
+      }
+
+      match /clotures/{id} {
+        allow read, create: if estMembre(boutiqueId);
+        allow update: if aLeRole(boutiqueId, ['gerant']);
+        allow delete: if false;
+      }
+
+      match /plannings_inventaire/{id} {
+        allow read: if estMembre(boutiqueId);
+        allow create, update: if aLeRole(boutiqueId, ['gerant']);
+        allow delete: if false;
+      }
+
+      match /sessions_inventaire/{id} {
+        allow read, create: if estMembre(boutiqueId);
+        allow update: if aLeRole(boutiqueId, ['gerant', 'magasinier']);
+        allow delete: if false;
+      }
+
+      match /lignes_inventaire/{id} {
+        allow read, create: if estMembre(boutiqueId);
+        allow update: if aLeRole(boutiqueId, ['gerant', 'magasinier']);
+        allow delete: if false;
+      }
+
+      // Journal immuable des mouvements de stock (entrees, ventes, pertes, inventaires).
       match /mouvements/{id} {
         allow read, create: if estMembre(boutiqueId);
         allow update, delete: if false;
