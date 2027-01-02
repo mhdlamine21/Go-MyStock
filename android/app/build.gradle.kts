@@ -19,6 +19,19 @@ if (signatureReleasePrete) {
     fichierCle.inputStream().use { proprietesCle.load(it) }
 }
 
+// Refuse de construire un APK/bundle release sans key.properties, sauf demande explicite en CI.
+val autoriserSignatureDebug = project.findProperty("autoriserSignatureDebug") == "true"
+val estTacheRelease = gradle.startParameter.taskNames.any {
+    it.contains("Release", ignoreCase = true)
+}
+if (estTacheRelease && !signatureReleasePrete && !autoriserSignatureDebug) {
+    throw GradleException(
+        "Signature release impossible : le fichier android/key.properties est introuvable. " +
+        "Copiez android/key.properties.exemple vers android/key.properties et renseignez votre cle. " +
+        "En CI uniquement, passez -PautoriserSignatureDebug=true."
+    )
+}
+
 android {
     namespace = "com.gomystock.go_mystock"
     compileSdk = 37

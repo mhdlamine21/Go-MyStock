@@ -53,6 +53,7 @@ class _EtatEcranDesCourbes extends ConsumerState<EcranDesCourbes> {
     final donnees = await LecteurDeCourbes(base).lire(
       boutiqueId: cibleId,
       role: session.role,
+      utilisateurId: session.utilisateurId,
       depuis: depuis,
     );
     if (!mounted) {

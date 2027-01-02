@@ -28,6 +28,141 @@ service cloud.firestore {
       return estMembre(boutiqueId) && compte().role in roles;
     }
 
+    function estEntierBorne(valeur, minVal, maxVal) {
+      return valeur is int && valeur >= minVal && valeur <= maxVal;
+    }
+
+    function estMontantPositif(valeur) {
+      return estEntierBorne(valeur, 0, 1000000000);
+    }
+
+    function estMontantStrict(valeur) {
+      return estEntierBorne(valeur, 1, 1000000000);
+    }
+
+    function montantOptionnelValide(data, cle) {
+      return !(cle in data) || data[cle] == null || estMontantPositif(data[cle]);
+    }
+
+    function boutiqueCoherente(boutiqueId, data) {
+      return ('boutiqueId' in data) && data.boutiqueId == boutiqueId;
+    }
+
+    function auteurValide(data) {
+      return !('utilisateurId' in data) || data.utilisateurId == request.auth.uid;
+    }
+
+    function champsAutorises(data, cles) {
+      return data.keys().hasOnly(cles);
+    }
+
+    function mouvementValide(boutiqueId, data) {
+      return champsAutorises(data, [
+          'id', 'boutiqueId', 'emplacementId', 'declinaisonId', 'lotId',
+          'typeDeMouvement', 'variation', 'horodatage', 'utilisateurId',
+          'operationId', 'motif'
+        ])
+        && boutiqueCoherente(boutiqueId, data)
+        && data.typeDeMouvement in [
+          'reception', 'vente', 'annulationDeVente', 'perte',
+          'casse', 'don', 'ajustementInventaire'
+        ]
+        && estEntierBorne(data.variation, -1000000000, 1000000000)
+        && data.variation != 0;
+    }
+
+    function venteValide(boutiqueId, data) {
+      return champsAutorises(data, [
+          'id', 'boutiqueId', 'emplacementId', 'utilisateurId', 'creeLe',
+          'sousTotal', 'remiseMontant', 'remisePourcentage', 'total',
+          'montantRecu', 'modeDePaiement', 'clientNom', 'statut',
+          'derogationMotif', 'remiseApprouveePar'
+        ])
+        && boutiqueCoherente(boutiqueId, data)
+        && estMontantPositif(data.sousTotal)
+        && estMontantPositif(data.remiseMontant)
+        && estMontantPositif(data.total)
+        && montantOptionnelValide(data, 'montantRecu')
+        && (!( 'remisePourcentage' in data)
+          || data.remisePourcentage == null
+          || estEntierBorne(data.remisePourcentage, 0, 100))
+        && data.statut in ['validee', 'annulee'];
+    }
+
+    function ligneDeVenteValide(data) {
+      return champsAutorises(data, [
+          'id', 'venteId', 'declinaisonId', 'libelle', 'quantite',
+          'prixUnitaire', 'prixSouhaite', 'diviseurDePrix', 'totalLigne',
+          'montantPaye'
+        ])
+        && estMontantStrict(data.quantite)
+        && estMontantPositif(data.prixUnitaire)
+        && montantOptionnelValide(data, 'prixSouhaite')
+        && estEntierBorne(data.diviseurDePrix, 1, 1000000)
+        && estMontantPositif(data.totalLigne)
+        && montantOptionnelValide(data, 'montantPaye');
+    }
+
+    function clientValide(boutiqueId, data) {
+      return champsAutorises(data, [
+          'id', 'boutiqueId', 'nom', 'telephone', 'plafondCredit', 'creeLe'
+        ])
+        && boutiqueCoherente(boutiqueId, data)
+        && data.nom is string && data.nom.size() > 0 && data.nom.size() <= 120
+        && data.telephone is string && data.telephone.size() > 0 && data.telephone.size() <= 30
+        && montantOptionnelValide(data, 'plafondCredit');
+    }
+
+    function detteValide(boutiqueId, data) {
+      return champsAutorises(data, [
+          'id', 'boutiqueId', 'clientId', 'venteId', 'montantInitial',
+          'echeance', 'statut', 'motifAnnulation', 'annuleePar', 'creeLe'
+        ])
+        && boutiqueCoherente(boutiqueId, data)
+        && estMontantStrict(data.montantInitial)
+        && data.statut in ['enCours', 'annulee'];
+    }
+
+    function paiementDetteValide(data) {
+      return champsAutorises(data, [
+          'id', 'detteId', 'montant', 'modeDePaiement', 'utilisateurId', 'creeLe'
+        ])
+        && estMontantStrict(data.montant)
+        && auteurValide(data);
+    }
+
+    function clotureValide(boutiqueId, data) {
+      return champsAutorises(data, [
+          'id', 'boutiqueId', 'emplacementId', 'utilisateurId', 'jour',
+          'nombreDeVentes', 'totalDesVentes', 'fondDeCaisse',
+          'especesAttendues', 'especesComptees', 'creeLe', 'note'
+        ])
+        && boutiqueCoherente(boutiqueId, data)
+        && estMontantPositif(data.nombreDeVentes)
+        && estMontantPositif(data.totalDesVentes)
+        && estMontantPositif(data.fondDeCaisse)
+        && estMontantPositif(data.especesAttendues)
+        && estMontantPositif(data.especesComptees);
+    }
+
+    function sessionInventaireValide(boutiqueId, data) {
+      return champsAutorises(data, [
+          'id', 'boutiqueId', 'planningId', 'utilisateurId', 'creeLe',
+          'valideLe', 'validePar', 'statut'
+        ])
+        && boutiqueCoherente(boutiqueId, data)
+        && data.statut in ['enCours', 'enAttenteValidation', 'valide'];
+    }
+
+    function ligneInventaireValide(data) {
+      return champsAutorises(data, [
+          'id', 'sessionId', 'declinaisonId', 'lotId', 'attendu',
+          'trouve', 'conforme'
+        ])
+        && estMontantPositif(data.attendu)
+        && estMontantPositif(data.trouve);
+    }
+
     // Lien entre l'utilisateur Firebase Auth, sa boutique et son role.
     // Lecture de son propre compte autorisee ; creation par le gerant uniquement (ou inscription gerant).
     match /comptes/{uid} {
@@ -86,8 +221,13 @@ service cloud.firestore {
       }
 
       match /ventes/{id} {
-        allow read, create: if estMembre(boutiqueId);
-        allow update: if aLeRole(boutiqueId, ['gerant']);
+        allow read: if estMembre(boutiqueId);
+        allow create: if venteValide(boutiqueId, request.resource.data) && (
+          aLeRole(boutiqueId, ['gerant'])
+          || (aLeRole(boutiqueId, ['vendeur']) && auteurValide(request.resource.data))
+        );
+        allow update: if aLeRole(boutiqueId, ['gerant'])
+          && venteValide(boutiqueId, request.resource.data);
         allow delete: if false;
       }
 
@@ -135,13 +275,20 @@ service cloud.firestore {
       }
 
       match /lignes_de_vente/{id} {
-        allow read, create: if estMembre(boutiqueId);
+        allow read: if estMembre(boutiqueId);
+        allow create: if aLeRole(boutiqueId, ['gerant', 'vendeur'])
+          && ligneDeVenteValide(request.resource.data);
         allow update, delete: if false;
       }
 
       match /clotures/{id} {
-        allow read, create: if estMembre(boutiqueId);
-        allow update: if aLeRole(boutiqueId, ['gerant']);
+        allow read: if estMembre(boutiqueId);
+        allow create: if clotureValide(boutiqueId, request.resource.data) && (
+          aLeRole(boutiqueId, ['gerant'])
+          || (aLeRole(boutiqueId, ['vendeur']) && auteurValide(request.resource.data))
+        );
+        allow update: if aLeRole(boutiqueId, ['gerant'])
+          && clotureValide(boutiqueId, request.resource.data);
         allow delete: if false;
       }
 
@@ -152,20 +299,36 @@ service cloud.firestore {
       }
 
       match /sessions_inventaire/{id} {
-        allow read, create: if estMembre(boutiqueId);
-        allow update: if aLeRole(boutiqueId, ['gerant', 'magasinier']);
+        allow read: if estMembre(boutiqueId);
+        allow create: if sessionInventaireValide(boutiqueId, request.resource.data) && (
+          aLeRole(boutiqueId, ['gerant', 'magasinier'])
+          || (aLeRole(boutiqueId, ['vendeur']) && auteurValide(request.resource.data))
+        );
+        allow update: if aLeRole(boutiqueId, ['gerant', 'magasinier'])
+          && sessionInventaireValide(boutiqueId, request.resource.data);
         allow delete: if false;
       }
 
       match /lignes_inventaire/{id} {
-        allow read, create: if estMembre(boutiqueId);
-        allow update: if aLeRole(boutiqueId, ['gerant', 'magasinier']);
+        allow read: if estMembre(boutiqueId);
+        allow create: if aLeRole(boutiqueId, ['gerant', 'magasinier', 'vendeur'])
+          && ligneInventaireValide(request.resource.data);
+        allow update: if aLeRole(boutiqueId, ['gerant', 'magasinier'])
+          && ligneInventaireValide(request.resource.data);
         allow delete: if false;
       }
 
       // Journal immuable des mouvements de stock (entrees, ventes, pertes, inventaires).
+      // Le vendeur ne peut creer que des mouvements de vente negatifs a son nom.
       match /mouvements/{id} {
-        allow read, create: if estMembre(boutiqueId);
+        allow read: if estMembre(boutiqueId);
+        allow create: if mouvementValide(boutiqueId, request.resource.data) && (
+          aLeRole(boutiqueId, ['gerant', 'magasinier'])
+          || (aLeRole(boutiqueId, ['vendeur'])
+            && request.resource.data.typeDeMouvement == 'vente'
+            && request.resource.data.variation < 0
+            && request.resource.data.utilisateurId == request.auth.uid)
+        );
         allow update, delete: if false;
       }
 
@@ -177,19 +340,28 @@ service cloud.firestore {
 
       // Cahier de credit client : isole par boutique, jamais supprime physiquement.
       match /clients/{id} {
-        allow read, create: if estMembre(boutiqueId);
-        allow update: if aLeRole(boutiqueId, ['gerant', 'vendeur']);
+        allow read: if estMembre(boutiqueId);
+        allow create: if aLeRole(boutiqueId, ['gerant', 'vendeur'])
+          && clientValide(boutiqueId, request.resource.data);
+        allow update: if aLeRole(boutiqueId, ['gerant', 'vendeur'])
+          && clientValide(boutiqueId, request.resource.data)
+          && request.resource.data.boutiqueId == resource.data.boutiqueId;
         allow delete: if false;
       }
 
       match /dettes/{id} {
-        allow read, create: if estMembre(boutiqueId);
-        allow update: if aLeRole(boutiqueId, ['gerant']);
+        allow read: if estMembre(boutiqueId);
+        allow create: if aLeRole(boutiqueId, ['gerant', 'vendeur'])
+          && detteValide(boutiqueId, request.resource.data);
+        allow update: if aLeRole(boutiqueId, ['gerant'])
+          && detteValide(boutiqueId, request.resource.data);
         allow delete: if false;
       }
 
       match /paiements_dette/{id} {
-        allow read, create: if estMembre(boutiqueId);
+        allow read: if estMembre(boutiqueId);
+        allow create: if aLeRole(boutiqueId, ['gerant', 'vendeur'])
+          && paiementDetteValide(request.resource.data);
         allow update, delete: if false;
       }
 

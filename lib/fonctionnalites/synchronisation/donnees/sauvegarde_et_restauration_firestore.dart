@@ -172,6 +172,7 @@ class ServiceSauvegardeEtRestaurationFirestore {
     required String boutiqueId,
     required Role role,
     required SauvegardeBoutique donnees,
+    String? utilisateurId,
   }) async {
     if (role == Role.gerant) {
       await _stockage.ecrireDansCollection(
@@ -241,33 +242,28 @@ class ServiceSauvegardeEtRestaurationFirestore {
       );
     }
 
+    // le vendeur n'envoie que ses mouvements de vente negatifs (aligne sur firestore.rules)
+    var mouvements = donnees.mouvements;
+    if (role == Role.vendeur) {
+      mouvements = _filtrerMouvementsVendeur(donnees.mouvements, utilisateurId);
+    }
     await _stockage.ecrireDansCollection(
       boutiqueId: boutiqueId,
       collection: "mouvements",
-      documents: donnees.mouvements,
-    );
-    await _stockage.ecrireDansCollection(
-      boutiqueId: boutiqueId,
-      collection: "lignes_de_vente",
-      documents: donnees.lignesDeVente,
-    );
-    await _stockage.ecrireDansCollection(
-      boutiqueId: boutiqueId,
-      collection: "clotures",
-      documents: donnees.clotures,
-    );
-    await _stockage.ecrireDansCollection(
-      boutiqueId: boutiqueId,
-      collection: "sessions_inventaire",
-      documents: donnees.sessionsInventaire,
-    );
-    await _stockage.ecrireDansCollection(
-      boutiqueId: boutiqueId,
-      collection: "lignes_inventaire",
-      documents: donnees.lignesInventaire,
+      documents: mouvements,
     );
 
     if (role == Role.gerant) {
+      await _stockage.ecrireDansCollection(
+        boutiqueId: boutiqueId,
+        collection: "lignes_de_vente",
+        documents: donnees.lignesDeVente,
+      );
+      await _stockage.ecrireDansCollection(
+        boutiqueId: boutiqueId,
+        collection: "clotures",
+        documents: donnees.clotures,
+      );
       await _stockage.ecrireDansCollection(
         boutiqueId: boutiqueId,
         collection: "ventes",
@@ -279,6 +275,18 @@ class ServiceSauvegardeEtRestaurationFirestore {
         documents: donnees.dettes,
       );
     }
+    if (role == Role.gerant || role == Role.magasinier) {
+      await _stockage.ecrireDansCollection(
+        boutiqueId: boutiqueId,
+        collection: "sessions_inventaire",
+        documents: donnees.sessionsInventaire,
+      );
+      await _stockage.ecrireDansCollection(
+        boutiqueId: boutiqueId,
+        collection: "lignes_inventaire",
+        documents: donnees.lignesInventaire,
+      );
+    }
     if (role == Role.gerant || role == Role.vendeur) {
       await _stockage.ecrireDansCollection(
         boutiqueId: boutiqueId,
@@ -286,11 +294,51 @@ class ServiceSauvegardeEtRestaurationFirestore {
         documents: donnees.clients,
       );
     }
-    await _stockage.ecrireDansCollection(
-      boutiqueId: boutiqueId,
-      collection: "paiements_dette",
-      documents: donnees.paiementsDette,
-    );
+    var paiements = donnees.paiementsDette;
+    if (role == Role.vendeur) {
+      paiements = _filtrerParAuteur(donnees.paiementsDette, utilisateurId);
+    }
+    if (role == Role.gerant || role == Role.vendeur) {
+      await _stockage.ecrireDansCollection(
+        boutiqueId: boutiqueId,
+        collection: "paiements_dette",
+        documents: paiements,
+      );
+    }
+  }
+
+  List<Map<String, Object?>> _filtrerMouvementsVendeur(
+    List<Map<String, Object?>> mouvements,
+    String? utilisateurId,
+  ) {
+    final resultat = <Map<String, Object?>>[];
+    for (final m in mouvements) {
+      if (m["typeDeMouvement"] != "vente") {
+        continue;
+      }
+      final variation = m["variation"];
+      if (variation is! int || variation >= 0) {
+        continue;
+      }
+      if (utilisateurId != null && m["utilisateurId"] != utilisateurId) {
+        continue;
+      }
+      resultat.add(m);
+    }
+    return resultat;
+  }
+
+  List<Map<String, Object?>> _filtrerParAuteur(
+    List<Map<String, Object?>> documents,
+    String? utilisateurId,
+  ) {
+    if (utilisateurId == null) {
+      return documents;
+    }
+    return [
+      for (final d in documents)
+        if (!d.containsKey("utilisateurId") || d["utilisateurId"] == utilisateurId) d,
+    ];
   }
 
   Future<SauvegardeBoutique> restaurer({

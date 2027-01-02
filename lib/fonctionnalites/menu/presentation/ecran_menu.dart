@@ -100,22 +100,25 @@ class EcranMenu extends ConsumerWidget {
           ),
           const SizedBox(height: ESPACE_16),
         ],
-        ListTile(
-          leading: IconeGoMyStock(NomIcone.rapports, couleur: jetons.texteDoux),
-          title: const Text("Rapports"),
-          subtitle: const Text("Ventes par période, pertes par motif"),
-          trailing: IconeGoMyStock(NomIcone.flecheDroite, couleur: jetons.texteDoux),
-          onTap: () => _ouvrirLesRapports(context),
-        ),
-        const SizedBox(height: ESPACE_16),
-        ListTile(
-          leading: IconeGoMyStock(NomIcone.courbe, couleur: jetons.texteDoux),
-          title: const Text("Courbes et démonstration"),
-          subtitle: const Text("Ventes, prix, pertes et mode démo séparé"),
-          trailing: IconeGoMyStock(NomIcone.flecheDroite, couleur: jetons.texteDoux),
-          onTap: () => _ouvrirLesCourbes(context),
-        ),
-        const SizedBox(height: ESPACE_16),
+        if (PolitiqueDePermissions.autorise(session.role, Permission.vendre) ||
+            PolitiqueDePermissions.autorise(session.role, Permission.declarerPerte)) ...[
+          ListTile(
+            leading: IconeGoMyStock(NomIcone.rapports, couleur: jetons.texteDoux),
+            title: const Text("Rapports"),
+            subtitle: const Text("Ventes par période, pertes par motif"),
+            trailing: IconeGoMyStock(NomIcone.flecheDroite, couleur: jetons.texteDoux),
+            onTap: () => _ouvrirLesRapports(context),
+          ),
+          const SizedBox(height: ESPACE_16),
+          ListTile(
+            leading: IconeGoMyStock(NomIcone.courbe, couleur: jetons.texteDoux),
+            title: const Text("Courbes et démonstration"),
+            subtitle: const Text("Ventes, prix, pertes et mode démo séparé"),
+            trailing: IconeGoMyStock(NomIcone.flecheDroite, couleur: jetons.texteDoux),
+            onTap: () => _ouvrirLesCourbes(context),
+          ),
+          const SizedBox(height: ESPACE_16),
+        ],
         ListTile(
           leading: IconeGoMyStock(NomIcone.inventaire, couleur: jetons.texteDoux),
           title: const Text("Gestion des inventaires"),

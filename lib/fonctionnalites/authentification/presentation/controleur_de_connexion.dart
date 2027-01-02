@@ -113,7 +113,16 @@ class ControleurDeConnexion extends Notifier<EtatDeConnexion> {
       return;
     }
     state = state.copier(estEnVerification: true, effacerErreur: true);
-    final ok = await ref.read(fournisseurServiceBiometrie).verifierPour(utilisateur.id);
+    // relit la base locale pour bloquer un compte desactive depuis la derniere synchro
+    final actuel = await ref.read(fournisseurDepotDUtilisateurs).trouver(utilisateur.id);
+    if (actuel == null || !actuel.estActif) {
+      state = state.copier(
+        estEnVerification: false,
+        messageDErreur: "Ce compte est désactivé. Demandez au gérant.",
+      );
+      return;
+    }
+    final ok = await ref.read(fournisseurServiceBiometrie).verifierPour(actuel.id);
     if (!ok) {
       if (silencieuxSiEchec) {
         state = state.copier(estEnVerification: false);
@@ -125,7 +134,7 @@ class ControleurDeConnexion extends Notifier<EtatDeConnexion> {
       );
       return;
     }
-    await _ouvrirSession(utilisateur);
+    await _ouvrirSession(actuel);
   }
 
   Future<void> valider() async {
@@ -707,6 +716,14 @@ class ControleurDeConnexion extends Notifier<EtatDeConnexion> {
   }
 
   Future<void> _ouvrirSession(Utilisateur utilisateur) async {
+    if (!utilisateur.estActif) {
+      state = state.copier(
+        estEnVerification: false,
+        chiffresSaisis: "",
+        messageDErreur: "Ce compte est désactivé. Demandez au gérant.",
+      );
+      return;
+    }
     final configuration = ref.read(fournisseurDepotDeConfiguration);
     final emplacementId = await configuration.emplacementPrincipal(utilisateur.boutiqueId);
     if (emplacementId == null) {

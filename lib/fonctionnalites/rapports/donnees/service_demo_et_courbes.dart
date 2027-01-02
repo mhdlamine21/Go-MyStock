@@ -237,50 +237,62 @@ class LecteurDeCourbes {
   Future<DonneesDeCourbes> lire({
     required String boutiqueId,
     required Role role,
+    String? utilisateurId,
     DateTime? depuis,
   }) async {
-    final ventes = await (_base.select(_base.ventes)
-          ..where(
-            (t) =>
-                t.boutiqueId.equals(boutiqueId) &
-                t.statut.equalsValue(StatutDeVente.validee),
-          ))
-        .get();
-    final utilisateurs = await (_base.select(_base.utilisateurs)
-          ..where((t) => t.boutiqueId.equals(boutiqueId)))
-        .get();
-    final nomsUtilisateurs = {for (final u in utilisateurs) u.id: u.nom};
-
+    final voitLesVentes = PolitiqueDePermissions.autorise(role, Permission.vendre);
+    final voitLesPertes = PolitiqueDePermissions.autorise(role, Permission.declarerPerte);
     final parJour = <String, int>{};
     final parVendeur = <String, int>{};
-    final ventesTriees = List<LigneVente>.from(ventes)
-      ..sort((a, b) => a.creeLe.compareTo(b.creeLe));
-    for (final v in ventesTriees) {
-      if (depuis != null && v.creeLe.toUtc().isBefore(depuis.toUtc())) {
-        continue;
+
+    if (voitLesVentes) {
+      final ventes = await (_base.select(_base.ventes)
+            ..where(
+              (t) =>
+                  t.boutiqueId.equals(boutiqueId) &
+                  t.statut.equalsValue(StatutDeVente.validee),
+            ))
+          .get();
+      final utilisateurs = await (_base.select(_base.utilisateurs)
+            ..where((t) => t.boutiqueId.equals(boutiqueId)))
+          .get();
+      final nomsUtilisateurs = {for (final u in utilisateurs) u.id: u.nom};
+
+      final ventesTriees = List<LigneVente>.from(ventes)
+        ..sort((a, b) => a.creeLe.compareTo(b.creeLe));
+      for (final v in ventesTriees) {
+        if (depuis != null && v.creeLe.toUtc().isBefore(depuis.toUtc())) {
+          continue;
+        }
+        // un vendeur ne voit que ses propres ventes dans les courbes
+        if (role == Role.vendeur && utilisateurId != null && v.utilisateurId != utilisateurId) {
+          continue;
+        }
+        final d = v.creeLe.toLocal();
+        final cleJour = "${d.day.toString().padLeft(2, "0")}/${d.month.toString().padLeft(2, "0")}";
+        final montant = v.montantRecu ?? v.total;
+        parJour[cleJour] = (parJour[cleJour] ?? 0) + montant;
+        final nom = nomsUtilisateurs[v.utilisateurId] ?? "Autre";
+        parVendeur[nom] = (parVendeur[nom] ?? 0) + montant;
       }
-      final d = v.creeLe.toLocal();
-      final cleJour = "${d.day.toString().padLeft(2, "0")}/${d.month.toString().padLeft(2, "0")}";
-      final montant = v.montantRecu ?? v.total;
-      parJour[cleJour] = (parJour[cleJour] ?? 0) + montant;
-      final nom = nomsUtilisateurs[v.utilisateurId] ?? "Autre";
-      parVendeur[nom] = (parVendeur[nom] ?? 0) + montant;
     }
 
-    final mouvements = await (_base.select(_base.mouvementsDeStock)
-          ..where((t) => t.boutiqueId.equals(boutiqueId)))
-        .get();
     final parPerte = <String, int>{};
-    for (final m in mouvements) {
-      if (depuis != null && m.horodatage.toUtc().isBefore(depuis.toUtc())) {
-        continue;
-      }
-      if (m.typeDeMouvement == TypeDeMouvement.perte) {
-        parPerte["Perte"] = (parPerte["Perte"] ?? 0) + m.variation.abs();
-      } else if (m.typeDeMouvement == TypeDeMouvement.casse) {
-        parPerte["Casse"] = (parPerte["Casse"] ?? 0) + m.variation.abs();
-      } else if (m.typeDeMouvement == TypeDeMouvement.don) {
-        parPerte["Don"] = (parPerte["Don"] ?? 0) + m.variation.abs();
+    if (voitLesPertes) {
+      final mouvements = await (_base.select(_base.mouvementsDeStock)
+            ..where((t) => t.boutiqueId.equals(boutiqueId)))
+          .get();
+      for (final m in mouvements) {
+        if (depuis != null && m.horodatage.toUtc().isBefore(depuis.toUtc())) {
+          continue;
+        }
+        if (m.typeDeMouvement == TypeDeMouvement.perte) {
+          parPerte["Perte"] = (parPerte["Perte"] ?? 0) + m.variation.abs();
+        } else if (m.typeDeMouvement == TypeDeMouvement.casse) {
+          parPerte["Casse"] = (parPerte["Casse"] ?? 0) + m.variation.abs();
+        } else if (m.typeDeMouvement == TypeDeMouvement.don) {
+          parPerte["Don"] = (parPerte["Don"] ?? 0) + m.variation.abs();
+        }
       }
     }
 

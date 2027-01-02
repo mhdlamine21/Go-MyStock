@@ -86,8 +86,11 @@ class DepotDInventairesLocal {
         .get();
     final resultat = <PlanningDInventaire>[];
     for (final ligne in lignes) {
-      // un employe ne voit que ses verifications ou celles ouvertes a l'equipe
-      if (role != Role.gerant &&
+      // un vendeur ne voit que l'inventaire qui lui est confie ; le magasinier voit aussi ceux de l'equipe
+      if (role == Role.vendeur && ligne.assigneA != utilisateurId) {
+        continue;
+      }
+      if (role == Role.magasinier &&
           ligne.assigneA != null &&
           ligne.assigneA != utilisateurId) {
         continue;
@@ -265,7 +268,11 @@ class DepotDInventairesLocal {
     return resultat;
   }
 
-  Future<List<ResumeSessionDInventaire>> listerSessions(String boutiqueId) async {
+  Future<List<ResumeSessionDInventaire>> listerSessions(
+    String boutiqueId, {
+    Role role = Role.gerant,
+    String? utilisateurId,
+  }) async {
     final noms = await _nomsUtilisateurs(boutiqueId);
     final sessions = await (_base.select(_base.sessionsDInventaire)
           ..where((table) => table.boutiqueId.equals(boutiqueId))
@@ -273,6 +280,11 @@ class DepotDInventairesLocal {
         .get();
     final resultat = <ResumeSessionDInventaire>[];
     for (final session in sessions) {
+      if (role == Role.vendeur &&
+          utilisateurId != null &&
+          session.utilisateurId != utilisateurId) {
+        continue;
+      }
       final lignes = await (_base.select(_base.lignesDInventaire)
             ..where((table) => table.sessionId.equals(session.id)))
           .get();

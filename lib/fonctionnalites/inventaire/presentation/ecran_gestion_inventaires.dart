@@ -8,6 +8,7 @@ import "package:go_mystock/noyau/composants/etat_vide.dart";
 import "package:go_mystock/noyau/composants/nom_icone.dart";
 import "package:go_mystock/noyau/composants/pastille_statut.dart";
 import "package:go_mystock/noyau/injection/fournisseurs.dart";
+import "package:go_mystock/noyau/securite/politique_de_permissions.dart";
 import "package:go_mystock/noyau/securite/role.dart";
 import "package:go_mystock/noyau/theme/classe_de_largeur.dart";
 import "package:go_mystock/noyau/theme/jetons_couleurs.dart";
@@ -50,7 +51,11 @@ class _EtatEcranGestionInventaires extends ConsumerState<EcranGestionInventaires
       role: session.role,
       utilisateurId: session.utilisateurId,
     );
-    final sessions = await _depot.listerSessions(session.boutiqueId);
+    final sessions = await _depot.listerSessions(
+      session.boutiqueId,
+      role: session.role,
+      utilisateurId: session.utilisateurId,
+    );
     if (!mounted) {
       return;
     }
@@ -252,15 +257,16 @@ class _EtatEcranGestionInventaires extends ConsumerState<EcranGestionInventaires
       );
     }
     final estGerant = session.role == Role.gerant;
+    final peutLancer = PolitiqueDePermissions.autorise(session.role, Permission.lancerInventaire);
     final jetons = context.jetons;
     final marge = ClasseDeLargeur.depuisLargeur(MediaQuery.sizeOf(context).width).margeEcran;
     return Scaffold(
       appBar: AppBar(title: const Text("Gestion des inventaires")),
-      body: SafeArea(child: _corps(estGerant, jetons, marge)),
+      body: SafeArea(child: _corps(estGerant, peutLancer, jetons, marge)),
     );
   }
 
-  Widget _corps(bool estGerant, JetonsCouleurs jetons, double marge) {
+  Widget _corps(bool estGerant, bool peutLancer, JetonsCouleurs jetons, double marge) {
     if (_chargement) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -271,11 +277,12 @@ class _EtatEcranGestionInventaires extends ConsumerState<EcranGestionInventaires
                     spacing: ESPACE_8,
                     runSpacing: ESPACE_8,
                     children: [
-                      FilledButton.icon(
-                        onPressed: () => _lancerComptage(),
-                        icon: const Icon(Icons.fact_check_outlined),
-                        label: const Text("Vérifier maintenant"),
-                      ),
+                      if (peutLancer)
+                        FilledButton.icon(
+                          onPressed: () => _lancerComptage(),
+                          icon: const Icon(Icons.fact_check_outlined),
+                          label: const Text("Vérifier maintenant"),
+                        ),
                       if (estGerant)
                         OutlinedButton.icon(
                           onPressed: _programmer,

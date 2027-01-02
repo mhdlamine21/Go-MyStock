@@ -82,7 +82,21 @@ class ControleurDeLaSynchroAuto extends Notifier<EtatDeLaSynchroAuto> {
       messageSauvegarde = await _sauvegarderOuRestaurer(
         boutiqueId: session.boutiqueId,
         role: session.role,
+        utilisateurId: session.utilisateurId,
       );
+    }
+
+    // si le compte actif vient d'etre desactive par le gerant, ferme la session aussitot
+    final utilisateurActuel = await ref
+        .read(fournisseurDepotDUtilisateurs)
+        .trouver(session.utilisateurId);
+    if (utilisateurActuel != null && !utilisateurActuel.estActif) {
+      ref.read(fournisseurSession.notifier).fermer();
+      state = state.copier(
+        estEnCours: false,
+        message: "Votre compte a été désactivé par le gérant.",
+      );
+      return;
     }
 
     await rafraichirLesCompteurs();
@@ -105,6 +119,7 @@ class ControleurDeLaSynchroAuto extends Notifier<EtatDeLaSynchroAuto> {
   Future<String?> _sauvegarderOuRestaurer({
     required String boutiqueId,
     required dynamic role,
+    required String utilisateurId,
   }) async {
     final service = ref.read(fournisseurServiceSauvegarde);
     if (service == null) {
@@ -121,7 +136,12 @@ class ControleurDeLaSynchroAuto extends Notifier<EtatDeLaSynchroAuto> {
         return null;
       }
       final extrait = await chargeur.extraire(boutiqueId: boutiqueId, role: role);
-      await service.sauvegarder(boutiqueId: boutiqueId, role: role, donnees: extrait);
+      await service.sauvegarder(
+        boutiqueId: boutiqueId,
+        role: role,
+        utilisateurId: utilisateurId,
+        donnees: extrait,
+      );
       return null;
     } on Object {
       return "La sauvegarde complète n'a pas pu se terminer. Nouvel essai plus tard.";

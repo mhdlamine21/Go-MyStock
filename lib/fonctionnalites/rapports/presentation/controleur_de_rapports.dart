@@ -21,6 +21,7 @@ class ControleurDeRapports extends Notifier<EtatDeRapports> {
         boutiqueId: session.boutiqueId,
         role: session.role,
         periode: periode,
+        utilisateurId: session.utilisateurId,
       );
       // un autre bouton de periode a pu etre touche pendant la lecture
       if (state.periode != periode) {

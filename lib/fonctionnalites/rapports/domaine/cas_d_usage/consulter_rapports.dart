@@ -27,6 +27,7 @@ class ConsulterRapports {
     required String boutiqueId,
     required Role role,
     required PeriodeDeRapport periode,
+    String? utilisateurId,
   }) async {
     final voitLesVentes = PolitiqueDePermissions.autorise(role, Permission.vendre);
     final voitLesPertes = PolitiqueDePermissions.autorise(role, Permission.declarerPerte);
@@ -40,7 +41,14 @@ class ConsulterRapports {
 
     RapportDeVentes? ventes;
     if (voitLesVentes) {
-      final lues = await _depotDeVentes.ventesDepuis(boutiqueId: boutiqueId, debut: debut);
+      var lues = await _depotDeVentes.ventesDepuis(boutiqueId: boutiqueId, debut: debut);
+      // un vendeur ne voit que ses propres ventes
+      if (role == Role.vendeur && utilisateurId != null) {
+        lues = [
+          for (final vente in lues)
+            if (vente.utilisateurId == utilisateurId) vente,
+        ];
+      }
       ventes = CalculateurDeRapports.ventes(ventes: lues, debut: debut, fin: fin);
     }
 
