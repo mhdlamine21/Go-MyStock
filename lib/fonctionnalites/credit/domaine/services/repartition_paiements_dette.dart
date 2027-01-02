@@ -43,8 +43,9 @@ final class ResultatRepartitionDette {
   final Montant resteAPayer;
 }
 
-// repartit les paiements ulterieurs sur les lignes non soldees, dans l'ordre,
-// sans jamais modifier ni supprimer l'historique initial en base
+// Quand un client revient payer plus tard, on ne modifie jamais les anciennes lignes en base.
+// On prend simplement le total de ses paiements ulterieurs et on le repartit dans l'ordre
+// sur les articles qui n'etaient pas encore soldes.
 abstract final class RepartitionPaiementsDette {
   static ResultatRepartitionDette calculer({
     required List<LigneDeVente> lignes,

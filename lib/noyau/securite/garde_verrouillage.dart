@@ -1,5 +1,6 @@
-// empeche le verrouillage automatique pendant une activite systeme autorisee :
-// appareil photo, galerie, scanner, partage, impression, fichier, Google ou biometrie
+// Quand on ouvre la camera, la galerie ou l'empreinte, Android met l'app en pause
+// une fraction de seconde. Cette garde evite que l'app se reverrouille en boucle.
+// Le compteur gere aussi les appels imbriques (ex. biometrie appelee depuis un ecran).
 abstract final class GardeVerrouillage {
   static int _exceptionsActives = 0;
   static DateTime? _graceJusqua;

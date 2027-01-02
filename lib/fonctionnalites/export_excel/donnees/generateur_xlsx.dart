@@ -5,8 +5,9 @@ import "package:archive/archive.dart";
 
 import "package:go_mystock/fonctionnalites/export_excel/domaine/entites/options_export_excel.dart";
 
-// genere un vrai fichier .xlsx multi-feuilles (standard OOXML) compatible Excel / LibreOffice / Sheets
-// utilise directement le paquet archive deja installe (evite le conflit xml 6 vs xml 7 avec pdf 3.14)
+// Un fichier .xlsx est simplement un zip contenant plusieurs fichiers XML (standard OOXML).
+// On le construit avec `archive` (deja installe) pour eviter le conflit de version xml
+// entre le paquet `excel` et `pdf ^3.14.0`.
 Uint8List genererFichierXlsx(List<FeuilleExport> feuilles) {
   final archive = Archive();
   final noms = _normaliserNomsFeuilles(feuilles);

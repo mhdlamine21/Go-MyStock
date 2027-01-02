@@ -131,6 +131,8 @@ class _EtatPageRacine extends ConsumerState<_PageRacine> {
     });
   }
 
+  // Quand l'utilisateur touche une notification alors que l'app est verrouillee,
+  // on memorise la destination ici et on l'ouvre des que la session s'ouvre.
   void _consommerNotificationSiPret() {
     if (!mounted) {
       return;

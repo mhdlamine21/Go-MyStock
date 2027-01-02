@@ -24,6 +24,9 @@ final class ArticleDeGrille {
   bool get estEpuise => stockDisponible <= 0;
 }
 
+// Logique de tri de la grille de vente.
+// Si la boutique n'a encore aucune vente, "Recents" affiche les premiers produits
+// par ordre alphabetique pour ne jamais laisser la caisse vide.
 abstract final class GrilleDeCaisse {
   static List<String> extraireCategories(List<ArticleDeGrille> articles) {
     final uniques = <String, String>{};

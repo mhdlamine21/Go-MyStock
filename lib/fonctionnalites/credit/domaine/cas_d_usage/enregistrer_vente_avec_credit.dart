@@ -48,8 +48,11 @@ final class ResultatVenteAvecCredit {
   final Dette? dette;
 }
 
-// cas d'usage unique : verifie TOUTES les regles avant toute ecriture
-// (panier, remise, prix minimum, stock, client, plafond), puis ecrit en une transaction
+// Point d'entree unique pour enregistrer une vente (comptant ou Lebalma).
+// On suit toujours 3 etapes :
+// 1. Verifier toutes les regles (panier, remise, prix minimum, client, plafond, stock FEFO).
+// 2. Si une regle echoue, on s'arrete avant de toucher la base.
+// 3. Sinon, on ecrit vente, lignes, stock, client et dette dans une seule transaction.
 class EnregistrerVenteAvecCredit {
   EnregistrerVenteAvecCredit({
     required DepotDeStock depotDeStock,

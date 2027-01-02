@@ -11,8 +11,9 @@ import "package:go_mystock/noyau/injection/fournisseurs.dart";
 import "package:go_mystock/noyau/types/date_calendaire.dart";
 import "package:go_mystock/noyau/types/montant.dart";
 
-// charge la grille de caisse : produits actifs, stock disponible non expire, derniere vente
-// aucun cout n'est jamais lu ni expose ici
+// Prepare les tuiles affichees a la caisse.
+// Le stock affiche ne compte que les lots positifs non expires, et les prix d'achat
+// ne sont jamais lus ici pour qu'un vendeur ne puisse pas y acceder.
 class LecteurGrilleCaisse {
   LecteurGrilleCaisse(this._base);
 
