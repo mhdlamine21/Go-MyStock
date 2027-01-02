@@ -11,6 +11,7 @@ import "package:go_mystock/fonctionnalites/importation/presentation/ecran_d_impo
 import "package:go_mystock/fonctionnalites/inventaire/presentation/ecran_gestion_inventaires.dart";
 import "package:go_mystock/fonctionnalites/journal/presentation/ecran_du_journal.dart";
 import "package:go_mystock/fonctionnalites/rapports/presentation/ecran_de_l_historique_des_pertes.dart";
+import "package:go_mystock/fonctionnalites/rapports/presentation/ecran_des_courbes.dart";
 import "package:go_mystock/fonctionnalites/reception/presentation/ecran_de_livraison.dart";
 import "package:go_mystock/fonctionnalites/rapports/presentation/ecran_de_rapports.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/presentation/carte_de_synchro.dart";
@@ -104,6 +105,14 @@ class EcranMenu extends ConsumerWidget {
           subtitle: const Text("Ventes par période, pertes par motif"),
           trailing: IconeGoMyStock(NomIcone.flecheDroite, couleur: jetons.texteDoux),
           onTap: () => _ouvrirLesRapports(context),
+        ),
+        const SizedBox(height: ESPACE_16),
+        ListTile(
+          leading: IconeGoMyStock(NomIcone.courbe, couleur: jetons.texteDoux),
+          title: const Text("Courbes et démonstration"),
+          subtitle: const Text("Ventes, prix, pertes et mode démo séparé"),
+          trailing: IconeGoMyStock(NomIcone.flecheDroite, couleur: jetons.texteDoux),
+          onTap: () => _ouvrirLesCourbes(context),
         ),
         const SizedBox(height: ESPACE_16),
         ListTile(
@@ -248,6 +257,12 @@ class EcranMenu extends ConsumerWidget {
   void _ouvrirLesRapports(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const EcranDeRapports()),
+    );
+  }
+
+  void _ouvrirLesCourbes(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const EcranDesCourbes()),
     );
   }
 
