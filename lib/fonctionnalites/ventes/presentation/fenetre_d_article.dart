@@ -136,7 +136,7 @@ class _EtatFenetreDArticle extends State<FenetreDArticle> {
   String get _resume {
     final saisie = _saisie;
     if (saisie == null) {
-      return "—";
+      return "-";
     }
     final total =
         saisie.total ??
@@ -145,6 +145,36 @@ class _EtatFenetreDArticle extends State<FenetreDArticle> {
       return "Total : ${total.formater()}\nsoit ${saisie.prix.formater()} la pièce";
     }
     return "Total : ${total.formater()}\nsoit ${saisie.prix.formater()} par ${_reference.symbole}";
+  }
+
+  void _ajusterQuantite(int delta) {
+    final propre = _quantite.text.trim().replaceAll(",", ".");
+    final actuelle = double.tryParse(propre) ?? 1;
+    var suivante = actuelle + delta;
+    if (suivante < 1) {
+      suivante = 1;
+    }
+    setState(() {
+      if (suivante == suivante.roundToDouble()) {
+        _quantite.text = "${suivante.toInt()}";
+      } else {
+        _quantite.text = suivante.toStringAsFixed(1).replaceAll(".", ",");
+      }
+      _quantiteModifiee = true;
+      _majPrixEmballage();
+      _erreur = null;
+    });
+  }
+
+  void _majPrixEmballage() {
+    final cond = _conditionnement;
+    if (cond == null || cond.prixDeVente == null || cond.prixDeVente! <= 0 || _parUnite) {
+      return;
+    }
+    final nombre = int.tryParse(_quantite.text.trim());
+    if (nombre != null && nombre > 0) {
+      _montant.text = "${cond.prixDeVente! * nombre}";
+    }
   }
 
   void _valider() {
@@ -192,34 +222,61 @@ class _EtatFenetreDArticle extends State<FenetreDArticle> {
             if (unites.length > 1 || widget.conditionnements.isNotEmpty)
               Wrap(
                 spacing: 8,
+                runSpacing: 8,
                 children: [
+                  for (final cond in widget.conditionnements)
+                    ChoiceChip(
+                      label: Text("1 ${cond.nom}"),
+                      selected: _conditionnement?.id == cond.id,
+                      onSelected: (_) => setState(() {
+                        _conditionnement = cond;
+                        _quantite.text = "1";
+                        _parUnite = false;
+                        // utilise le prix propre de l'emballage s'il est defini
+                        if (cond.prixDeVente != null && cond.prixDeVente! > 0) {
+                          _montant.text = "${cond.prixDeVente}";
+                        }
+                        _erreur = null;
+                      }),
+                    ),
                   for (final unite in unites)
                     ChoiceChip(
-                      label: Text(unite.symbole),
+                      label: Text("1 ${unite.symbole}"),
                       selected: _conditionnement == null && unite == _unite,
                       onSelected: (_) {
                         _conditionnement = null;
                         _changerUnite(unite);
                       },
                     ),
-                  for (final cond in widget.conditionnements)
-                    ChoiceChip(
-                      label: Text(cond.nom),
-                      selected: _conditionnement?.id == cond.id,
-                      onSelected: (_) => setState(() {
-                        _conditionnement = cond;
-                        _quantite.text = "1";
-                        _erreur = null;
-                      }),
-                    ),
                 ],
               ),
-            TextField(
-              key: const Key("champ_quantite"),
-              controller: _quantite,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(labelText: libelleQuantite),
-              onChanged: (_) => setState(() => _quantiteModifiee = true),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                IconButton.outlined(
+                  tooltip: "Diminuer",
+                  onPressed: () => _ajusterQuantite(-1),
+                  icon: const Icon(Icons.remove),
+                ),
+                Expanded(
+                  child: TextField(
+                    key: const Key("champ_quantite"),
+                    controller: _quantite,
+                    textAlign: TextAlign.center,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(labelText: libelleQuantite),
+                    onChanged: (_) => setState(() {
+                      _quantiteModifiee = true;
+                      _majPrixEmballage();
+                    }),
+                  ),
+                ),
+                IconButton.outlined(
+                  tooltip: "Augmenter",
+                  onPressed: () => _ajusterQuantite(1),
+                  icon: const Icon(Icons.add),
+                ),
+              ],
             ),
             TextField(
               key: const Key("champ_prix"),

@@ -234,6 +234,7 @@ class ChargeurSauvegardeLocale {
             "declinaisonId": c.declinaisonId,
             "nom": c.nom,
             "quantiteEnBase": c.quantiteEnBase,
+            "prixDeVente": c.prixDeVente,
           },
       ],
       historiquePrix: [
@@ -601,6 +602,7 @@ class ChargeurSauvegardeLocale {
                 declinaisonId: declinaisonId,
                 nom: nom,
                 quantiteEnBase: qte,
+                prixDeVente: Value(_entier(doc, "prixDeVente")),
               ),
             );
       }
