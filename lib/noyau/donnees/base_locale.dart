@@ -2,6 +2,7 @@ import "package:drift/drift.dart";
 
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/unite_de_base.dart";
 import "package:go_mystock/fonctionnalites/credit/domaine/entites/client_credit.dart";
+import "package:go_mystock/fonctionnalites/inventaire/domaine/entites/inventaire_programme.dart";
 import "package:go_mystock/fonctionnalites/stock/domaine/entites/type_de_mouvement.dart";
 import "package:go_mystock/fonctionnalites/synchronisation/domaine/entites/operation_en_attente.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/mode_de_paiement.dart";
@@ -12,6 +13,7 @@ import "package:go_mystock/noyau/donnees/tables/tables_catalogue.dart";
 import "package:go_mystock/noyau/donnees/tables/tables_cloture.dart";
 import "package:go_mystock/noyau/donnees/tables/tables_credit.dart";
 import "package:go_mystock/noyau/donnees/tables/tables_historique_prix.dart";
+import "package:go_mystock/noyau/donnees/tables/tables_inventaires.dart";
 import "package:go_mystock/noyau/donnees/tables/tables_longueur_pin.dart";
 import "package:go_mystock/noyau/donnees/tables/tables_parametres.dart";
 import "package:go_mystock/noyau/donnees/tables/tables_reglage_vente.dart";
@@ -45,6 +47,9 @@ part "base_locale.g.dart";
     PaiementsDette,
     ReglagesDeBoutique,
     ReglagesDeVente,
+    PlanningsDInventaire,
+    SessionsDInventaire,
+    LignesDInventaire,
     CurseursDeSynchro,
   ],
 )

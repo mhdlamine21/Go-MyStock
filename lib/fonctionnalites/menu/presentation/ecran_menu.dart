@@ -7,6 +7,7 @@ import "package:go_mystock/fonctionnalites/cloture/presentation/ecran_de_l_histo
 import "package:go_mystock/fonctionnalites/credit/presentation/ecran_cahier_de_credit.dart";
 import "package:go_mystock/fonctionnalites/configuration/presentation/ecran_des_parametres.dart";
 import "package:go_mystock/fonctionnalites/importation/presentation/ecran_d_import.dart";
+import "package:go_mystock/fonctionnalites/inventaire/presentation/ecran_gestion_inventaires.dart";
 import "package:go_mystock/fonctionnalites/journal/presentation/ecran_du_journal.dart";
 import "package:go_mystock/fonctionnalites/rapports/presentation/ecran_de_l_historique_des_pertes.dart";
 import "package:go_mystock/fonctionnalites/reception/presentation/ecran_de_livraison.dart";
@@ -102,6 +103,14 @@ class EcranMenu extends ConsumerWidget {
           subtitle: const Text("Ventes par période, pertes par motif"),
           trailing: IconeGoMyStock(NomIcone.flecheDroite, couleur: jetons.texteDoux),
           onTap: () => _ouvrirLesRapports(context),
+        ),
+        const SizedBox(height: ESPACE_16),
+        ListTile(
+          leading: IconeGoMyStock(NomIcone.inventaire, couleur: jetons.texteDoux),
+          title: const Text("Gestion des inventaires"),
+          subtitle: const Text("Vérifications programmées et écarts"),
+          trailing: IconeGoMyStock(NomIcone.flecheDroite, couleur: jetons.texteDoux),
+          onTap: () => _ouvrirLesInventaires(context),
         ),
         const SizedBox(height: ESPACE_16),
         if (PolitiqueDePermissions.autorise(session.role, Permission.receptionner)) ...[
@@ -236,6 +245,12 @@ class EcranMenu extends ConsumerWidget {
   void _ouvrirLesRapports(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const EcranDeRapports()),
+    );
+  }
+
+  void _ouvrirLesInventaires(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const EcranGestionInventaires()),
     );
   }
 
