@@ -13,6 +13,9 @@ import "package:go_mystock/noyau/injection/fournisseurs.dart";
 import "package:go_mystock/noyau/securite/role.dart";
 import "package:go_mystock/noyau/temps/horloge.dart";
 
+// conserve la destination demandee par un clic sur une notification jusqu'au deverrouillage
+final fournisseurNotificationEnAttente = StateProvider<CibleNotification?>((_) => null);
+
 class ServiceDeNotifications {
   ServiceDeNotifications(this._base, this._horloge);
 
@@ -20,8 +23,12 @@ class ServiceDeNotifications {
   final Horloge _horloge;
   final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
   bool _initialise = false;
+  void Function(CibleNotification cible)? _surClic;
 
-  Future<void> initialiser() async {
+  Future<void> initialiser({void Function(CibleNotification cible)? surClic}) async {
+    if (surClic != null) {
+      _surClic = surClic;
+    }
     if (_initialise || kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
       return;
     }
@@ -29,13 +36,57 @@ class ServiceDeNotifications {
       const parametres = InitializationSettings(
         android: AndroidInitializationSettings("@mipmap/ic_launcher"),
       );
-      await _plugin.initialize(settings: parametres);
+      await _plugin.initialize(
+        settings: parametres,
+        onDidReceiveNotificationResponse: _gererClic,
+      );
       await _plugin
           .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
           ?.requestNotificationsPermission();
+
+      // gere le demarrage a froid : l'app a ete ouverte en touchant une notification
+      final lancement = await _plugin.getNotificationAppLaunchDetails();
+      if (lancement != null && lancement.didNotificationLaunchApp) {
+        final reponse = lancement.notificationResponse;
+        if (reponse != null) {
+          await _gererClic(reponse);
+        }
+      }
       _initialise = true;
     } on Object {
       // ignore hors Android ou sans plugin natif
+    }
+  }
+
+  Future<void> _gererClic(NotificationResponse reponse) async {
+    final id = reponse.id;
+    if (id != null) {
+      try {
+        await _plugin.cancel(id: id);
+      } on Object {
+        // ignore hors appareil Android
+      }
+    }
+    final cible = ResumeDeNotifications.analyserCible(reponse.payload);
+    if (cible != null) {
+      _surClic?.call(cible);
+    }
+  }
+
+  Future<void> effacerNotification(CibleNotification cible) async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return;
+    }
+    int id = 10;
+    if (cible == CibleNotification.credit) {
+      id = 20;
+    } else if (cible == CibleNotification.inventaires) {
+      id = 30;
+    }
+    try {
+      await _plugin.cancel(id: id);
+    } on Object {
+      // ignore hors appareil Android
     }
   }
 
@@ -80,12 +131,9 @@ class ServiceDeNotifications {
     }
     final aujourdhui = _horloge.aujourdhui();
     final iso = aujourdhui.formaterIso();
-    if (!ResumeDeNotifications.doitEnvoyerAujourdhui(
-      dernierJour: reglages?.derniereNotificationJour,
-      aujourdhuiIso: iso,
-    )) {
-      return null;
-    }
+    final signaturesVues = ResumeDeNotifications.lireSignaturesVues(
+      reglages?.derniereNotificationJour,
+    );
 
     final lotsExpirant = <String>[];
     final stockBas = <String>[];
@@ -164,7 +212,7 @@ class ServiceDeNotifications {
       }
     }
 
-    final resume = ResumeDeNotifications.generer(
+    final ciblees = ResumeDeNotifications.genererCiblees(
       role: role,
       lotsExpirant: lotsExpirant,
       produitsStockBas: stockBas,
@@ -172,14 +220,27 @@ class ServiceDeNotifications {
       dettesEnRetard: dettesEnRetard,
       dettesProches: dettesProches,
     );
-    if (resume == null) {
+    // n'envoie jamais deux fois la meme notification deja vue/envoyee
+    final nouvelles = [
+      for (final notif in ciblees)
+        if (!signaturesVues.contains(notif.signature)) notif,
+    ];
+    if (nouvelles.isEmpty) {
       return null;
     }
 
+    final signaturesMaj = <String>{
+      ...signaturesVues,
+      for (final notif in nouvelles) notif.signature,
+    };
+    final valeurStockee = ResumeDeNotifications.encoderSignaturesVues(
+      aujourdhuiIso: iso,
+      signatures: signaturesMaj,
+    );
     if (reglages != null) {
       await (_base.update(_base.reglagesDeBoutique)
             ..where((table) => table.boutiqueId.equals(boutiqueId)))
-          .write(ReglagesDeBoutiqueCompanion(derniereNotificationJour: Value(iso)));
+          .write(ReglagesDeBoutiqueCompanion(derniereNotificationJour: Value(valeurStockee)));
     }
     if (afficherSysteme && !kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       try {
@@ -188,22 +249,27 @@ class ServiceDeNotifications {
           android: AndroidNotificationDetails(
             "gomystock_resume_quotidien",
             "Résumé quotidien",
-            channelDescription: "Alertes groupées de stock, expiration et inventaire",
+            channelDescription: "Alertes de stock, expiration, inventaire et crédit Lebalma",
             importance: Importance.defaultImportance,
             priority: Priority.defaultPriority,
+            autoCancel: true,
           ),
         );
-        await _plugin.show(
-          id: 1,
-          title: resume.titre,
-          body: resume.corps,
-          notificationDetails: details,
-        );
+        for (final notif in nouvelles) {
+          await _plugin.show(
+            id: notif.id,
+            title: notif.titre,
+            body: notif.corps,
+            notificationDetails: details,
+            payload: notif.cible.name,
+          );
+        }
       } on Object {
         // ignore hors appareil Android
       }
     }
-    return resume;
+    final premiere = nouvelles.first;
+    return ResumeNotification(titre: premiere.titre, corps: premiere.corps);
   }
 }
 

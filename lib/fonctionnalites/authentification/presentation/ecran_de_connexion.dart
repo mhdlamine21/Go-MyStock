@@ -27,7 +27,8 @@ class EcranDeConnexion extends ConsumerStatefulWidget {
   ConsumerState<EcranDeConnexion> createState() => _EtatEcranDeConnexion();
 }
 
-class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
+class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion>
+    with WidgetsBindingObserver {
   final TextEditingController _nomDeBoutique = TextEditingController();
   final TextEditingController _nomDuGerant = TextEditingController();
   final TextEditingController _pinDeConfiguration = TextEditingController();
@@ -35,15 +36,19 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
   final TextEditingController _motDePasseCloud = TextEditingController();
   bool _creation = false;
   bool _codeOublie = false;
+  String? _biometrieAutoTenteePour;
+  bool _biometrieEnCours = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     Future.microtask(() => ref.read(fournisseurControleurDeConnexion.notifier).demarrer());
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _nomDeBoutique.dispose();
     _nomDuGerant.dispose();
     _pinDeConfiguration.dispose();
@@ -53,8 +58,63 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState etatApp) {
+    // au retour au premier plan sur l'ecran PIN, on repropose la biometrie automatiquement
+    if (etatApp == AppLifecycleState.paused) {
+      _biometrieAutoTenteePour = null;
+    } else if (etatApp == AppLifecycleState.resumed) {
+      final etat = ref.read(fournisseurControleurDeConnexion);
+      final utilisateur = etat.utilisateurChoisi;
+      if (etat.phase == PhaseDeConnexion.saisieDuPin && utilisateur != null && !_codeOublie) {
+        _biometrieAutoTenteePour = null;
+        _tenterBiometrieAuto(utilisateur.id);
+      }
+    }
+  }
+
+  Future<void> _tenterBiometrieAuto(String utilisateurId) async {
+    if (_biometrieEnCours || _biometrieAutoTenteePour == utilisateurId) {
+      return;
+    }
+    _biometrieAutoTenteePour = utilisateurId;
+    _biometrieEnCours = true;
+    try {
+      final possible = await _peutBiometrie(utilisateurId);
+      if (!possible || !mounted) {
+        return;
+      }
+      final etat = ref.read(fournisseurControleurDeConnexion);
+      if (etat.phase != PhaseDeConnexion.saisieDuPin ||
+          etat.utilisateurChoisi?.id != utilisateurId ||
+          _codeOublie) {
+        return;
+      }
+      await ref
+          .read(fournisseurControleurDeConnexion.notifier)
+          .ouvrirParBiometrie(silencieuxSiEchec: true);
+    } finally {
+      _biometrieEnCours = false;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final etat = ref.watch(fournisseurControleurDeConnexion);
+    ref.listen<EtatDeConnexion>(fournisseurControleurDeConnexion, (avant, apres) {
+      if (apres.phase != PhaseDeConnexion.saisieDuPin) {
+        _biometrieAutoTenteePour = null;
+        return;
+      }
+      final utilisateur = apres.utilisateurChoisi;
+      if (utilisateur == null || _codeOublie) {
+        return;
+      }
+      final vientDArriver = avant?.phase != PhaseDeConnexion.saisieDuPin ||
+          avant?.utilisateurChoisi?.id != utilisateur.id;
+      if (vientDArriver) {
+        Future.microtask(() => _tenterBiometrieAuto(utilisateur.id));
+      }
+    });
     final largeur = MediaQuery.sizeOf(context).width;
     final marge = ClasseDeLargeur.depuisLargeur(largeur).margeEcran;
     return Scaffold(

@@ -107,7 +107,7 @@ class ControleurDeConnexion extends Notifier<EtatDeConnexion> {
     state = state.copier(chiffresSaisis: saisie.substring(0, saisie.length - 1));
   }
 
-  Future<void> ouvrirParBiometrie() async {
+  Future<void> ouvrirParBiometrie({bool silencieuxSiEchec = false}) async {
     final utilisateur = state.utilisateurChoisi;
     if (utilisateur == null || state.estEnVerification) {
       return;
@@ -115,6 +115,10 @@ class ControleurDeConnexion extends Notifier<EtatDeConnexion> {
     state = state.copier(estEnVerification: true, effacerErreur: true);
     final ok = await ref.read(fournisseurServiceBiometrie).verifierPour(utilisateur.id);
     if (!ok) {
+      if (silencieuxSiEchec) {
+        state = state.copier(estEnVerification: false);
+        return;
+      }
       state = state.copier(
         estEnVerification: false,
         messageDErreur: "Vérification impossible. Utilisez votre code secret.",
