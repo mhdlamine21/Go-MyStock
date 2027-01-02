@@ -7,6 +7,7 @@ import "package:go_mystock/fonctionnalites/cloture/presentation/ecran_de_cloture
 import "package:go_mystock/fonctionnalites/cloture/presentation/ecran_de_l_historique_des_clotures.dart";
 import "package:go_mystock/fonctionnalites/credit/presentation/ecran_cahier_de_credit.dart";
 import "package:go_mystock/fonctionnalites/configuration/presentation/ecran_des_parametres.dart";
+import "package:go_mystock/fonctionnalites/export_excel/presentation/ecran_export_excel.dart";
 import "package:go_mystock/fonctionnalites/importation/presentation/ecran_d_import.dart";
 import "package:go_mystock/fonctionnalites/inventaire/presentation/ecran_gestion_inventaires.dart";
 import "package:go_mystock/fonctionnalites/journal/presentation/ecran_du_journal.dart";
@@ -178,6 +179,18 @@ class EcranMenu extends ConsumerWidget {
             subtitle: const Text("Opérations en attente, bloquées ou écartées"),
             trailing: IconeGoMyStock(NomIcone.flecheDroite, couleur: jetons.texteDoux),
             onTap: () => _ouvrirLaSynchro(context),
+          ),
+          const SizedBox(height: ESPACE_16),
+        ],
+        if (session.role == Role.gerant) ...[
+          ListTile(
+            leading: const Icon(Icons.table_view_outlined),
+            title: const Text("Exporter en Excel"),
+            subtitle: const Text("Données filtrées par période, personne et client"),
+            trailing: IconeGoMyStock(NomIcone.flecheDroite, couleur: jetons.texteDoux),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const EcranExportExcel()),
+            ),
           ),
           const SizedBox(height: ESPACE_16),
         ],
