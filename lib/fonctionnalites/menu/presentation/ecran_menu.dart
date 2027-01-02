@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
+import "package:go_mystock/fonctionnalites/authentification/donnees/service_biometrie.dart";
 import "package:go_mystock/fonctionnalites/authentification/presentation/libelles_de_role.dart";
 import "package:go_mystock/fonctionnalites/cloture/presentation/ecran_de_cloture.dart";
 import "package:go_mystock/fonctionnalites/cloture/presentation/ecran_de_l_historique_des_clotures.dart";
@@ -191,6 +192,8 @@ class EcranMenu extends ConsumerWidget {
           ),
           const SizedBox(height: ESPACE_16),
         ],
+        _InterrupteurBiometrie(utilisateurId: session.utilisateurId),
+        const SizedBox(height: ESPACE_8),
         ListTile(
           leading: IconeGoMyStock(NomIcone.codePin, couleur: jetons.texteDoux),
           title: const Text("Changer mon code"),
@@ -296,5 +299,76 @@ class EcranMenu extends ConsumerWidget {
   // la session est fermee et la prochaine ouverture reprend sur l'accueil
   void _verrouiller(WidgetRef ref) {
     VerrouilleurDeSession.verrouiller(ref);
+  }
+}
+
+class _InterrupteurBiometrie extends ConsumerStatefulWidget {
+  const _InterrupteurBiometrie({required this.utilisateurId});
+
+  final String utilisateurId;
+
+  @override
+  ConsumerState<_InterrupteurBiometrie> createState() => _EtatInterrupteurBiometrie();
+}
+
+class _EtatInterrupteurBiometrie extends ConsumerState<_InterrupteurBiometrie> {
+  bool _active = false;
+  bool _charge = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_charger);
+  }
+
+  Future<void> _charger() async {
+    final active = await ref
+        .read(fournisseurServiceBiometrie)
+        .estActiveePour(widget.utilisateurId);
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _active = active;
+      _charge = true;
+    });
+  }
+
+  Future<void> _basculer(bool valeur) async {
+    final service = ref.read(fournisseurServiceBiometrie);
+    if (valeur) {
+      final disponible = await service.estDisponible();
+      if (!disponible) {
+        if (!mounted) {
+          return;
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Empreinte ou visage indisponible sur cet appareil."),
+          ),
+        );
+        return;
+      }
+    }
+    await service.definirPour(widget.utilisateurId, valeur);
+    if (!mounted) {
+      return;
+    }
+    setState(() => _active = valeur);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_charge) {
+      return const SizedBox.shrink();
+    }
+    return SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      secondary: const Icon(Icons.fingerprint),
+      title: const Text("Empreinte ou visage"),
+      subtitle: const Text("Le code secret reste toujours possible."),
+      value: _active,
+      onChanged: _basculer,
+    );
   }
 }

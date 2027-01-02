@@ -3,6 +3,7 @@ import "dart:async";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
 import "package:go_mystock/fonctionnalites/authentification/donnees/memoire_du_code_pin.dart";
+import "package:go_mystock/fonctionnalites/authentification/donnees/service_biometrie.dart";
 
 import "package:go_mystock/fonctionnalites/authentification/domaine/depots/service_d_authentification_cloud.dart";
 import "package:go_mystock/fonctionnalites/authentification/domaine/entites/credentiel.dart";
@@ -104,6 +105,23 @@ class ControleurDeConnexion extends Notifier<EtatDeConnexion> {
       return;
     }
     state = state.copier(chiffresSaisis: saisie.substring(0, saisie.length - 1));
+  }
+
+  Future<void> ouvrirParBiometrie() async {
+    final utilisateur = state.utilisateurChoisi;
+    if (utilisateur == null || state.estEnVerification) {
+      return;
+    }
+    state = state.copier(estEnVerification: true, effacerErreur: true);
+    final ok = await ref.read(fournisseurServiceBiometrie).verifierPour(utilisateur.id);
+    if (!ok) {
+      state = state.copier(
+        estEnVerification: false,
+        messageDErreur: "Vérification impossible. Utilisez votre code secret.",
+      );
+      return;
+    }
+    await _ouvrirSession(utilisateur);
   }
 
   Future<void> valider() async {

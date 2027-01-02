@@ -3,6 +3,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_svg/flutter_svg.dart";
 
 import "package:go_mystock/fonctionnalites/authentification/domaine/entites/utilisateur.dart";
+import "package:go_mystock/fonctionnalites/authentification/donnees/service_biometrie.dart";
 import "package:go_mystock/fonctionnalites/authentification/presentation/controleur_de_connexion.dart";
 import "package:go_mystock/fonctionnalites/authentification/presentation/etat_de_connexion.dart";
 import "package:go_mystock/fonctionnalites/authentification/presentation/libelles_de_role.dart";
@@ -344,6 +345,27 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
           surValidation: controleur.valider,
           estDesactive: etat.estEnVerification,
         ),
+        if (utilisateur != null)
+          FutureBuilder<bool>(
+            future: _peutBiometrie(utilisateur.id),
+            builder: (contexte, capture) {
+              if (capture.data != true) {
+                return const SizedBox.shrink();
+              }
+              VoidCallback? actionBiometrie;
+              if (!etat.estEnVerification) {
+                actionBiometrie = controleur.ouvrirParBiometrie;
+              }
+              return Padding(
+                padding: const EdgeInsets.only(top: ESPACE_8),
+                child: OutlinedButton.icon(
+                  onPressed: actionBiometrie,
+                  icon: const Icon(Icons.fingerprint),
+                  label: const Text("Utiliser l'empreinte ou le visage"),
+                ),
+              );
+            },
+          ),
         if (ref.watch(fournisseurFirebaseActif))
           TextButton(
             onPressed: () => setState(() => _codeOublie = true),
@@ -353,5 +375,14 @@ class _EtatEcranDeConnexion extends ConsumerState<EcranDeConnexion> {
           TextButton(onPressed: controleur.changerDeCompte, child: const Text("Changer de compte")),
       ],
     );
+  }
+
+  Future<bool> _peutBiometrie(String utilisateurId) async {
+    final service = ref.read(fournisseurServiceBiometrie);
+    final active = await service.estActiveePour(utilisateurId);
+    if (!active) {
+      return false;
+    }
+    return service.estDisponible();
   }
 }
