@@ -18,6 +18,7 @@ final class FicheDeProduit {
     this.categorie,
     this.codeBarres,
     this.seuilDAlerte,
+    this.cheminPhoto,
   });
 
   final String produitId;
@@ -31,4 +32,5 @@ final class FicheDeProduit {
   final String? categorie;
   final String? codeBarres;
   final int? seuilDAlerte;
+  final String? cheminPhoto;
 }

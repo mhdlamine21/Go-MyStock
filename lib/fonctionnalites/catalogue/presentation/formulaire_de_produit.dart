@@ -1,5 +1,6 @@
 import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:image_picker/image_picker.dart";
 
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/demande_de_modification.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/demande_de_produit.dart";
@@ -13,6 +14,7 @@ import "package:go_mystock/fonctionnalites/catalogue/presentation/controleur_de_
 import "package:go_mystock/fonctionnalites/catalogue/presentation/liste_des_lots.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/saisies_de_catalogue.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/section_conditionnements.dart";
+import "package:go_mystock/fonctionnalites/catalogue/presentation/vignette_produit.dart";
 import "package:go_mystock/fonctionnalites/scan/domaine/services/codes_qr.dart";
 import "package:go_mystock/fonctionnalites/scan/donnees/generateur_d_etiquettes_pdf.dart";
 import "package:go_mystock/fonctionnalites/scan/presentation/bouton_de_scan.dart";
@@ -47,6 +49,36 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
   UniteDeSaisie? _unitePrix;
   UniteDeSaisie? _uniteSeuil;
   bool _aDateExpiration = false;
+  String? _cheminPhoto;
+
+  Future<void> _choisirPhoto(ImageSource source) async {
+    try {
+      final image = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 800,
+        maxHeight: 800,
+        imageQuality: 80,
+      );
+      if (image == null) {
+        return;
+      }
+      final id = ref.read(fournisseurGenerateurDIdentifiants).suivant();
+      final copie = await copierPhotoProduitLocalement(image.path, id);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _cheminPhoto = copie;
+      });
+    } on Object {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Impossible d'ajouter la photo. Réessayez.")),
+      );
+    }
+  }
 
   UniteDeSaisie get _prixPour => _unitePrix ?? _unite.uniteDePrix;
   UniteDeSaisie get _seuilPour => _uniteSeuil ?? _unite.uniteDePrix;
@@ -113,6 +145,7 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
     }
     _codeBarres.text = fiche.codeBarres ?? "";
     _unite = fiche.unite;
+    _cheminPhoto = fiche.cheminPhoto;
     final seuil = fiche.seuilDAlerte;
     if (seuil != null) {
       _seuil.text = SaisiesDeCatalogue.texteDeQuantite(seuil, fiche.unite);
@@ -199,6 +232,7 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
           codeBarres: _codeBarres.text,
           seuilDAlerte: seuilEnBase,
           auteurId: session.utilisateurId,
+          cheminPhoto: _cheminPhoto,
         ),
         reglage: reglage,
       );
@@ -217,6 +251,7 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
           codeBarres: _codeBarres.text,
           seuilDAlerte: seuilEnBase,
           auteurId: session.utilisateurId,
+          cheminPhoto: _cheminPhoto,
         ),
         reglage: reglage,
       );
@@ -298,6 +333,42 @@ class _EtatFormulaireDeProduit extends ConsumerState<FormulaireDeProduit> {
             child: ListView(
               padding: const EdgeInsets.all(ESPACE_16),
               children: [
+                Row(
+                  children: [
+                    VignetteProduit(
+                      cheminPhoto: _cheminPhoto,
+                      taille: 72,
+                      autoriserZoom: true,
+                      nomProduit: _nom.text.trim(),
+                    ),
+                    const SizedBox(width: ESPACE_12),
+                    Expanded(
+                      child: Wrap(
+                        spacing: ESPACE_8,
+                        runSpacing: ESPACE_4,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: () => _choisirPhoto(ImageSource.camera),
+                            icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                            label: const Text("Prendre une photo"),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => _choisirPhoto(ImageSource.gallery),
+                            icon: const Icon(Icons.photo_library_outlined, size: 18),
+                            label: const Text("Galerie"),
+                          ),
+                          if (_cheminPhoto != null)
+                            TextButton.icon(
+                              onPressed: () => setState(() => _cheminPhoto = null),
+                              icon: const Icon(Icons.delete_outline, size: 18),
+                              label: const Text("Retirer"),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: ESPACE_12),
                 TextField(
                   controller: _nom,
                   textCapitalization: TextCapitalization.sentences,

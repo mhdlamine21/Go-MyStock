@@ -90,6 +90,7 @@ class DepotDeCatalogueLocal implements DepotDeCatalogue {
       unite: produit.uniteDeBase,
       codeBarres: declinaison.codeBarres,
       reglage: reglage,
+      cheminPhoto: produit.cheminPhoto,
     );
   }
 

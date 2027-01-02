@@ -70,6 +70,7 @@ class LecteurGrilleCaisse {
         unite: produit.uniteDeBase,
         codeBarres: declinaison.codeBarres,
         reglage: reglage,
+        cheminPhoto: produit.cheminPhoto,
       );
       articles.add(
         ArticleDeGrille(

@@ -13,6 +13,7 @@ import "package:go_mystock/fonctionnalites/catalogue/presentation/feuille_de_per
 import "package:go_mystock/fonctionnalites/catalogue/presentation/feuille_de_reception.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/formatage_de_stock.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/formulaire_de_produit.dart";
+import "package:go_mystock/fonctionnalites/catalogue/presentation/vignette_produit.dart";
 import "package:go_mystock/noyau/composants/bandeau_erreur.dart";
 import "package:go_mystock/noyau/composants/etat_vide.dart";
 import "package:go_mystock/noyau/composants/icone_go_mystock.dart";
@@ -427,6 +428,13 @@ class _TuileDeStock extends StatelessWidget {
           ),
           child: Row(
             children: [
+              VignetteProduit(
+                cheminPhoto: produit.cheminPhoto,
+                taille: 48,
+                autoriserZoom: true,
+                nomProduit: produit.libelle,
+              ),
+              const SizedBox(width: ESPACE_12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

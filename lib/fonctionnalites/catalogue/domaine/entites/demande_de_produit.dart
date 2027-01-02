@@ -17,6 +17,7 @@ final class DemandeDeProduit {
     this.codeBarres,
     this.seuilDAlerte,
     this.auteurId,
+    this.cheminPhoto,
   });
 
   final String boutiqueId;
@@ -34,4 +35,5 @@ final class DemandeDeProduit {
 
   // utilisateur qui cree le produit
   final String? auteurId;
+  final String? cheminPhoto;
 }

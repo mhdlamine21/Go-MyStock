@@ -65,6 +65,7 @@ class CreerProduit {
       codeBarres: codeBarres,
       seuilDAlerte: seuil,
       auteurId: demande.auteurId,
+      cheminPhoto: ValidationDeProduit.nettoyer(demande.cheminPhoto),
     );
     return Succes<String>(declinaisonId);
   }

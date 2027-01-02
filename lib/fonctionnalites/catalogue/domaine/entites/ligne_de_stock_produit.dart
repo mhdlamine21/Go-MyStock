@@ -15,6 +15,7 @@ final class LigneDeStockProduit {
     required this.prixDeVente,
     required this.stock,
     this.seuilDAlerte,
+    this.cheminPhoto,
   });
 
   final String declinaisonId;
@@ -24,6 +25,7 @@ final class LigneDeStockProduit {
   final Montant prixDeVente;
   final Quantite stock;
   final int? seuilDAlerte;
+  final String? cheminPhoto;
 
   bool get estEnRupture => !stock.estPositive;
 

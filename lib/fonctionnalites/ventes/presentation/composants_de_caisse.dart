@@ -4,6 +4,7 @@ import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/article_de_
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/article_de_grille.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/unite_de_base.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/formatage_de_stock.dart";
+import "package:go_mystock/fonctionnalites/catalogue/presentation/vignette_produit.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/ligne_de_panier.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/mode_de_paiement.dart";
 import "package:go_mystock/fonctionnalites/ventes/presentation/bouton_de_prix.dart";
@@ -146,18 +147,10 @@ class TuileGrilleCaisse extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: jetons.fond,
-                      borderRadius: BorderRadius.circular(RAYON_CHAMP),
-                    ),
-                    child: Icon(
-                      Icons.inventory_2_outlined,
-                      color: couleurIcone,
-                      size: 22,
-                    ),
+                  VignetteProduit(
+                    cheminPhoto: article.cheminPhoto,
+                    taille: 44,
+                    couleurIcone: couleurIcone,
                   ),
                   const Spacer(),
                   Flexible(

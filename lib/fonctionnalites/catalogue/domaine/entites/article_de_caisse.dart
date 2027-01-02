@@ -16,6 +16,7 @@ final class ArticleDeCaisse {
     required this.unite,
     this.codeBarres,
     this.reglage,
+    this.cheminPhoto,
   });
 
   final String declinaisonId;
@@ -27,6 +28,7 @@ final class ArticleDeCaisse {
   final UniteDeBase unite;
   final String? codeBarres;
   final ReglageDeVente? reglage;
+  final String? cheminPhoto;
 
   // un ajout au panier vaut une piece, un kilo, un litre ou un metre
   Quantite get quantiteInitiale => Quantite(unite.diviseurDePrix);

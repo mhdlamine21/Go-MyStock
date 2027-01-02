@@ -40,6 +40,7 @@ class DepotDeProduitsEnMemoire implements DepotDeProduits {
     String? codeBarres,
     int? seuilDAlerte,
     String? auteurId,
+    String? cheminPhoto,
   }) async {
     declinaisonsCreees.add(declinaisonId);
     dernierNom = nom;
@@ -79,6 +80,7 @@ class DepotDeProduitsEnMemoire implements DepotDeProduits {
     String? codeBarres,
     int? seuilDAlerte,
     String? auteurId,
+    String? cheminPhoto,
   }) async {}
 
   @override

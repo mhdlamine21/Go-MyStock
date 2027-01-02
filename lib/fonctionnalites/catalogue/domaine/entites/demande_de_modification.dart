@@ -17,6 +17,7 @@ final class DemandeDeModification {
     this.codeBarres,
     this.seuilDAlerte,
     this.auteurId,
+    this.cheminPhoto,
   });
 
   final String declinaisonId;
@@ -33,4 +34,5 @@ final class DemandeDeModification {
 
   // utilisateur qui modifie le produit
   final String? auteurId;
+  final String? cheminPhoto;
 }

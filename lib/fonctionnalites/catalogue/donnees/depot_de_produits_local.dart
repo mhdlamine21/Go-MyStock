@@ -51,6 +51,7 @@ class DepotDeProduitsLocal implements DepotDeProduits {
       d.libelle AS declinaison_libelle,
       d.est_par_defaut AS est_par_defaut,
       p.unite_de_base AS unite_de_base,
+      p.chemin_photo AS chemin_photo,
       d.prix_de_vente AS prix_de_vente,
       d.seuil_d_alerte AS seuil_d_alerte,
       COALESCE(
@@ -116,6 +117,7 @@ class DepotDeProduitsLocal implements DepotDeProduits {
       categorie: produit.categorie,
       codeBarres: declinaison.codeBarres,
       seuilDAlerte: declinaison.seuilDAlerte,
+      cheminPhoto: produit.cheminPhoto,
     );
   }
 
@@ -130,6 +132,7 @@ class DepotDeProduitsLocal implements DepotDeProduits {
     String? codeBarres,
     int? seuilDAlerte,
     String? auteurId,
+    String? cheminPhoto,
   }) async {
     await _base.transaction(() async {
       final declinaison = await (_base.select(_base.declinaisons)
@@ -140,6 +143,7 @@ class DepotDeProduitsLocal implements DepotDeProduits {
         ProduitsCompanion(
           nom: Value(nom),
           categorie: Value(categorie),
+          cheminPhoto: Value(cheminPhoto),
           modifieLe: Value(modifieLe.toUtc()),
         ),
       );
@@ -217,6 +221,7 @@ class DepotDeProduitsLocal implements DepotDeProduits {
         categorie: produit.categorie,
         codeBarres: declinaison.codeBarres,
         seuilDAlerte: declinaison.seuilDAlerte,
+        cheminPhoto: produit.cheminPhoto,
       );
     }).toList();
   }
@@ -256,6 +261,7 @@ class DepotDeProduitsLocal implements DepotDeProduits {
     String? codeBarres,
     int? seuilDAlerte,
     String? auteurId,
+    String? cheminPhoto,
   }) async {
     await _base.transaction(() async {
       await _base.into(_base.produits).insert(
@@ -265,6 +271,7 @@ class DepotDeProduitsLocal implements DepotDeProduits {
               nom: nom,
               uniteDeBase: unite,
               creePar: Value(auteurId),
+              cheminPhoto: Value(cheminPhoto),
               creeLe: creeLe,
               modifieLe: creeLe,
               categorie: Value(categorie),
@@ -323,6 +330,7 @@ class DepotDeProduitsLocal implements DepotDeProduits {
       prixDeVente: Montant(ligne.read<int>("prix_de_vente")),
       stock: Quantite(ligne.read<int>("stock")),
       seuilDAlerte: ligne.read<int?>("seuil_d_alerte"),
+      cheminPhoto: ligne.read<String?>("chemin_photo"),
     );
   }
 }
