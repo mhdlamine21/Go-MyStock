@@ -255,9 +255,10 @@ class LecteurDeCourbes {
     for (final v in ventes) {
       final d = v.creeLe.toLocal();
       final cleJour = "${d.day.toString().padLeft(2, "0")}/${d.month.toString().padLeft(2, "0")}";
-      parJour[cleJour] = (parJour[cleJour] ?? 0) + v.total;
+      final montant = v.montantRecu ?? v.total;
+      parJour[cleJour] = (parJour[cleJour] ?? 0) + montant;
       final nom = nomsUtilisateurs[v.utilisateurId] ?? "Autre";
-      parVendeur[nom] = (parVendeur[nom] ?? 0) + v.total;
+      parVendeur[nom] = (parVendeur[nom] ?? 0) + montant;
     }
 
     final mouvements = await (_base.select(_base.mouvementsDeStock)

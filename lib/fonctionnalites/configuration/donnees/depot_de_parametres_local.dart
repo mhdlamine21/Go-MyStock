@@ -29,14 +29,17 @@ class DepotDeParametresLocal implements DepotDeParametres {
     // sans reglage enregistre, la boutique garde le delai par defaut
     var delai = DELAI_INACTIVITE_PAR_DEFAUT;
     var remplirPrixAuto = true;
+    var plafondCredit = 0;
     if (reglages != null) {
       delai = Duration(minutes: reglages.delaiDInactiviteEnMinutes);
       remplirPrixAuto = reglages.remplirPrixAutomatiquement;
+      plafondCredit = reglages.plafondCreditParDefaut;
     }
     return ParametresDeBoutique(
       nomDeBoutique: boutique.nom,
       delaiDInactivite: delai,
       remplirPrixAutomatiquement: remplirPrixAuto,
+      plafondCreditParDefaut: plafondCredit,
     );
   }
 
@@ -46,6 +49,7 @@ class DepotDeParametresLocal implements DepotDeParametres {
     required String nomDeBoutique,
     required int delaiDInactiviteEnMinutes,
     bool remplirPrixAutomatiquement = true,
+    int plafondCreditParDefaut = 0,
     required DateTime modifieLe,
   }) async {
     await _base.transaction(() async {
@@ -56,6 +60,7 @@ class DepotDeParametresLocal implements DepotDeParametres {
               boutiqueId: boutiqueId,
               delaiDInactiviteEnMinutes: delaiDInactiviteEnMinutes,
               remplirPrixAutomatiquement: Value(remplirPrixAutomatiquement),
+              plafondCreditParDefaut: Value(plafondCreditParDefaut),
               modifieLe: modifieLe.toUtc(),
             ),
           );

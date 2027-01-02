@@ -27,6 +27,7 @@ class EcranDesParametres extends ConsumerStatefulWidget {
 
 class _EtatEcranDesParametres extends ConsumerState<EcranDesParametres> {
   final TextEditingController _nom = TextEditingController();
+  final TextEditingController _plafondCredit = TextEditingController();
   int? _delaiChoisi;
   bool _remplirPrixAuto = true;
   bool _notificationsActivees = true;
@@ -239,6 +240,7 @@ class _EtatEcranDesParametres extends ConsumerState<EcranDesParametres> {
   @override
   void dispose() {
     _nom.dispose();
+    _plafondCredit.dispose();
     super.dispose();
   }
 
@@ -249,6 +251,7 @@ class _EtatEcranDesParametres extends ConsumerState<EcranDesParametres> {
     }
     _aRempliLeFormulaire = true;
     _nom.text = parametres.nomDeBoutique;
+    _plafondCredit.text = "${parametres.plafondCreditParDefaut}";
     _delaiChoisi = parametres.delaiEnMinutes;
     _remplirPrixAuto = parametres.remplirPrixAutomatiquement;
   }
@@ -258,6 +261,16 @@ class _EtatEcranDesParametres extends ConsumerState<EcranDesParametres> {
     if (delai == null) {
       return;
     }
+    final textePlafond = _plafondCredit.text.trim();
+    var plafond = 0;
+    if (textePlafond.isNotEmpty) {
+      final parsed = int.tryParse(textePlafond);
+      if (parsed == null || parsed < 0) {
+        setState(() => _erreurDeFormulaire = "Le plafond de crédit doit être 0 ou plus.");
+        return;
+      }
+      plafond = parsed;
+    }
     setState(() {
       _erreurDeFormulaire = null;
       _estEnEnvoi = true;
@@ -266,6 +279,7 @@ class _EtatEcranDesParametres extends ConsumerState<EcranDesParametres> {
       nomDeBoutique: _nom.text,
       delaiEnMinutes: delai,
       remplirPrixAutomatiquement: _remplirPrixAuto,
+      plafondCreditParDefaut: plafond,
     );
     if (!mounted) {
       return;
@@ -388,6 +402,15 @@ class _EtatEcranDesParametres extends ConsumerState<EcranDesParametres> {
                 .definirActivee(session.boutiqueId, valeur);
           }
         },
+      ),
+      const SizedBox(height: ESPACE_12),
+      TextField(
+        controller: _plafondCredit,
+        keyboardType: TextInputType.number,
+        decoration: const InputDecoration(
+          labelText: "Plafond de crédit par défaut (FCFA)",
+          helperText: "Copié sur les nouveaux clients. 0 = code du gérant obligatoire.",
+        ),
       ),
       const SizedBox(height: ESPACE_24),
       if (erreur != null) ...[BandeauErreur(message: erreur), const SizedBox(height: ESPACE_12)],

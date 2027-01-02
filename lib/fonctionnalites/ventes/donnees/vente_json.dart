@@ -13,6 +13,7 @@ extension VenteJson on Vente {
       "remiseMontant": remiseMontant.francs,
       "remisePourcentage": remisePourcentage,
       "total": total.francs,
+      "montantRecu": argentRecu.francs,
       "modeDePaiement": modeDePaiement.name,
       "clientNom": clientNom,
       "statut": statut.name,
@@ -34,6 +35,7 @@ extension LigneDeVenteJson on LigneDeVente {
       "prixSouhaite": prixSouhaite?.francs,
       "diviseurDePrix": diviseurDePrix,
       "totalLigne": totalLigne.francs,
+      "montantPaye": paye.francs,
     };
   }
 }

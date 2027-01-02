@@ -72,8 +72,12 @@ class GererLeCredit {
 
     final soldeActuel = await calculerSoldeClient(clientId);
     final nouveauSolde = Montant(soldeActuel.francs + montant.francs);
-    final depassePlafond =
-        client.plafondCredit.francs > 0 && nouveauSolde.francs > client.plafondCredit.francs;
+    // 0 = aucun credit sans approbation du gerant
+    final depassePlafond = estPlafondDepasse(
+      plafond: client.plafondCredit,
+      nouveauSolde: nouveauSolde,
+      montantAjoute: montant,
+    );
     final autorise = roleDemandeur == Role.gerant || approuveParGerant;
 
     if (depassePlafond && !autorise) {
@@ -191,5 +195,27 @@ class GererLeCredit {
       resultats.add(ResumeClient(client: client, dettes: resumesDettes, maintenant: maintenant));
     }
     return resultats;
+  }
+
+  static bool estPlafondDepasse({
+    required Montant plafond,
+    required Montant nouveauSolde,
+    required Montant montantAjoute,
+  }) {
+    if (montantAjoute.francs <= 0) {
+      return false;
+    }
+    if (plafond.francs == 0) {
+      return true;
+    }
+    return nouveauSolde.francs > plafond.francs;
+  }
+
+  static String normaliserTelephone(String telephone) {
+    var chiffres = telephone.replaceAll(RegExp(r"[^0-9]"), "");
+    if (chiffres.startsWith("221") && chiffres.length > 9) {
+      chiffres = chiffres.substring(3);
+    }
+    return chiffres;
   }
 }

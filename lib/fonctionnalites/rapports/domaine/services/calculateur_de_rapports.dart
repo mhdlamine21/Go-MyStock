@@ -24,14 +24,14 @@ abstract final class CalculateurDeRapports {
       }
       if (vente.estAnnulee) {
         nombreAnnulees += 1;
-        totalAnnule = totalAnnule + vente.total;
+        totalAnnule = totalAnnule + vente.argentRecu;
         continue;
       }
       nombreDeVentes += 1;
-      total = total + vente.total;
+      total = total + vente.argentRecu;
       nombreParMode[vente.modeDePaiement] = (nombreParMode[vente.modeDePaiement] ?? 0) + 1;
       totalParMode[vente.modeDePaiement] =
-          (totalParMode[vente.modeDePaiement] ?? Montant.zero) + vente.total;
+          (totalParMode[vente.modeDePaiement] ?? Montant.zero) + vente.argentRecu;
     }
 
     final parMode = <VentesParMode>[];

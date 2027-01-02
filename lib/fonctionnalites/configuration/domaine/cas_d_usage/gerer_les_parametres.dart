@@ -28,6 +28,7 @@ class GererLesParametres {
     required String nomDeBoutique,
     required int delaiEnMinutes,
     bool remplirPrixAutomatiquement = true,
+    int plafondCreditParDefaut = 0,
   }) async {
     if (!PolitiqueDePermissions.autorise(role, Permission.gererParametres)) {
       return const Echec<ParametresDeBoutique>(
@@ -50,11 +51,17 @@ class GererLesParametres {
     if (existants == null) {
       return const Echec<ParametresDeBoutique>(ParametresInvalides("boutique inconnue"));
     }
+    if (plafondCreditParDefaut < 0) {
+      return const Echec<ParametresDeBoutique>(
+        ParametresInvalides("le plafond de credit ne peut pas etre negatif"),
+      );
+    }
     await _depotDeParametres.enregistrer(
       boutiqueId: boutiqueId,
       nomDeBoutique: nom,
       delaiDInactiviteEnMinutes: delaiEnMinutes,
       remplirPrixAutomatiquement: remplirPrixAutomatiquement,
+      plafondCreditParDefaut: plafondCreditParDefaut,
       modifieLe: _horloge.maintenant(),
     );
     return Succes<ParametresDeBoutique>(
@@ -62,6 +69,7 @@ class GererLesParametres {
         nomDeBoutique: nom,
         delaiDInactivite: Duration(minutes: delaiEnMinutes),
         remplirPrixAutomatiquement: remplirPrixAutomatiquement,
+        plafondCreditParDefaut: plafondCreditParDefaut,
       ),
     );
   }

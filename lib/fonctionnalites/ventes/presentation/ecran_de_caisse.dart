@@ -1,15 +1,21 @@
 import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
+import "package:go_mystock/fonctionnalites/authentification/domaine/entites/action_sensible.dart";
 import "package:go_mystock/fonctionnalites/authentification/presentation/libelles_de_role.dart";
+import "package:go_mystock/fonctionnalites/authentification/presentation/messages_de_connexion.dart";
 import "package:go_mystock/fonctionnalites/catalogue/domaine/entites/article_de_caisse.dart";
 import "package:go_mystock/fonctionnalites/catalogue/donnees/depot_de_conditionnements_local.dart";
 import "package:go_mystock/fonctionnalites/catalogue/presentation/formatage_de_stock.dart";
-import "package:go_mystock/fonctionnalites/credit/domaine/services/calculateur_encaissement_credit.dart";
+import "package:go_mystock/fonctionnalites/credit/domaine/entites/client_credit.dart";
+import "package:go_mystock/fonctionnalites/credit/donnees/executeur_vente_credit_local.dart";
 import "package:go_mystock/fonctionnalites/credit/presentation/feuille_encaissement_credit.dart";
 import "package:go_mystock/fonctionnalites/facturation/domaine/entites/facture.dart";
 import "package:go_mystock/fonctionnalites/facturation/presentation/ecran_de_facture.dart";
 import "package:go_mystock/fonctionnalites/scan/presentation/bouton_de_scan.dart";
+import "package:go_mystock/fonctionnalites/synchronisation/presentation/demandes_de_synchro.dart";
+import "package:go_mystock/fonctionnalites/ventes/domaine/entites/demande_de_vente.dart";
+import "package:go_mystock/fonctionnalites/ventes/domaine/entites/erreurs_de_vente.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/ligne_de_panier.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/vente.dart";
 import "package:go_mystock/fonctionnalites/ventes/presentation/composants_de_caisse.dart";
@@ -31,6 +37,7 @@ import "package:go_mystock/noyau/theme/classe_de_largeur.dart";
 import "package:go_mystock/noyau/theme/jetons_couleurs.dart";
 import "package:go_mystock/noyau/theme/jetons_espacements.dart";
 import "package:go_mystock/noyau/theme/jetons_typographie.dart";
+import "package:go_mystock/noyau/types/montant.dart";
 import "package:go_mystock/noyau/types/quantite.dart";
 
 // caisse : recherche et panier cote a cote des 600 dp, empiles en dessous
@@ -475,60 +482,94 @@ class _EtatEcranDeCaisse extends ConsumerState<EcranDeCaisse> {
       return;
     }
 
-    final doitApprouver = await controleur.encaisser();
-    if (doitApprouver) {
-      if (!mounted) {
-        return;
-      }
-      await showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        showDragHandle: true,
-        builder: (_) => const FeuilleDApprobationDeRemise(),
+    final parametres = await ref.read(fournisseurGererLesParametres).lire(session.boutiqueId);
+    final plafondDefaut = parametres?.plafondCreditParDefaut ?? 0;
+    final venteId = ref.read(fournisseurGenerateurDIdentifiants).suivant();
+
+    Future<({bool exigeAccord, String? erreur, ResumeDeVente? resume})> tenter({
+      String? approbateurId,
+    }) async {
+      final demande = DemandeDeVente(
+        venteId: venteId,
+        boutiqueId: session.boutiqueId,
+        emplacementId: session.emplacementId,
+        utilisateurId: session.utilisateurId,
+        role: session.role,
+        lignes: lignesPanier,
+        modeDePaiement: etat.panier.modeDePaiement,
+        remise: etat.panier.remise,
+        approbateurId: approbateurId,
       );
-      return;
+      final resultat = await ref.read(fournisseurEnregistrerVenteAvecCredit).executer(
+        demande: demande,
+        montantRecu: saisie.calcul.montantRecu,
+        idsPrioritaires: saisie.idsPrioritaires,
+        clientNom: saisie.clientNom,
+        clientTelephone: saisie.clientTelephone,
+        plafondParDefaut: Montant(plafondDefaut),
+      );
+      final valeur = resultat.valeurOuNull;
+      if (valeur != null) {
+        return (exigeAccord: false, erreur: null, resume: valeur.resume);
+      }
+      final err = resultat.erreurOuNull;
+      final exige = err is RemiseAuDessusDuPlafond ||
+          err is PrixSousLeMinimum ||
+          err is VenteAuDelaDuStock ||
+          err is PlafondCreditDepasse;
+      return (exigeAccord: exige, erreur: err?.message, resume: null);
     }
 
-    if (!saisie.calcul.aUnResteAPayer) {
-      return;
-    }
-
-    final derniereVente = ref.read(fournisseurControleurDeCaisse).derniereVente;
-    if (derniereVente == null) {
-      return;
-    }
-
-    final lignes = lignesPanier
-        .map(
-          (ligne) => LigneAEncaisser(
-            declinaisonId: ligne.declinaisonId,
-            libelle: ligne.libelle,
-            montantLigne: ligne.total,
-          ),
-        )
-        .toList();
-
-    final resultatCredit = await ref.read(fournisseurEncaisserAvecCredit).verifierOuCreerDette(
-      boutiqueId: session.boutiqueId,
-      venteId: derniereVente.vente.id,
-      total: totaux.total,
-      montantRecu: saisie.calcul.montantRecu,
-      lignes: lignes,
-      idsPrioritaires: saisie.idsPrioritaires,
-      roleDemandeur: session.role,
-      clientNom: saisie.clientNom,
-      clientTelephone: saisie.clientTelephone,
-    );
-
+    // une seule transaction atomique : vente, lignes, stock, client et dette
+    final premierEssai = await tenter();
     if (!mounted) {
       return;
     }
-    final erreurCredit = resultatCredit.erreurOuNull;
-    if (erreurCredit != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(erreurCredit.message)),
-      );
+    if (premierEssai.resume != null) {
+      controleur.viderLePanier();
+      ref.read(fournisseurDemandesDeSynchro.notifier).demander();
+      await _ouvrirFacture(premierEssai.resume!.vente);
+      return;
     }
+    if (!premierEssai.exigeAccord) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(premierEssai.erreur ?? "La vente n'a pas pu être enregistrée.")),
+      );
+      return;
+    }
+
+    // l'accord du gerant vaut pour toutes les regles de cette vente (prix, stock, credit)
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => FeuilleDApprobationDeRemise(
+        surValidation: (approbateurId, pin) async {
+          final approbation = await ref.read(fournisseurReauthentifierActionSensible).executer(
+            approbateurId: approbateurId,
+            pin: pin,
+            action: ActionSensible.accorderRemiseLibre,
+          );
+          final erreurPin = approbation.erreurOuNull;
+          if (erreurPin != null) {
+            if (erreurPin.code == "approbation_refusee") {
+              return "Seul un gérant peut approuver cette vente.";
+            }
+            return MessagesDeConnexion.pourErreur(
+              erreurPin,
+              maintenant: ref.read(fournisseurHorloge).maintenant(),
+            );
+          }
+          final essaiApprouve = await tenter(approbateurId: approbateurId);
+          if (essaiApprouve.resume != null) {
+            controleur.viderLePanier();
+            ref.read(fournisseurDemandesDeSynchro.notifier).demander();
+            return null;
+          }
+          return essaiApprouve.erreur ?? "La vente n'a pas pu être enregistrée.";
+        },
+      ),
+    );
   }
 
   // un gerant peut vendre au-dela du stock, mais confirme explicitement

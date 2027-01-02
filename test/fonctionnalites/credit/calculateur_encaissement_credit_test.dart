@@ -113,6 +113,7 @@ void main() {
         roleDemandeur: Role.vendeur,
         clientNom: "Cheikh Diop",
         clientTelephone: "776665544",
+        plafondNouveauClient: const Montant(20000),
       );
 
       expect(ok.estSucces, isTrue);

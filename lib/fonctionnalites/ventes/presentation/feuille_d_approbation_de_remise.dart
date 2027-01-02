@@ -14,7 +14,15 @@ import "package:go_mystock/noyau/theme/jetons_typographie.dart";
 
 // un gerant choisit son nom et saisit son code, la vente s'enregistre ensuite
 class FeuilleDApprobationDeRemise extends ConsumerStatefulWidget {
-  const FeuilleDApprobationDeRemise({super.key});
+  const FeuilleDApprobationDeRemise({
+    super.key,
+    this.surValidation,
+    this.motif = "Le prix, le stock ou le crédit demande l'accord d'un gérant.",
+  });
+
+  // permet de reutiliser la feuille pour une vente atomique avec credit
+  final Future<String?> Function(String approbateurId, String pin)? surValidation;
+  final String motif;
 
   @override
   ConsumerState<FeuilleDApprobationDeRemise> createState() => _EtatFeuilleDApprobation();
@@ -75,9 +83,14 @@ class _EtatFeuilleDApprobation extends ConsumerState<FeuilleDApprobationDeRemise
       return;
     }
     setState(() => _estEnEnvoi = true);
-    final message = await ref
-        .read(fournisseurControleurDeCaisse.notifier)
-        .approuverRemiseEtEncaisser(approbateurId: approbateurId, pin: pin);
+    String? message;
+    if (widget.surValidation != null) {
+      message = await widget.surValidation!(approbateurId, pin);
+    } else {
+      message = await ref
+          .read(fournisseurControleurDeCaisse.notifier)
+          .approuverRemiseEtEncaisser(approbateurId: approbateurId, pin: pin);
+    }
     if (!mounted) {
       return;
     }
@@ -115,7 +128,7 @@ class _EtatFeuilleDApprobation extends ConsumerState<FeuilleDApprobationDeRemise
             ),
             const SizedBox(height: ESPACE_4),
             Text(
-              "Le prix ou le stock demande l'accord d'un gérant.",
+              widget.motif,
               style: JetonsTypographie.corpsPetit.copyWith(color: jetons.texteDoux),
             ),
             const SizedBox(height: ESPACE_16),

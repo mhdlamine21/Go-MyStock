@@ -47,6 +47,7 @@ class ControleurDesParametres extends Notifier<EtatDesParametres> {
     required String nomDeBoutique,
     required int delaiEnMinutes,
     bool remplirPrixAutomatiquement = true,
+    int plafondCreditParDefaut = 0,
   }) async {
     final session = ref.read(fournisseurSession);
     if (session == null) {
@@ -58,6 +59,7 @@ class ControleurDesParametres extends Notifier<EtatDesParametres> {
       nomDeBoutique: nomDeBoutique,
       delaiEnMinutes: delaiEnMinutes,
       remplirPrixAutomatiquement: remplirPrixAutomatiquement,
+      plafondCreditParDefaut: plafondCreditParDefaut,
     );
     final erreur = resultat.erreurOuNull;
     if (erreur != null) {

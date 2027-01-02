@@ -14,6 +14,7 @@ final class LigneConsultee {
     required this.diviseurDePrix,
     required this.totalLigne,
     this.unite,
+    this.montantPaye,
   });
 
   final String libelle;
@@ -21,6 +22,9 @@ final class LigneConsultee {
   final int diviseurDePrix;
   final Montant totalLigne;
   final UniteDeBase? unite;
+  final Montant? montantPaye;
+
+  Montant get paye => montantPaye ?? totalLigne;
 }
 
 // lecture seule d'une vente deja enregistree : sert a l'historique et a l'annulation
@@ -34,6 +38,7 @@ final class VenteConsultee {
     required this.modeDePaiement,
     required this.statut,
     required this.lignes,
+    this.montantRecu,
     this.remiseApprouveePar,
   });
 
@@ -41,9 +46,13 @@ final class VenteConsultee {
   final DateTime creeLe;
   final String utilisateurId;
   final Montant total;
+  final Montant? montantRecu;
   final ModeDePaiement modeDePaiement;
   final StatutDeVente statut;
   final List<LigneConsultee> lignes;
+
+  // argent reellement encaisse (hors partie a credit)
+  Montant get argentRecu => montantRecu ?? total;
 
   // le gerant qui a approuve une remise au-dessus du plafond, s'il y en a eu une
   final String? remiseApprouveePar;

@@ -124,7 +124,7 @@ class DepotDeSituationLocal implements DepotDeSituation {
     final ventes = await _ventesValideesDuJour(boutiqueId, jour);
     var total = Montant.zero;
     for (final vente in ventes) {
-      total = total + Montant(vente.total);
+      total = total + Montant(vente.montantRecu ?? vente.total);
     }
     return SituationDeBoutique(
       declinaisons: declinaisons,
