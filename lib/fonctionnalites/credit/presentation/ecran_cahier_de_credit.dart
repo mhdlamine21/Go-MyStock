@@ -1,8 +1,14 @@
 import "package:flutter/material.dart";
+import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
 import "package:go_mystock/fonctionnalites/credit/domaine/entites/client_credit.dart";
+import "package:go_mystock/fonctionnalites/credit/domaine/services/repartition_paiements_dette.dart";
+import "package:go_mystock/fonctionnalites/credit/donnees/lecteur_detail_dette.dart";
+import "package:go_mystock/fonctionnalites/facturation/presentation/ecran_de_facture.dart";
 import "package:go_mystock/fonctionnalites/ventes/domaine/entites/mode_de_paiement.dart";
+import "package:go_mystock/fonctionnalites/ventes/presentation/ecran_de_caisse.dart";
+import "package:go_mystock/fonctionnalites/ventes/presentation/formatage_d_historique.dart";
 import "package:go_mystock/noyau/composants/bandeau_erreur.dart";
 import "package:go_mystock/noyau/composants/bouton_principal.dart";
 import "package:go_mystock/noyau/composants/etat_vide.dart";
@@ -16,9 +22,11 @@ import "package:go_mystock/noyau/theme/classe_de_largeur.dart";
 import "package:go_mystock/noyau/theme/jetons_couleurs.dart";
 import "package:go_mystock/noyau/theme/jetons_espacements.dart";
 import "package:go_mystock/noyau/theme/jetons_typographie.dart";
+import "package:go_mystock/noyau/types/date_calendaire.dart";
 import "package:go_mystock/noyau/types/montant.dart";
 
-// ecran "Cahier de credit" : clients, solde calcule, paiement partiel, annulation et echeances
+// ecran "Cahier de credit" : clients, solde calcule, lien vers les ventes Lebalma,
+// facture PDF mise a jour avec les paiements, rappel WhatsApp et echeances au calendrier
 class EcranCahierDeCredit extends ConsumerStatefulWidget {
   const EcranCahierDeCredit({super.key});
 
@@ -30,6 +38,8 @@ class _EtatEcranCahierDeCredit extends ConsumerState<EcranCahierDeCredit> {
   bool _estEnChargement = true;
   String? _messageErreur;
   List<ResumeClient> _clients = const [];
+  Map<String, DetailVenteDette> _detailsParDette = const {};
+  String _nomBoutique = "Go MyStock";
 
   @override
   void initState() {
@@ -50,11 +60,27 @@ class _EtatEcranCahierDeCredit extends ConsumerState<EcranCahierDeCredit> {
       final resumes = await ref
           .read(fournisseurGererLeCredit)
           .listerResumesClients(session.boutiqueId);
+      final lecteur = ref.read(fournisseurLecteurDetailDette);
+      final details = <String, DetailVenteDette>{};
+      for (final client in resumes) {
+        for (final dette in client.dettes) {
+          final detail = await lecteur.chargerPourDette(dette);
+          if (detail != null) {
+            details[dette.dette.id] = detail;
+          }
+        }
+      }
+      final base = ref.read(fournisseurBaseLocale);
+      final boutique = await (base.select(base.boutiques)
+            ..where((table) => table.id.equals(session.boutiqueId)))
+          .getSingleOrNull();
       if (!mounted) {
         return;
       }
       setState(() {
         _clients = resumes;
+        _detailsParDette = details;
+        _nomBoutique = boutique?.nom ?? "Go MyStock";
         _estEnChargement = false;
       });
     } on Object {
@@ -185,7 +211,7 @@ class _EtatEcranCahierDeCredit extends ConsumerState<EcranCahierDeCredit> {
                     keyboardType: TextInputType.number,
                     decoration: const InputDecoration(
                       labelText: "Plafond de crédit (FCFA)",
-                      helperText: "0 = illimité pour le gérant, accord requis pour vendeur.",
+                      helperText: "0 = accord du gérant requis pour tout crédit.",
                     ),
                   ),
                   if (erreur != null) ...[
@@ -229,6 +255,95 @@ class _EtatEcranCahierDeCredit extends ConsumerState<EcranCahierDeCredit> {
     }
   }
 
+  Future<void> _vendreEnLebalma(ClientCredit client) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EcranDeCaisse(
+          modeLebalmaInitial: true,
+          clientInitialId: client.id,
+          afficherBarreApp: true,
+        ),
+      ),
+    );
+    await _charger();
+  }
+
+  Future<void> _rappelerSurWhatsApp(ResumeClient resume) async {
+    DateTime? prochaineEcheance;
+    for (final d in resume.dettes) {
+      final ech = d.dette.echeance;
+      if (ech == null || d.estSoldee || d.dette.statut == StatutDeDette.annulee) {
+        continue;
+      }
+      if (prochaineEcheance == null || ech.isBefore(prochaineEcheance)) {
+        prochaineEcheance = ech;
+      }
+    }
+    final message = RepartitionPaiementsDette.messageRappelWhatsApp(
+      nomClient: resume.client.nom,
+      nomBoutique: _nomBoutique,
+      resteAPayer: resume.soldeTotal,
+      echeance: prochaineEcheance,
+    );
+    final lien = RepartitionPaiementsDette.lienWhatsApp(resume.client.telephone);
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogue) => AlertDialog(
+        title: const Text("Rappeler sur WhatsApp"),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              "Numéro : ${resume.client.telephone}",
+              style: JetonsTypographie.corpsPetit,
+            ),
+            const SizedBox(height: ESPACE_4),
+            SelectableText(
+              lien,
+              style: JetonsTypographie.corpsPetit,
+            ),
+            const SizedBox(height: ESPACE_12),
+            SelectableText(message),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogue).pop(),
+            child: const Text("Fermer"),
+          ),
+          FilledButton.icon(
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: message));
+              if (!dialogue.mounted) {
+                return;
+              }
+              Navigator.of(dialogue).pop();
+              if (!mounted) {
+                return;
+              }
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text("Message copié. Collez-le dans WhatsApp pour prévenir le client."),
+                ),
+              );
+            },
+            icon: const Icon(Icons.copy_outlined, size: 18),
+            label: const Text("Copier le message"),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _ouvrirFactureDette(ResumeDette resume, DetailVenteDette detail) async {
+    final facture = detail.construireFacture(nomClient: resume.client.nom);
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => EcranDeFacture(facture: facture)),
+    );
+  }
+
   Future<void> _ouvrirDetailClient({
     required ResumeClient resume,
     required String utilisateurId,
@@ -260,21 +375,57 @@ class _EtatEcranCahierDeCredit extends ConsumerState<EcranCahierDeCredit> {
                 ),
                 const SizedBox(height: ESPACE_12),
                 BoutonPrincipal(
-                  libelle: "Nouvelle dette",
+                  libelle: "Vendre en Lebalma",
                   auClic: () async {
                     Navigator.of(ctx).pop();
-                    await _ouvrirNouvelleDette(
-                      client: resume.client,
-                      boutiqueId: boutiqueId,
-                      role: role,
-                    );
+                    await _vendreEnLebalma(resume.client);
                   },
+                ),
+                const SizedBox(height: ESPACE_8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () async {
+                          Navigator.of(ctx).pop();
+                          await _ouvrirNouvelleDette(
+                            client: resume.client,
+                            boutiqueId: boutiqueId,
+                            role: role,
+                          );
+                        },
+                        child: const Text("Ajouter une dette"),
+                      ),
+                    ),
+                    if (resume.soldeTotal.francs > 0) ...[
+                      const SizedBox(width: ESPACE_8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () async {
+                            Navigator.of(ctx).pop();
+                            await _rappelerSurWhatsApp(resume);
+                          },
+                          icon: const Icon(Icons.chat_outlined, size: 18),
+                          label: const Text("Rappeler"),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: ESPACE_16),
                 for (final resumeDette in resume.dettes)
                   _LigneDetteCard(
                     resume: resumeDette,
+                    detailVente: _detailsParDette[resumeDette.dette.id],
                     maintenant: resume.maintenant,
+                    surFacture: () async {
+                      final detail = _detailsParDette[resumeDette.dette.id];
+                      if (detail == null) {
+                        return;
+                      }
+                      Navigator.of(ctx).pop();
+                      await _ouvrirFactureDette(resumeDette, detail);
+                    },
                     surPayer: () async {
                       Navigator.of(ctx).pop();
                       await _ouvrirPaiement(
@@ -304,7 +455,7 @@ class _EtatEcranCahierDeCredit extends ConsumerState<EcranCahierDeCredit> {
     required Role role,
   }) async {
     final montant = TextEditingController();
-    final joursEcheance = TextEditingController(text: "7");
+    DateTime? echeance;
     String? erreur;
     final ok = await showModalBottomSheet<bool>(
       context: context,
@@ -313,6 +464,11 @@ class _EtatEcranCahierDeCredit extends ConsumerState<EcranCahierDeCredit> {
       builder: (ctx) {
         return StatefulBuilder(
           builder: (contexte, setModalState) {
+            String libelleEcheance = "Date d'échéance (facultative)";
+            final choisie = echeance;
+            if (choisie != null) {
+              libelleEcheance = "Échéance : ${DateCalendaire.depuis(choisie).formaterFrancais()}";
+            }
             return Padding(
               padding: EdgeInsets.only(
                 left: ESPACE_16,
@@ -331,10 +487,27 @@ class _EtatEcranCahierDeCredit extends ConsumerState<EcranCahierDeCredit> {
                     decoration: const InputDecoration(labelText: "Montant (FCFA)"),
                   ),
                   const SizedBox(height: ESPACE_12),
-                  TextField(
-                    controller: joursEcheance,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: "Échéance (dans combien de jours)"),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final maintenant = DateTime.now();
+                      final debut = DateTime(maintenant.year, maintenant.month, maintenant.day);
+                      final date = await showDatePicker(
+                        context: contexte,
+                        initialDate: echeance ?? debut.add(const Duration(days: 7)),
+                        firstDate: debut,
+                        lastDate: debut.add(const Duration(days: 365 * 2)),
+                        helpText: "Date d'échéance",
+                        cancelText: "Annuler",
+                        confirmText: "Choisir",
+                      );
+                      if (date != null) {
+                        setModalState(() {
+                          echeance = DateTime(date.year, date.month, date.day, 23, 59);
+                        });
+                      }
+                    },
+                    icon: const Icon(Icons.calendar_today_outlined, size: 18),
+                    label: Text(libelleEcheance),
                   ),
                   if (erreur != null) ...[
                     const SizedBox(height: ESPACE_12),
@@ -345,13 +518,6 @@ class _EtatEcranCahierDeCredit extends ConsumerState<EcranCahierDeCredit> {
                     libelle: "Enregistrer la dette",
                     auClic: () async {
                       final valeur = int.tryParse(montant.text.trim()) ?? 0;
-                      final jours = int.tryParse(joursEcheance.text.trim());
-                      DateTime? echeance;
-                      if (jours != null && jours > 0) {
-                        echeance = ref.read(fournisseurHorloge).maintenant().add(
-                          Duration(days: jours),
-                        );
-                      }
                       final resultat = await ref.read(fournisseurGererLeCredit).enregistrerDette(
                         boutiqueId: boutiqueId,
                         clientId: client.id,
@@ -378,7 +544,6 @@ class _EtatEcranCahierDeCredit extends ConsumerState<EcranCahierDeCredit> {
       },
     );
     montant.dispose();
-    joursEcheance.dispose();
     if (ok == true) {
       await _charger();
     }
@@ -586,21 +751,36 @@ class _CarteClient extends StatelessWidget {
 class _LigneDetteCard extends StatelessWidget {
   const _LigneDetteCard({
     required this.resume,
+    required this.detailVente,
     required this.maintenant,
+    required this.surFacture,
     required this.surPayer,
     required this.surAnnuler,
   });
 
   final ResumeDette resume;
+  final DetailVenteDette? detailVente;
   final DateTime maintenant;
+  final VoidCallback surFacture;
   final VoidCallback surPayer;
   final VoidCallback surAnnuler;
+
+  String _dateEtHeure(DateTime instant) {
+    final local = instant.toLocal();
+    final date = DateCalendaire.depuis(local).formaterFrancais();
+    final h = local.hour.toString().padLeft(2, "0");
+    final m = local.minute.toString().padLeft(2, "0");
+    return "$date à $h h $m";
+  }
 
   @override
   Widget build(BuildContext context) {
     final jetons = context.jetons;
     final annulee = resume.dette.statut == StatutDeDette.annulee;
     final soldee = resume.estSoldee;
+    final detail = detailVente;
+    final echeance = resume.dette.echeance;
+
     return Container(
       margin: const EdgeInsets.only(bottom: ESPACE_8),
       padding: const EdgeInsets.all(ESPACE_12),
@@ -632,20 +812,49 @@ class _LigneDetteCard extends StatelessWidget {
             "Reste : ${resume.soldeRestant.formater()} · Payé : ${resume.montantPaye.formater()}",
             style: JetonsTypographie.corpsPetit.copyWith(color: jetons.texteDoux),
           ),
+          if (echeance != null && !soldee && !annulee)
+            Text(
+              "Échéance : ${DateCalendaire.depuis(echeance).formaterFrancais()}",
+              style: JetonsTypographie.corpsPetit.copyWith(color: jetons.texteDoux),
+            ),
+          if (detail != null) ...[
+            const SizedBox(height: ESPACE_8),
+            Text(
+              "Vente du ${_dateEtHeure(detail.vente.creeLe)} · Vendeur : ${detail.nomVendeur}",
+              style: JetonsTypographie.corpsPetit.copyWith(color: jetons.texte),
+            ),
+            const SizedBox(height: ESPACE_4),
+            for (final etatLigne in detail.repartition.lignes)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Text(
+                  "${etatLigne.ligne.libelle} (${FormatageDHistorique.quantite(etatLigne.ligne.quantite, etatLigne.ligne.diviseurDePrix)}) : "
+                  "${etatLigne.montantPayeTotal.formater()} / ${etatLigne.ligne.totalLigne.formater()} (${etatLigne.statut})",
+                  style: JetonsTypographie.corpsPetit.copyWith(color: jetons.texteDoux),
+                ),
+              ),
+          ],
           if (annulee && resume.dette.motifAnnulation != null)
             Text(
               "Motif : ${resume.dette.motifAnnulation}",
               style: JetonsTypographie.corpsPetit.copyWith(color: jetons.texteDoux),
             ),
-          if (!annulee && !soldee) ...[
-            const SizedBox(height: ESPACE_8),
-            Row(
-              children: [
+          const SizedBox(height: ESPACE_8),
+          Wrap(
+            spacing: ESPACE_8,
+            children: [
+              if (detail != null)
+                TextButton.icon(
+                  onPressed: surFacture,
+                  icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                  label: const Text("Facture PDF"),
+                ),
+              if (!annulee && !soldee) ...[
                 TextButton(onPressed: surPayer, child: const Text("Payer")),
                 TextButton(onPressed: surAnnuler, child: const Text("Annuler")),
               ],
-            ),
-          ],
+            ],
+          ),
         ],
       ),
     );

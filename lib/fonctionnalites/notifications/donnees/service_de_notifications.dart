@@ -3,6 +3,8 @@ import "package:flutter/foundation.dart";
 import "package:flutter_local_notifications/flutter_local_notifications.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
+import "package:go_mystock/fonctionnalites/credit/domaine/entites/client_credit.dart";
+import "package:go_mystock/fonctionnalites/credit/donnees/depot_de_credit_local.dart";
 import "package:go_mystock/fonctionnalites/notifications/domaine/services/resume_de_notifications.dart";
 import "package:go_mystock/fonctionnalites/stock/domaine/services/politique_peremption.dart";
 import "package:go_mystock/fonctionnalites/tableau_de_bord/donnees/depot_de_situation_local.dart";
@@ -135,11 +137,40 @@ class ServiceDeNotifications {
       }
     }
 
+    final dettesEnRetard = <String>[];
+    final dettesProches = <String>[];
+    if (role == Role.gerant) {
+      final depotCredit = DepotDeCreditLocal(_base);
+      final clients = await depotCredit.listerClients(boutiqueId);
+      final limiteProche = maintenant.add(const Duration(days: 2));
+      for (final client in clients) {
+        final dettes = await depotCredit.listerDettesDuClient(client.id);
+        for (final dette in dettes) {
+          final echeance = dette.echeance;
+          if (echeance == null || dette.statut == StatutDeDette.annulee) {
+            continue;
+          }
+          final paiements = await depotCredit.listerPaiements(dette.id);
+          final resumeDette = ResumeDette(dette: dette, client: client, paiements: paiements);
+          if (resumeDette.estSoldee) {
+            continue;
+          }
+          if (resumeDette.estEnRetard(maintenant)) {
+            dettesEnRetard.add(client.nom);
+          } else if (!echeance.isAfter(limiteProche)) {
+            dettesProches.add(client.nom);
+          }
+        }
+      }
+    }
+
     final resume = ResumeDeNotifications.generer(
       role: role,
       lotsExpirant: lotsExpirant,
       produitsStockBas: stockBas,
       inventairesAFaire: inventaires,
+      dettesEnRetard: dettesEnRetard,
+      dettesProches: dettesProches,
     );
     if (resume == null) {
       return null;
